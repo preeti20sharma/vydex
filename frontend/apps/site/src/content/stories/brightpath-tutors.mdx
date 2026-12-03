@@ -1,0 +1,55 @@
+export const meta = {
+  slug: 'brightpath-tutors',
+  title: 'How Brightpath Tutors stopped shared logins from eating into course sales',
+  company: 'Brightpath Tutors',
+  segment: 'elearning',
+  summary:
+    'An exam-prep academy moved 1,200 recorded lessons to DRM-protected hosting, added viewer watermarks and watch-time rules, and cut shared-account sessions by two thirds.',
+  metrics: [
+    { value: '3 weeks', label: 'to migrate 1,200 lessons' },
+    { value: '64%', label: 'fewer shared-account sessions' },
+    { value: '0', label: 'full courses found on resale channels since launch' },
+  ],
+  publishedAt: '2026-03-18',
+  seo: {
+    title: 'Brightpath Tutors: protecting paid exam-prep courses',
+    description:
+      'How an online exam-prep academy moved 1,200 lessons to DRM hosting with viewer watermarks and watch-time rules, and reduced account sharing.',
+  },
+};
+
+## The challenge
+
+Brightpath Tutors runs paid exam-preparation courses for secondary school students. Each course is a set of recorded lessons, worksheets and weekly live revision sessions. In 2025 the team had around 1,200 lessons hosted as unlisted videos and embedded in their WordPress course site.
+
+Two problems kept growing. First, complete courses were turning up in messaging groups, sold for a fraction of the real price. The unlisted links worked for anyone, so a single paying student could pass on the whole course in a few minutes. Second, the team saw individual accounts signing in from many cities in the same week. Some families shared a login, which they accepted. Others were clearly reselling access.
+
+The operations team had no way to tell which accounts were the source of a leak, and changing every link after each incident took days.
+
+## What they set up
+
+Brightpath moved its library to the platform over three weeks. The original files sat in an AWS S3 bucket, so the team used the S3 import and let the platform transcode every lesson into adaptive HLS and DASH with multi-DRM encryption.
+
+On the course site, the [WordPress plugin](/features/wordpress-plugin/) replaced the old embeds. The plugin asks the API for a short-lived playback token each time a signed-in student opens a lesson, so a copied embed code stops working within minutes.
+
+They also turned on:
+
+- a moving [dynamic watermark](/features/dynamic-watermarking/) showing the student's name, email and the date, at low opacity so it does not cover worked examples
+- a domain whitelist, so lessons only play on the Brightpath site and its mobile app
+- watch-time rules per course, set at roughly three times the course length, with automatic blocking switched off for the first month while they checked the numbers
+
+## Results
+
+Within the first term, sessions flagged as shared accounts fell by 64%. Most of the drop came in the first fortnight, after students noticed their names on screen.
+
+The [piracy tracker](/features/piracy-detection/) gave the team a short list of accounts with high severity scores and a timeline for each. They warned twelve accounts and blocked four, all of which had signed in from more than twenty different IP addresses.
+
+> "Before, we found out about leaks from parents. Now we see the account, the pattern and the dates in one place, and we can act the same afternoon. The watermark did most of the work on its own."
+>
+> Priya Raman, Head of Operations, Brightpath Tutors
+
+Since the move, the team has not found a complete course on resale channels. Some screen recordings of single lessons have appeared, and the watermark identified the account each time.
+
+## What's next
+
+Brightpath is now testing its Android app with the mobile SDK, which blocks screen capture on the device and supports encrypted offline downloads for students with poor connections at home. The team also plans to turn on automatic blocking for watch-time rules once they have a full term of data.

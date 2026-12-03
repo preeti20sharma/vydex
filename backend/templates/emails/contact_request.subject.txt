@@ -1,0 +1,1 @@
+[{{ brand.name }}] New {{ item.topic }} enquiry from {{ item.name }}

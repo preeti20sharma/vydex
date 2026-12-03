@@ -1,0 +1,12 @@
+New message from the website contact form.
+
+Name:    {{ item.name }}
+Email:   {{ item.email }}
+Company: {{ item.company|default:"-" }}
+Phone:   {{ item.phone|default:"-" }}
+Topic:   {{ item.topic }}
+Page:    {{ item.page|default:"-" }}
+
+{{ item.message }}
+
+Open in the admin: {{ admin_path }}

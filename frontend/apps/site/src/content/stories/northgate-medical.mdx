@@ -1,0 +1,56 @@
+export const meta = {
+  slug: 'northgate-medical',
+  title: 'Northgate Medical keeps clinical training videos inside its own network',
+  company: 'Northgate Medical Group',
+  segment: 'healthcare',
+  summary:
+    'A regional hospital group moved its clinical training library to a private video platform with IP rules, staff-ID watermarks and per-viewer watch time for training records.',
+  metrics: [
+    { value: '2 days', label: 'to produce a quarter of training records, down from 2 weeks' },
+    { value: '480', label: 'training videos captioned and reviewed' },
+    { value: '6,300', label: 'staff with tracked watch time' },
+  ],
+  publishedAt: '2026-06-09',
+  seo: {
+    title: 'Northgate Medical: private clinical training video',
+    description:
+      'How a hospital group restricted clinical training videos to its network, watermarked them with staff IDs and used watch-time data for training records.',
+  },
+};
+
+## The challenge
+
+Northgate Medical Group runs four hospitals and a network of community clinics. Its education team records procedure walkthroughs, equipment training and mandatory refresher courses for about 6,300 clinical and support staff.
+
+For years these videos lived on a shared drive and a general video site set to private. Neither worked well. The shared drive was slow over the clinic network, and files were often copied to personal laptops. The video site had no reliable way to show who had actually watched a mandatory module, so the education team spent about two weeks each quarter reconciling sign-in sheets for training records.
+
+Some recordings also show the inside of operating theatres and equipment set-ups that the group did not want posted publicly, even without patient details in shot.
+
+## What they set up
+
+The education team moved 480 videos to the platform, uploading them through the browser and grouping them by department.
+
+Access is controlled at several levels:
+
+- The group's intranet requests a playback token from the API for each signed-in member of staff, using an otpCreator key that can only start playback.
+- Country and IP rules limit playback to the hospital and clinic networks, with a separate rule for the remote-access gateway used by staff working from home.
+- A domain whitelist means the videos only play on the intranet.
+- A [dynamic watermark](/features/dynamic-watermarking/) shows each viewer's staff ID and the date, in a corner position that moves every few minutes.
+
+Every video got [AI captions on upload](/features/subtitles/). Clinical educators then corrected drug names and device terms in the caption editor before publishing, which took about a day per department.
+
+## Results
+
+The biggest change was in training records. Per-viewer watch time in [video analytics](/features/video-analytics/) shows how many minutes each staff ID spent on each module. The team exports this as CSV each quarter and imports it into the HR training system. A job that took two weeks now takes two days, most of which is checking exceptions.
+
+> "We stopped arguing about whether someone had watched a module. The record shows the staff ID, the minutes and the dates. That is what auditors want to see, and it is what our managers want too."
+>
+> Dr. Helen Okafor, Director of Clinical Education, Northgate Medical Group
+
+Playback inside the clinics also improved. Adaptive streaming picks a lower quality on slower links instead of stalling, and the education team no longer receives complaints about videos that will not open.
+
+Because playback depends on a token from the intranet, staff who leave the group lose access as soon as their intranet account is closed. No links need to be changed.
+
+## What's next
+
+Northgate plans to add short live briefings for new equipment, streamed from a training room over RTMP and recorded automatically to an encrypted on-demand video for staff on night shifts. The team is also using the analytics to find modules with unusually short average watch time, which usually means a video is too long or hard to follow.

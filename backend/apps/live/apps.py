@@ -1,0 +1,10 @@
+from django.apps import AppConfig
+
+
+class LiveConfig(AppConfig):
+    """Live streams, sessions, chat, polls, quizzes."""
+
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "apps.live"
+    label = "live"
+    verbose_name = "Live"

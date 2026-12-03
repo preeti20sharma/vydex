@@ -1,0 +1,783 @@
+{
+  "currency": "USD",
+  "periods": {
+    "quarterly": { "label": "Quarterly", "months": 3 },
+    "yearly": { "label": "Yearly", "months": 12 }
+  },
+  "trial": {
+    "days": 30,
+    "cardRequired": false,
+    "summary": "Every feature except FairPlay for 30 days, with 5 GB of bandwidth and up to 4 videos. No card needed.",
+    "limits": { "bandwidthGB": 5, "storageGB": 10, "videos": 4, "seats": 3 },
+    "excludes": ["fairplay"]
+  },
+  "catalogs": {
+    "vod": {
+      "path": "/pricing/",
+      "navLabel": "Video hosting with DRM",
+      "title": "Pricing for secure video hosting",
+      "subtitle": "Every plan includes multi-DRM encryption, dynamic watermarking and the custom player. Pick the bandwidth you need; storage and seats grow with it.",
+      "recommend": {
+        "limit": "bandwidthGB",
+        "label": "Expected viewer bandwidth per month",
+        "min": 20,
+        "max": 10000,
+        "step": 10,
+        "help": "Roughly 1 GB per hour of 1080p viewing. Our free bandwidth calculator gives a closer estimate."
+      },
+      "limits": [
+        {
+          "key": "bandwidthGB",
+          "label": "Bandwidth per month",
+          "unit": "GB",
+          "tooltip": "Data delivered to your viewers. Unused bandwidth rolls over within the billing period."
+        },
+        {
+          "key": "storageGB",
+          "label": "Maximum storage",
+          "unit": "GB",
+          "tooltip": "Counts every encoded rendition, which is usually 2 to 4 times the size of the source file."
+        },
+        {
+          "key": "seats",
+          "label": "Team seats",
+          "unit": "seats",
+          "tooltip": "People who can sign in to the dashboard. Each seat gets a role: Owner, Admin, Uploader, Analyst or Billing."
+        }
+      ],
+      "overage": [
+        {
+          "key": "bandwidthGB",
+          "label": "Extra bandwidth",
+          "unit": "per GB",
+          "tooltip": "Bought as top-up packs from the dashboard. We warn you at 80% and 100% and never charge overage automatically."
+        },
+        {
+          "key": "storageGB",
+          "label": "Extra storage",
+          "unit": "per GB per month",
+          "tooltip": "Billed only if you add a storage pack. Videos keep playing if you go over; new uploads pause."
+        }
+      ],
+      "featureSections": [
+        {
+          "title": "Security",
+          "rows": [
+            {
+              "key": "drm",
+              "label": "Multi-DRM encryption",
+              "tooltip": "Widevine, FairPlay and PlayReady. Keys are released only to a valid, short-lived playback session."
+            },
+            {
+              "key": "aes",
+              "label": "AES-128 HLS fallback",
+              "tooltip": "Encrypted HLS for older devices that do not support DRM."
+            },
+            {
+              "key": "watermark",
+              "label": "Dynamic watermark",
+              "tooltip": "Overlay the viewer's name, email, user ID or IP address, moving across the frame."
+            },
+            {
+              "key": "domains",
+              "label": "Domain whitelist",
+              "tooltip": "Videos only play on the sites and apps you list."
+            },
+            {
+              "key": "geo",
+              "label": "Country and IP rules",
+              "tooltip": "Block or allow playback by country or IP range."
+            },
+            {
+              "key": "piracy",
+              "label": "Piracy tracker",
+              "tooltip": "Lists viewers with blocked sessions, with a severity score and a session timeline for each."
+            },
+            {
+              "key": "watchRules",
+              "label": "Watch-time rules",
+              "tooltip": "Cap how long each viewer may watch a course and optionally block accounts that exceed it."
+            },
+            {
+              "key": "appIntegrity",
+              "label": "Mobile app integrity checks",
+              "tooltip": "Refuse playback on rooted or jailbroken devices, emulators and tampered app builds."
+            }
+          ]
+        },
+        {
+          "title": "Player and apps",
+          "rows": [
+            {
+              "key": "playerProfiles",
+              "label": "Player profiles",
+              "tooltip": "Saved player designs (colours, controls, speed list, logo). One is the default for every embed."
+            },
+            {
+              "key": "mobileSdk",
+              "label": "Android, iOS, React Native and Flutter SDKs",
+              "tooltip": "Native players that use the same player profile and security settings as the web player."
+            },
+            {
+              "key": "offline",
+              "label": "Encrypted offline downloads",
+              "tooltip": "Viewers download inside your app; files stay encrypted and expire on the date you set."
+            },
+            {
+              "key": "chapters",
+              "label": "Chapters and resume",
+              "tooltip": "Chapter markers on the progress bar and local resume from the last position."
+            }
+          ]
+        },
+        {
+          "title": "Content and workflow",
+          "rows": [
+            {
+              "key": "captions",
+              "label": "AI captions per month",
+              "tooltip": "Minutes of speech transcribed automatically on upload. You can still upload your own SRT or VTT files."
+            },
+            {
+              "key": "api",
+              "label": "REST API and webhooks",
+              "tooltip": "Upload, manage and authorise playback from your own server. Webhooks are signed with HMAC."
+            },
+            {
+              "key": "integrations",
+              "label": "WordPress and LMS plugins",
+              "tooltip": "Shortcode for WordPress plus setup guides for Moodle and other learning platforms."
+            }
+          ]
+        },
+        {
+          "title": "Insights and support",
+          "rows": [
+            {
+              "key": "analyticsRetention",
+              "label": "Analytics history",
+              "tooltip": "How far back views, watch time, devices and bandwidth reports go."
+            },
+            {
+              "key": "perUser",
+              "label": "Per-viewer watch time",
+              "tooltip": "Minutes watched by each of your user IDs, per video and per course."
+            },
+            {
+              "key": "support",
+              "label": "Support",
+              "tooltip": "Response targets: email 1 business day, chat same day, priority 4 hours."
+            },
+            {
+              "key": "sla",
+              "label": "Uptime SLA",
+              "tooltip": "Service credits if monthly playback availability falls below the target."
+            },
+            {
+              "key": "sso",
+              "label": "Single sign-on",
+              "tooltip": "SAML or OIDC sign-in for your team, with SCIM provisioning."
+            }
+          ]
+        }
+      ],
+      "plans": [
+        {
+          "id": "starter",
+          "name": "Starter",
+          "tagline": "Your first protected course",
+          "prices": { "quarterly": 72, "yearly": 228 },
+          "limits": { "bandwidthGB": 100, "storageGB": 100, "seats": 2 },
+          "overage": { "bandwidthGB": 0.08, "storageGB": 0.05 },
+          "features": {
+            "drm": true,
+            "aes": true,
+            "watermark": true,
+            "domains": true,
+            "geo": false,
+            "piracy": false,
+            "watchRules": false,
+            "appIntegrity": false,
+            "playerProfiles": "1",
+            "mobileSdk": true,
+            "offline": false,
+            "chapters": true,
+            "captions": "60 min",
+            "api": true,
+            "integrations": true,
+            "analyticsRetention": "30 days",
+            "perUser": false,
+            "support": "Email",
+            "sla": false,
+            "sso": false
+          }
+        },
+        {
+          "id": "growth",
+          "name": "Growth",
+          "tagline": "Academies with a growing audience",
+          "highlighted": true,
+          "prices": { "quarterly": 177, "yearly": 588 },
+          "limits": { "bandwidthGB": 300, "storageGB": 300, "seats": 5 },
+          "overage": { "bandwidthGB": 0.07, "storageGB": 0.05 },
+          "features": {
+            "drm": true,
+            "aes": true,
+            "watermark": true,
+            "domains": true,
+            "geo": true,
+            "piracy": true,
+            "watchRules": false,
+            "appIntegrity": false,
+            "playerProfiles": "3",
+            "mobileSdk": true,
+            "offline": false,
+            "chapters": true,
+            "captions": "300 min",
+            "api": true,
+            "integrations": true,
+            "analyticsRetention": "90 days",
+            "perUser": true,
+            "support": "Email and chat",
+            "sla": false,
+            "sso": false
+          }
+        },
+        {
+          "id": "scale",
+          "name": "Scale",
+          "tagline": "Several courses, thousands of learners",
+          "prices": { "quarterly": 447, "yearly": 1428 },
+          "limits": { "bandwidthGB": 800, "storageGB": 750, "seats": 10 },
+          "overage": { "bandwidthGB": 0.06, "storageGB": 0.04 },
+          "features": {
+            "drm": true,
+            "aes": true,
+            "watermark": true,
+            "domains": true,
+            "geo": true,
+            "piracy": true,
+            "watchRules": true,
+            "appIntegrity": false,
+            "playerProfiles": "10",
+            "mobileSdk": true,
+            "offline": false,
+            "chapters": true,
+            "captions": "1,000 min",
+            "api": true,
+            "integrations": true,
+            "analyticsRetention": "1 year",
+            "perUser": true,
+            "support": "Priority",
+            "sla": false,
+            "sso": false
+          }
+        },
+        {
+          "id": "pro",
+          "name": "Pro",
+          "tagline": "Apps and offline viewing",
+          "prices": { "quarterly": 957, "yearly": 3108 },
+          "limits": { "bandwidthGB": 2000, "storageGB": 2000, "seats": 20 },
+          "overage": { "bandwidthGB": 0.05, "storageGB": 0.04 },
+          "features": {
+            "drm": true,
+            "aes": true,
+            "watermark": true,
+            "domains": true,
+            "geo": true,
+            "piracy": true,
+            "watchRules": true,
+            "appIntegrity": true,
+            "playerProfiles": "Unlimited",
+            "mobileSdk": true,
+            "offline": true,
+            "chapters": true,
+            "captions": "3,000 min",
+            "api": true,
+            "integrations": true,
+            "analyticsRetention": "2 years",
+            "perUser": true,
+            "support": "Priority with onboarding",
+            "sla": false,
+            "sso": false
+          }
+        },
+        {
+          "id": "premium",
+          "name": "Premium",
+          "tagline": "Media libraries at national scale",
+          "prices": { "quarterly": 2547, "yearly": 8268 },
+          "limits": { "bandwidthGB": 6000, "storageGB": 5000, "seats": 50 },
+          "overage": { "bandwidthGB": 0.04, "storageGB": 0.03 },
+          "features": {
+            "drm": true,
+            "aes": true,
+            "watermark": true,
+            "domains": true,
+            "geo": true,
+            "piracy": true,
+            "watchRules": true,
+            "appIntegrity": true,
+            "playerProfiles": "Unlimited",
+            "mobileSdk": true,
+            "offline": true,
+            "chapters": true,
+            "captions": "10,000 min",
+            "api": true,
+            "integrations": true,
+            "analyticsRetention": "3 years",
+            "perUser": true,
+            "support": "Named account manager",
+            "sla": "99.9%",
+            "sso": false
+          }
+        },
+        {
+          "id": "enterprise",
+          "name": "Enterprise",
+          "tagline": "Custom volumes, contracts and SLAs",
+          "prices": { "quarterly": null, "yearly": null },
+          "limits": { "bandwidthGB": null, "storageGB": null, "seats": null },
+          "overage": { "bandwidthGB": null, "storageGB": null },
+          "features": {
+            "drm": true,
+            "aes": true,
+            "watermark": true,
+            "domains": true,
+            "geo": true,
+            "piracy": true,
+            "watchRules": true,
+            "appIntegrity": true,
+            "playerProfiles": "Unlimited",
+            "mobileSdk": true,
+            "offline": true,
+            "chapters": true,
+            "captions": "Custom",
+            "api": true,
+            "integrations": true,
+            "analyticsRetention": "Custom",
+            "perUser": true,
+            "support": "Dedicated team",
+            "sla": "99.95%",
+            "sso": true
+          }
+        }
+      ],
+      "lite": {
+        "id": "lite",
+        "name": "Lite",
+        "tagline": "A short-term pass for a single launch",
+        "price": 39,
+        "days": 60,
+        "limits": { "bandwidthGB": 150, "storageGB": 50, "seats": 1 },
+        "note": "Starter features for 60 days. Does not renew."
+      }
+    },
+    "live": {
+      "path": "/pricing/live/",
+      "navLabel": "Live streaming",
+      "title": "Pricing for secure live streaming",
+      "subtitle": "RTMP and SRT ingest, low-latency HLS, chat and polls, with every stream recorded to an encrypted, watermarked video.",
+      "recommend": {
+        "limit": "concurrentViewers",
+        "label": "Peak concurrent viewers",
+        "min": 50,
+        "max": 20000,
+        "step": 50,
+        "help": "The largest audience you expect at the same moment during a stream."
+      },
+      "limits": [
+        {
+          "key": "liveHours",
+          "label": "Streaming hours per month",
+          "unit": "hours",
+          "tooltip": "Time your encoder is connected and publishing, across all streams."
+        },
+        {
+          "key": "concurrentViewers",
+          "label": "Concurrent viewers",
+          "unit": "viewers",
+          "tooltip": "Peak number of people watching at the same time."
+        },
+        {
+          "key": "bandwidthGB",
+          "label": "Bandwidth per month",
+          "unit": "GB",
+          "tooltip": "Shared by live viewers and replays of recorded streams."
+        },
+        {
+          "key": "storageGB",
+          "label": "Recording storage",
+          "unit": "GB",
+          "tooltip": "Storage for streams recorded to on-demand video."
+        },
+        {
+          "key": "seats",
+          "label": "Team seats",
+          "unit": "seats",
+          "tooltip": "People who can sign in to the dashboard."
+        }
+      ],
+      "overage": [
+        {
+          "key": "liveHours",
+          "label": "Extra streaming hours",
+          "unit": "per hour",
+          "tooltip": "Bought as packs. A stream is never cut off mid-session; we warn at 80% and 100%."
+        },
+        {
+          "key": "bandwidthGB",
+          "label": "Extra bandwidth",
+          "unit": "per GB",
+          "tooltip": "Bought as top-up packs. Never charged automatically."
+        }
+      ],
+      "featureSections": [
+        {
+          "title": "Streaming",
+          "rows": [
+            {
+              "key": "ingest",
+              "label": "RTMP and SRT ingest",
+              "tooltip": "Works with OBS, vMix, hardware encoders and phone apps."
+            },
+            {
+              "key": "latency",
+              "label": "Low-latency mode",
+              "tooltip": "Low-latency HLS with a glass-to-glass delay of about 3 to 6 seconds."
+            },
+            {
+              "key": "dvr",
+              "label": "DVR (rewind while live)",
+              "tooltip": "Viewers can scrub back during the stream."
+            },
+            {
+              "key": "recording",
+              "label": "Record to encrypted VOD",
+              "tooltip": "Each stream becomes an on-demand video with DRM and watermarking applied."
+            }
+          ]
+        },
+        {
+          "title": "Security",
+          "rows": [
+            {
+              "key": "domains",
+              "label": "Domain restriction",
+              "tooltip": "The live stream only plays on the sites and apps you list."
+            },
+            {
+              "key": "watermark",
+              "label": "Dynamic watermark",
+              "tooltip": "Viewer identity drawn over the live picture."
+            },
+            {
+              "key": "drm",
+              "label": "DRM on live streams",
+              "tooltip": "Widevine and FairPlay for live, in addition to recorded copies."
+            }
+          ]
+        },
+        {
+          "title": "Engagement",
+          "rows": [
+            {
+              "key": "chat",
+              "label": "Live chat",
+              "tooltip": "Anonymous or signed-in chat with moderation tools."
+            },
+            {
+              "key": "polls",
+              "label": "Polls and quizzes",
+              "tooltip": "Push a question to every viewer and show results live."
+            },
+            {
+              "key": "support",
+              "label": "Support",
+              "tooltip": "Response targets: email 1 business day, priority 4 hours, event desk on call during scheduled streams."
+            }
+          ]
+        }
+      ],
+      "plans": [
+        {
+          "id": "live-starter",
+          "name": "Live Starter",
+          "tagline": "Weekly classes and webinars",
+          "prices": { "quarterly": 297, "yearly": 948 },
+          "limits": {
+            "liveHours": 40,
+            "concurrentViewers": 200,
+            "bandwidthGB": 500,
+            "storageGB": 50,
+            "seats": 2
+          },
+          "overage": { "liveHours": 4, "bandwidthGB": 0.08 },
+          "features": {
+            "ingest": true,
+            "latency": false,
+            "dvr": true,
+            "recording": true,
+            "domains": true,
+            "watermark": true,
+            "drm": false,
+            "chat": true,
+            "polls": false,
+            "support": "Email"
+          }
+        },
+        {
+          "id": "live-growth",
+          "name": "Live Growth",
+          "tagline": "Daily live batches",
+          "highlighted": true,
+          "prices": { "quarterly": 747, "yearly": 2388 },
+          "limits": {
+            "liveHours": 120,
+            "concurrentViewers": 1000,
+            "bandwidthGB": 2000,
+            "storageGB": 200,
+            "seats": 5
+          },
+          "overage": { "liveHours": 3.5, "bandwidthGB": 0.07 },
+          "features": {
+            "ingest": true,
+            "latency": true,
+            "dvr": true,
+            "recording": true,
+            "domains": true,
+            "watermark": true,
+            "drm": true,
+            "chat": true,
+            "polls": true,
+            "support": "Priority"
+          }
+        },
+        {
+          "id": "live-scale",
+          "name": "Live Scale",
+          "tagline": "Large events and many channels",
+          "prices": { "quarterly": 2067, "yearly": 6588 },
+          "limits": {
+            "liveHours": 400,
+            "concurrentViewers": 5000,
+            "bandwidthGB": 8000,
+            "storageGB": 1000,
+            "seats": 15
+          },
+          "overage": { "liveHours": 3, "bandwidthGB": 0.05 },
+          "features": {
+            "ingest": true,
+            "latency": true,
+            "dvr": true,
+            "recording": true,
+            "domains": true,
+            "watermark": true,
+            "drm": true,
+            "chat": true,
+            "polls": true,
+            "support": "Event desk"
+          }
+        },
+        {
+          "id": "live-enterprise",
+          "name": "Live Enterprise",
+          "tagline": "Broadcast-scale audiences",
+          "prices": { "quarterly": null, "yearly": null },
+          "limits": {
+            "liveHours": null,
+            "concurrentViewers": null,
+            "bandwidthGB": null,
+            "storageGB": null,
+            "seats": null
+          },
+          "overage": { "liveHours": null, "bandwidthGB": null },
+          "features": {
+            "ingest": true,
+            "latency": true,
+            "dvr": true,
+            "recording": true,
+            "domains": true,
+            "watermark": true,
+            "drm": true,
+            "chat": true,
+            "polls": true,
+            "support": "Dedicated team"
+          }
+        }
+      ],
+      "lite": null
+    },
+    "streaming": {
+      "path": "/pricing/streaming/",
+      "navLabel": "Streaming without DRM",
+      "title": "Pricing for video streaming without DRM",
+      "subtitle": "For marketing videos, previews and free content: encrypted HLS, the custom player and analytics, at a lower price per gigabyte.",
+      "recommend": {
+        "limit": "bandwidthGB",
+        "label": "Expected viewer bandwidth per month",
+        "min": 50,
+        "max": 20000,
+        "step": 50,
+        "help": "Roughly 1 GB per hour of 1080p viewing."
+      },
+      "limits": [
+        {
+          "key": "bandwidthGB",
+          "label": "Bandwidth per month",
+          "unit": "GB",
+          "tooltip": "Data delivered to your viewers."
+        },
+        {
+          "key": "storageGB",
+          "label": "Maximum storage",
+          "unit": "GB",
+          "tooltip": "Counts every encoded rendition."
+        },
+        {
+          "key": "seats",
+          "label": "Team seats",
+          "unit": "seats",
+          "tooltip": "People who can sign in to the dashboard."
+        }
+      ],
+      "overage": [
+        {
+          "key": "bandwidthGB",
+          "label": "Extra bandwidth",
+          "unit": "per GB",
+          "tooltip": "Bought as top-up packs. Never charged automatically."
+        }
+      ],
+      "featureSections": [
+        {
+          "title": "Delivery",
+          "rows": [
+            {
+              "key": "aes",
+              "label": "AES-128 encrypted HLS",
+              "tooltip": "Segments are encrypted; keys are served only to allowed domains."
+            },
+            {
+              "key": "drm",
+              "label": "Multi-DRM",
+              "tooltip": "Not included. Move to a DRM plan at any time without re-uploading."
+            },
+            {
+              "key": "domains",
+              "label": "Domain whitelist",
+              "tooltip": "Videos only play on the sites you list."
+            },
+            {
+              "key": "cdn",
+              "label": "Multi-CDN delivery",
+              "tooltip": "Adaptive bitrate streaming from edge locations close to your viewers."
+            }
+          ]
+        },
+        {
+          "title": "Player and insights",
+          "rows": [
+            {
+              "key": "playerProfiles",
+              "label": "Player profiles",
+              "tooltip": "Saved player designs with your colours, logo and controls."
+            },
+            {
+              "key": "captions",
+              "label": "AI captions per month",
+              "tooltip": "Minutes of speech transcribed automatically on upload."
+            },
+            {
+              "key": "analyticsRetention",
+              "label": "Analytics history",
+              "tooltip": "How far back view and bandwidth reports go."
+            },
+            {
+              "key": "support",
+              "label": "Support",
+              "tooltip": "Response targets: email 1 business day, priority 4 hours."
+            }
+          ]
+        }
+      ],
+      "plans": [
+        {
+          "id": "stream-starter",
+          "name": "Stream Starter",
+          "tagline": "Previews and marketing videos",
+          "prices": { "quarterly": 42, "yearly": 132 },
+          "limits": { "bandwidthGB": 200, "storageGB": 100, "seats": 2 },
+          "overage": { "bandwidthGB": 0.05 },
+          "features": {
+            "aes": true,
+            "drm": false,
+            "domains": true,
+            "cdn": true,
+            "playerProfiles": "1",
+            "captions": "60 min",
+            "analyticsRetention": "30 days",
+            "support": "Email"
+          }
+        },
+        {
+          "id": "stream-growth",
+          "name": "Stream Growth",
+          "tagline": "Free courses and video libraries",
+          "highlighted": true,
+          "prices": { "quarterly": 108, "yearly": 348 },
+          "limits": { "bandwidthGB": 600, "storageGB": 400, "seats": 5 },
+          "overage": { "bandwidthGB": 0.04 },
+          "features": {
+            "aes": true,
+            "drm": false,
+            "domains": true,
+            "cdn": true,
+            "playerProfiles": "3",
+            "captions": "300 min",
+            "analyticsRetention": "90 days",
+            "support": "Email"
+          }
+        },
+        {
+          "id": "stream-scale",
+          "name": "Stream Scale",
+          "tagline": "High-traffic sites",
+          "prices": { "quarterly": 297, "yearly": 948 },
+          "limits": { "bandwidthGB": 2000, "storageGB": 1500, "seats": 10 },
+          "overage": { "bandwidthGB": 0.03 },
+          "features": {
+            "aes": true,
+            "drm": false,
+            "domains": true,
+            "cdn": true,
+            "playerProfiles": "Unlimited",
+            "captions": "1,000 min",
+            "analyticsRetention": "1 year",
+            "support": "Priority"
+          }
+        },
+        {
+          "id": "stream-enterprise",
+          "name": "Stream Enterprise",
+          "tagline": "Custom volumes",
+          "prices": { "quarterly": null, "yearly": null },
+          "limits": { "bandwidthGB": null, "storageGB": null, "seats": null },
+          "overage": { "bandwidthGB": null },
+          "features": {
+            "aes": true,
+            "drm": false,
+            "domains": true,
+            "cdn": true,
+            "playerProfiles": "Unlimited",
+            "captions": "Custom",
+            "analyticsRetention": "Custom",
+            "support": "Dedicated team"
+          }
+        }
+      ],
+      "lite": null
+    }
+  }
+}

@@ -1,0 +1,114 @@
+import { createBrowserRouter, type RouteObject } from 'react-router';
+
+import { RequireAuth, GuestOnly } from './app/RequireAuth';
+import { Shell } from './app/Shell';
+import { AuthLayout } from './auth/AuthLayout';
+import { CallbackPage } from './auth/CallbackPage';
+import { ForgotPasswordPage } from './auth/ForgotPasswordPage';
+import { InvitePage } from './auth/InvitePage';
+import { LoginPage } from './auth/LoginPage';
+import { ResetPasswordPage } from './auth/ResetPasswordPage';
+import { SignupPage } from './auth/SignupPage';
+import { TwoFactorPage } from './auth/TwoFactorPage';
+import { VerifyEmailPage } from './auth/VerifyEmailPage';
+import { OverviewPage } from './pages/OverviewPage';
+import { NotFoundPage, PlaceholderPage } from './pages/PlaceholderPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { TeamPage } from './pages/TeamPage';
+
+/** Pages that later phases build; each links here from the sidebar already. */
+const LATER: { path: string; title: string; description: string }[] = [
+  { path: 'live', title: 'Live', description: 'Create and run secure live streams.' },
+  {
+    path: 'security',
+    title: 'Security',
+    description: 'Domain whitelists, country and IP rules, and FairPlay setup.',
+  },
+  {
+    path: 'piracy',
+    title: 'Piracy tracker',
+    description: 'Blocked sessions per viewer, ranked by risk.',
+  },
+  {
+    path: 'analytics',
+    title: 'Analytics',
+    description: 'Views, watch time, bandwidth and devices.',
+  },
+  {
+    path: 'player-studio',
+    title: 'Player studio',
+    description: 'Player themes, controls and watermark templates.',
+  },
+  {
+    path: 'developers',
+    title: 'Developers',
+    description: 'API keys, webhooks and license policies.',
+  },
+  {
+    path: 'integrations',
+    title: 'Integrations',
+    description: 'WordPress, Moodle and LMS setup guides.',
+  },
+  { path: 'billing', title: 'Billing', description: 'Plans, usage, top-ups and invoices.' },
+  {
+    path: 'support',
+    title: 'Support',
+    description: 'Tickets, troubleshooting guides and tutorials.',
+  },
+];
+
+export const routes: RouteObject[] = [
+  {
+    path: '/auth',
+    element: <AuthLayout />,
+    children: [
+      {
+        element: <GuestOnly />,
+        children: [
+          { path: 'login', element: <LoginPage /> },
+          { path: 'signup', element: <SignupPage /> },
+        ],
+      },
+      { path: 'forgot-password', element: <ForgotPasswordPage /> },
+      { path: 'reset-password/:key', element: <ResetPasswordPage /> },
+      { path: 'verify-email', element: <VerifyEmailPage /> },
+      { path: '2fa', element: <TwoFactorPage /> },
+      { path: 'callback', element: <CallbackPage /> },
+    ],
+  },
+  {
+    path: '/invite/:token',
+    element: <AuthLayout />,
+    children: [{ index: true, element: <InvitePage /> }],
+  },
+  {
+    path: '/',
+    element: <RequireAuth />,
+    children: [
+      {
+        element: <Shell />,
+        children: [
+          { index: true, element: <OverviewPage /> },
+          {
+            // The library pulls in the data grid; load it with the page.
+            path: 'videos',
+            lazy: async () => ({
+              Component: (await import('./pages/videos/VideosPage')).VideosPage,
+            }),
+          },
+          { path: 'team', element: <TeamPage /> },
+          { path: 'settings', element: <SettingsPage /> },
+          ...LATER.map((p) => ({
+            path: p.path,
+            element: <PlaceholderPage title={p.title} description={p.description} />,
+          })),
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
+    ],
+  },
+];
+
+export function createRouter() {
+  return createBrowserRouter(routes, { basename: '/app' });
+}

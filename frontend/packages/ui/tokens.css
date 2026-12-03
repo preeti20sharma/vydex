@@ -1,0 +1,75 @@
+/* Generated from src/tokens.ts by `pnpm tokens`. Do not edit by hand. */
+
+:root,
+.light {
+  color-scheme: light;
+  --primary: #0F766E;
+  --primary-hover: #115E59;
+  --on-primary: #FFFFFF;
+  --primary-soft: rgba(15, 118, 110, 0.08);
+  --accent: #F59E0B;
+  --on-accent: #0B1220;
+  --ink: #0B1220;
+  --bg: #F8FAFC;
+  --card: #FFFFFF;
+  --border: #E2E8F0;
+  --text: #0F172A;
+  --text-muted: #475569;
+  --success: #10B981;
+  --warning: #F59E0B;
+  --danger: #E11D48;
+  --ring: #0F766E;
+  --elevation-card: 0 1px 2px rgba(15, 118, 110, 0.06), 0 8px 24px rgba(15, 118, 110, 0.08);
+  --elevation-card-hover: 0 2px 4px rgba(15, 118, 110, 0.08), 0 14px 32px rgba(15, 118, 110, 0.12);
+}
+
+.dark {
+  color-scheme: dark;
+  --primary: #14B8A6;
+  --primary-hover: #2DD4BF;
+  --on-primary: #042F2E;
+  --primary-soft: rgba(20, 184, 166, 0.14);
+  --accent: #FBBF24;
+  --on-accent: #0B1220;
+  --ink: #050913;
+  --bg: #0B1220;
+  --card: #111A2E;
+  --border: #1E293B;
+  --text: #E2E8F0;
+  --text-muted: #94A3B8;
+  --success: #34D399;
+  --warning: #FBBF24;
+  --danger: #FB7185;
+  --ring: #2DD4BF;
+  --elevation-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --elevation-card-hover: 0 2px 4px rgba(0, 0, 0, 0.45), 0 14px 32px rgba(0, 0, 0, 0.45);
+}
+
+:root {
+  --font-family-heading: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-family-body: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-family-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --text-size-display: 3.5rem;
+  --text-size-h1: 2.75rem;
+  --text-size-h2: 2.125rem;
+  --text-size-h3: 1.625rem;
+  --text-size-h4: 1.25rem;
+  --text-size-body: 1rem;
+  --text-size-small: 0.875rem;
+  --text-size-caption: 0.75rem;
+  --corner-button: 10px;
+  --corner-input: 10px;
+  --corner-card: 20px;
+  --corner-pill: 9999px;
+  --section-pad: 64px;
+  --content-max: 1200px;
+  --duration-fast: 150ms;
+  --duration-base: 300ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --section-pad: 96px;
+  }
+}

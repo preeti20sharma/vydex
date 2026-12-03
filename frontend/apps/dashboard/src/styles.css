@@ -1,0 +1,10 @@
+/* Layer order: MUI (emitted into `mui` by StyledEngineProvider enableCssLayer) sits below Tailwind
+   utilities, so utilities override MUI without !important. MUI's CssBaseline replaces preflight. */
+@layer theme, base, mui, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import '@vaultstream/ui/fonts.css';
+@import '@vaultstream/ui/tokens.css';
+@import '@vaultstream/ui/tailwind.css';
+
+@source '.';

@@ -1,0 +1,14 @@
+/* The player has no MUI, so it uses Tailwind's full stack, preflight included. */
+@import 'tailwindcss';
+@import '@vaultstream/ui/tokens.css';
+@import '@vaultstream/ui/tailwind.css';
+
+@source '.';
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: #000;
+}

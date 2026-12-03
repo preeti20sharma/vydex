@@ -1,0 +1,2207 @@
+openapi: 3.0.3
+info:
+  title: Vaultstream API
+  version: 1.0.0
+  description: 'Vaultstream REST API. The public API at /v1 authenticates with `Authorization:
+    Apisecret <key>`; the dashboard API at /api/app uses the session cookie.'
+paths:
+  /api/app/csrf/:
+    get:
+      operationId: csrf_retrieve
+      description: Sets the CSRF cookie so the SPA can send ``X-CSRFToken`` on writes.
+      summary: Issue CSRF cookie
+      tags:
+      - session
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/app/folders/:
+    get:
+      operationId: folders_list
+      tags:
+      - folders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Folder'
+          description: ''
+    post:
+      operationId: folders_create
+      tags:
+      - folders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FolderRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FolderRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FolderRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+          description: ''
+  /api/app/folders/{id}/:
+    patch:
+      operationId: folders_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - folders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFolderRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedFolderRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedFolderRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+          description: ''
+    delete:
+      operationId: folders_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - folders
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/app/invitations/{token}/:
+    get:
+      operationId: invitations_retrieve
+      description: Also remembers the token in the session, so signing up from this
+        page joins the organization instead of starting a new trial.
+      summary: Look up an invitation by its token
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - team
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationPreview'
+          description: ''
+  /api/app/invitations/{token}/accept/:
+    post:
+      operationId: invitations_accept_create
+      description: Joins the organization and makes it the active one.
+      summary: Accept an invitation
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - team
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/app/me/:
+    get:
+      operationId: me_retrieve
+      summary: Current user and organizations
+      tags:
+      - session
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/app/me/active-organization/:
+    put:
+      operationId: me_active_organization_update
+      summary: Switch active organization
+      tags:
+      - session
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetActiveOrganizationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SetActiveOrganizationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SetActiveOrganizationRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/app/organization/:
+    get:
+      operationId: organization_retrieve
+      summary: Active organization
+      tags:
+      - organization
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+          description: ''
+    patch:
+      operationId: organization_partial_update
+      summary: Rename the active organization
+      tags:
+      - organization
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedOrganizationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedOrganizationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedOrganizationRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+          description: ''
+  /api/app/organizations/:
+    post:
+      operationId: organizations_create
+      description: You become its owner and it becomes active. Only your first organization
+        gets the free trial.
+      summary: Create an organization
+      tags:
+      - organization
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrganizationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateOrganizationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateOrganizationRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/app/tags/:
+    get:
+      operationId: tags_list
+      tags:
+      - tags
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tag'
+          description: ''
+  /api/app/team/:
+    get:
+      operationId: team_retrieve
+      description: Invitations are listed only for roles that can manage the team.
+      summary: Members, pending invitations and seats
+      tags:
+      - team
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+          description: ''
+  /api/app/team/invitations/:
+    post:
+      operationId: team_invitations_create
+      summary: Invite someone by email
+      tags:
+      - team
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInvitationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateInvitationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateInvitationRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation'
+          description: ''
+  /api/app/team/invitations/{id}/:
+    delete:
+      operationId: team_invitations_destroy
+      summary: Revoke an invitation
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - team
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/app/team/invitations/{id}/resend/:
+    post:
+      operationId: team_invitations_resend_create
+      description: Issues a new link valid for 7 days; the previous link stops working.
+      summary: Send the invitation again
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - team
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation'
+          description: ''
+    delete:
+      operationId: team_invitations_resend_destroy
+      summary: Revoke an invitation
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - team
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/app/team/members/{id}/:
+    patch:
+      operationId: team_members_partial_update
+      summary: Change a member's role
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - team
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRoleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedRoleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedRoleRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: ''
+    delete:
+      operationId: team_members_destroy
+      description: Any member may remove themselves. Removing others needs the manage-team
+        capability.
+      summary: Remove a member, or leave the organization
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - team
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/app/uploads/:
+    post:
+      operationId: uploads_create
+      description: Create a video and an S3 multipart upload for its source file.
+      tags:
+      - uploads
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUploadRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateUploadRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateUploadRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedUpload'
+          description: ''
+  /api/app/uploads/{video_id}/:
+    delete:
+      operationId: uploads_destroy
+      description: Abort the upload and discard the video.
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - uploads
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/app/uploads/{video_id}/complete/:
+    post:
+      operationId: uploads_complete_create
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - uploads
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteUploadRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CompleteUploadRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CompleteUploadRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Video'
+          description: ''
+  /api/app/uploads/{video_id}/parts/:
+    get:
+      operationId: uploads_parts_list
+      description: Parts already stored, to resume.
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - uploads
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UploadedPart'
+          description: ''
+    post:
+      operationId: uploads_parts_create
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - uploads
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignPartsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SignPartsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SignPartsRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SignedPart'
+          description: ''
+  /api/app/videos/:
+    get:
+      operationId: videos_list
+      parameters:
+      - in: query
+        name: folder
+        schema:
+          type: string
+        description: Folder id, or 'root'
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Title contains, or an exact video id
+      - in: query
+        name: sort
+        schema:
+          type: string
+          enum:
+          - -name
+          - name
+          - newest
+          - oldest
+          - size
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: tag
+        schema:
+          type: string
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: trash
+        schema:
+          type: boolean
+      tags:
+      - videos
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoPage'
+          description: ''
+  /api/app/videos/{video_id}/:
+    get:
+      operationId: videos_retrieve
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - videos
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoDetail'
+          description: ''
+    patch:
+      operationId: videos_partial_update
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - videos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateVideoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateVideoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateVideoRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoDetail'
+          description: ''
+    delete:
+      operationId: videos_destroy
+      parameters:
+      - in: query
+        name: permanent
+        schema:
+          type: boolean
+        description: Delete from the trash
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - videos
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/app/videos/{video_id}/files/:
+    get:
+      operationId: videos_files_retrieve
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - videos
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Files'
+          description: ''
+  /api/app/videos/{video_id}/poster/:
+    post:
+      operationId: videos_poster_create
+      description: Upload a JPG or PNG (multipart `file`), or pick a frame (JSON `time`
+        in seconds).
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - videos
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PosterUploadRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PosterFrameRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoDetail'
+          description: ''
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoDetail'
+          description: ''
+  /api/app/videos/{video_id}/restore/:
+    post:
+      operationId: videos_restore_create
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - videos
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Video'
+          description: ''
+  /api/app/videos/{video_id}/retry/:
+    post:
+      operationId: videos_retry_create
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - videos
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Video'
+          description: ''
+  /api/app/videos/bulk/:
+    post:
+      operationId: videos_bulk_create
+      tags:
+      - videos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkActionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BulkActionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BulkActionRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkResult'
+          description: ''
+  /api/app/videos/import-url/:
+    post:
+      operationId: videos_import_url_create
+      tags:
+      - videos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportUrlRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ImportUrlRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportUrlRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Video'
+          description: ''
+  /api/app/videos/swap-ids/:
+    post:
+      operationId: videos_swap_ids_create
+      tags:
+      - videos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SwapRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SwapRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SwapRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SwapResult'
+          description: ''
+  /api/site/affiliate/:
+    post:
+      operationId: api_site_affiliate_create
+      tags:
+      - site
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AffiliateApplicationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AffiliateApplicationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AffiliateApplicationRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteFormCreated'
+          description: ''
+  /api/site/contact/:
+    post:
+      operationId: api_site_contact_create
+      tags:
+      - site
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ContactRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ContactRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteFormCreated'
+          description: ''
+  /v1/:
+    get:
+      operationId: root_retrieve
+      summary: API root
+      tags:
+      - meta
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiRoot'
+          description: ''
+components:
+  schemas:
+    ActionEnum:
+      enum:
+      - move
+      - tag
+      - untag
+      - trash
+      - restore
+      - purge
+      type: string
+      description: |-
+        * `move` - move
+        * `tag` - tag
+        * `untag` - untag
+        * `trash` - trash
+        * `restore` - restore
+        * `purge` - purge
+    ActiveContext:
+      type: object
+      description: What the dashboard needs about the active organization to draw
+        itself.
+      properties:
+        organization:
+          $ref: '#/components/schemas/Membership'
+        capabilities:
+          type: array
+          items:
+            type: string
+        subscription:
+          allOf:
+          - $ref: '#/components/schemas/Subscription'
+          nullable: true
+        usage:
+          $ref: '#/components/schemas/Usage'
+      required:
+      - capabilities
+      - organization
+      - subscription
+      - usage
+    AffiliateApplicationRequest:
+      type: object
+      description: 'Fields every site form sends besides its own: the Turnstile token
+        and the page path.'
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        website:
+          type: string
+          format: uri
+          minLength: 1
+          maxLength: 300
+        audienceSize:
+          $ref: '#/components/schemas/AudienceSizeEnum'
+        promotion:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        page:
+          type: string
+          maxLength: 300
+        turnstileToken:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 2048
+      required:
+      - audienceSize
+      - email
+      - name
+      - promotion
+      - turnstileToken
+      - website
+    ApiRoot:
+      type: object
+      properties:
+        name:
+          type: string
+        version:
+          type: string
+        docs:
+          type: string
+          format: uri
+      required:
+      - docs
+      - name
+      - version
+    AudienceSizeEnum:
+      enum:
+      - under-1k
+      - 1k-10k
+      - 10k-100k
+      - over-100k
+      type: string
+      description: |-
+        * `under-1k` - Under 1,000
+        * `1k-10k` - 1,000 to 10,000
+        * `10k-100k` - 10,000 to 100,000
+        * `over-100k` - Over 100,000
+    BulkActionRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+          minItems: 1
+        action:
+          $ref: '#/components/schemas/ActionEnum'
+        folder:
+          type: integer
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+      required:
+      - action
+      - ids
+    BulkResult:
+      type: object
+      properties:
+        count:
+          type: integer
+      required:
+      - count
+    CompletePartRequest:
+      type: object
+      properties:
+        part_number:
+          type: integer
+          maximum: 10000
+          minimum: 1
+        etag:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - etag
+      - part_number
+    CompleteUploadRequest:
+      type: object
+      properties:
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/CompletePartRequest'
+      required:
+      - parts
+    ContactRequestRequest:
+      type: object
+      description: 'Fields every site form sends besides its own: the Turnstile token
+        and the page path.'
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        company:
+          type: string
+          maxLength: 200
+        phone:
+          type: string
+          maxLength: 40
+        topic:
+          $ref: '#/components/schemas/TopicEnum'
+        message:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        page:
+          type: string
+          maxLength: 300
+        turnstileToken:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 2048
+      required:
+      - email
+      - message
+      - name
+      - turnstileToken
+    CreateInvitationRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          default: uploader
+      required:
+      - email
+    CreateOrganizationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+      required:
+      - name
+    CreateUploadRequest:
+      type: object
+      properties:
+        filename:
+          type: string
+          minLength: 1
+          maxLength: 255
+        size:
+          type: integer
+          minimum: 1
+        content_type:
+          type: string
+          maxLength: 100
+        title:
+          type: string
+          maxLength: 255
+        folder:
+          type: integer
+          nullable: true
+      required:
+      - filename
+      - size
+    CreatedUpload:
+      type: object
+      properties:
+        video:
+          $ref: '#/components/schemas/Video'
+        upload:
+          $ref: '#/components/schemas/UploadSession'
+      required:
+      - upload
+      - video
+    Files:
+      type: object
+      properties:
+        total_bytes:
+          type: integer
+        original:
+          allOf:
+          - $ref: '#/components/schemas/MediaFile'
+          nullable: true
+        packages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Package'
+        posters:
+          type: array
+          items:
+            $ref: '#/components/schemas/MediaFile'
+        sprites:
+          type: array
+          items:
+            $ref: '#/components/schemas/MediaFile'
+        download_enabled:
+          type: boolean
+      required:
+      - download_enabled
+      - original
+      - packages
+      - posters
+      - sprites
+      - total_bytes
+    Folder:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        parent:
+          type: integer
+          nullable: true
+        video_count:
+          type: integer
+          readOnly: true
+          default: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - name
+      - video_count
+    FolderRef:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
+    FolderRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        parent:
+          type: integer
+          nullable: true
+      required:
+      - name
+    ImportUrlRequest:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+          minLength: 1
+          maxLength: 2000
+        title:
+          type: string
+          maxLength: 255
+        folder:
+          type: integer
+          nullable: true
+      required:
+      - url
+    Invitation:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        invited_by:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - expires_at
+      - id
+      - invited_by
+      - role
+      - status
+    InvitationPreview:
+      type: object
+      properties:
+        organization:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+        invited_by:
+          type: string
+          nullable: true
+        status:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - email
+      - expires_at
+      - invited_by
+      - organization
+      - role
+      - status
+    Me:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        organizations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Membership'
+        active_organization:
+          type: string
+          format: uuid
+          nullable: true
+        active:
+          allOf:
+          - $ref: '#/components/schemas/ActiveContext'
+          nullable: true
+      required:
+      - active
+      - active_organization
+      - organizations
+      - user
+    MediaFile:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/MediaFileKindEnum'
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        size_bytes:
+          type: integer
+          readOnly: true
+        content_type:
+          type: string
+          readOnly: true
+        width:
+          type: integer
+          readOnly: true
+          nullable: true
+        height:
+          type: integer
+          readOnly: true
+          nullable: true
+        custom:
+          type: boolean
+          readOnly: true
+          description: Uploaded or picked by a person
+      required:
+      - content_type
+      - custom
+      - height
+      - id
+      - kind
+      - name
+      - size_bytes
+      - width
+    MediaFileKindEnum:
+      enum:
+      - source
+      - poster
+      - sprite
+      - sprite_vtt
+      - manifest
+      - subtitle
+      type: string
+      description: |-
+        * `source` - Original
+        * `poster` - Poster
+        * `sprite` - Seek preview sprite
+        * `sprite_vtt` - Seek preview index
+        * `manifest` - Manifest
+        * `subtitle` - Subtitle
+    Member:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        active_from:
+          type: string
+          format: date-time
+          readOnly: true
+        is_you:
+          type: boolean
+          readOnly: true
+      required:
+      - active_from
+      - email
+      - id
+      - is_you
+      - name
+      - role
+    Membership:
+      type: object
+      description: One organization in the switcher, with the user's role in it.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+      required:
+      - id
+      - name
+      - role
+      - slug
+    Organization:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - name
+      - slug
+    Package:
+      type: object
+      properties:
+        package:
+          $ref: '#/components/schemas/PackageEnum'
+        display_name:
+          type: string
+          readOnly: true
+        renditions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rendition'
+        total_bytes:
+          type: integer
+      required:
+      - display_name
+      - package
+      - renditions
+      - total_bytes
+    PackageEnum:
+      enum:
+      - hls
+      - dash
+      type: string
+      description: |-
+        * `hls` - hls
+        * `dash` - dash
+    PatchedFolderRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        parent:
+          type: integer
+          nullable: true
+    PatchedOrganizationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+    PatchedRoleRequest:
+      type: object
+      properties:
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+    PatchedUpdateVideoRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 5000
+        folder:
+          type: integer
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+          maxItems: 20
+    PosterFrameRequest:
+      type: object
+      properties:
+        time:
+          type: number
+          format: double
+          minimum: 0
+      required:
+      - time
+    PosterUploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+      required:
+      - file
+    Rendition:
+      type: object
+      properties:
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/RenditionKindEnum'
+          readOnly: true
+        width:
+          type: integer
+          readOnly: true
+          nullable: true
+        height:
+          type: integer
+          readOnly: true
+          nullable: true
+        bitrate:
+          type: integer
+          readOnly: true
+          description: Bits per second
+        codecs:
+          type: string
+          readOnly: true
+        size_bytes:
+          type: integer
+          readOnly: true
+      required:
+      - bitrate
+      - codecs
+      - height
+      - kind
+      - size_bytes
+      - width
+    RenditionKindEnum:
+      enum:
+      - video
+      - audio
+      type: string
+      description: |-
+        * `video` - Video
+        * `audio` - Audio
+    RoleEnum:
+      enum:
+      - owner
+      - admin
+      - uploader
+      - analyst
+      - billing
+      type: string
+      description: |-
+        * `owner` - Owner
+        * `admin` - Admin
+        * `uploader` - Uploader
+        * `analyst` - Analyst
+        * `billing` - Billing
+    SetActiveOrganizationRequest:
+      type: object
+      properties:
+        organization_id:
+          type: string
+          format: uuid
+      required:
+      - organization_id
+    SignPartsRequest:
+      type: object
+      properties:
+        part_numbers:
+          type: array
+          items:
+            type: integer
+            maximum: 10000
+            minimum: 1
+          maxItems: 100
+          minItems: 1
+      required:
+      - part_numbers
+    SignedPart:
+      type: object
+      properties:
+        part_number:
+          type: integer
+        url:
+          type: string
+      required:
+      - part_number
+      - url
+    SiteFormCreated:
+      type: object
+      properties:
+        id:
+          type: integer
+      required:
+      - id
+    Subscription:
+      type: object
+      properties:
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/SubscriptionKindEnum'
+          readOnly: true
+        plan_id:
+          type: string
+          readOnly: true
+          description: Plan id in plans.json, or 'trial'.
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SubscriptionStatusEnum'
+          readOnly: true
+        is_trial:
+          type: boolean
+          readOnly: true
+        is_current:
+          type: boolean
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        days_left:
+          type: integer
+          readOnly: true
+        bandwidth_gb:
+          type: integer
+          readOnly: true
+        storage_gb:
+          type: integer
+          readOnly: true
+        max_videos:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: 'Empty: no limit.'
+        seats:
+          type: integer
+          readOnly: true
+        excluded_features:
+          readOnly: true
+          description: Feature keys this subscription leaves out, e.g. ["fairplay"].
+      required:
+      - bandwidth_gb
+      - days_left
+      - excluded_features
+      - expires_at
+      - is_current
+      - is_trial
+      - kind
+      - max_videos
+      - plan_id
+      - seats
+      - starts_at
+      - status
+      - storage_gb
+    SubscriptionKindEnum:
+      enum:
+      - vod
+      - live
+      type: string
+      description: |-
+        * `vod` - Video hosting
+        * `live` - Live streaming
+    SubscriptionStatusEnum:
+      enum:
+      - trialing
+      - active
+      - expired
+      - cancelled
+      type: string
+      description: |-
+        * `trialing` - Trial
+        * `active` - Active
+        * `expired` - Expired
+        * `cancelled` - Cancelled
+    SwapRequest:
+      type: object
+      properties:
+        a:
+          type: string
+          minLength: 1
+          maxLength: 32
+        b:
+          type: string
+          minLength: 1
+          maxLength: 32
+      required:
+      - a
+      - b
+    SwapResult:
+      type: object
+      properties:
+        a:
+          $ref: '#/components/schemas/Video'
+        b:
+          $ref: '#/components/schemas/Video'
+      required:
+      - a
+      - b
+    Tag:
+      type: object
+      properties:
+        name:
+          type: string
+        video_count:
+          type: integer
+      required:
+      - name
+      - video_count
+    Team:
+      type: object
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+        invitations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invitation'
+        seats_used:
+          type: integer
+        seat_limit:
+          type: integer
+          nullable: true
+        roles:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - invitations
+      - members
+      - roles
+      - seat_limit
+      - seats_used
+    TopicEnum:
+      enum:
+      - sales
+      - demo
+      - support
+      - migration
+      - partnership
+      - other
+      type: string
+      description: |-
+        * `sales` - Pricing and plans
+        * `demo` - Book a demo
+        * `support` - Help with my account
+        * `migration` - Moving videos from another platform
+        * `partnership` - Partnerships and affiliates
+        * `other` - Something else
+    UploadSession:
+      type: object
+      properties:
+        key:
+          type: string
+        upload_id:
+          type: string
+        part_size:
+          type: integer
+      required:
+      - key
+      - part_size
+      - upload_id
+    UploadedPart:
+      type: object
+      properties:
+        part_number:
+          type: integer
+        size:
+          type: integer
+        etag:
+          type: string
+      required:
+      - etag
+      - part_number
+      - size
+    Usage:
+      type: object
+      description: |-
+        Storage (sources plus every output, trash included) and videos outside the trash.
+        Bandwidth is metered from phase 9.
+      properties:
+        storage_bytes:
+          type: integer
+        videos:
+          type: integer
+      required:
+      - storage_bytes
+      - videos
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+          title: Email address
+        full_name:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - email
+      - full_name
+      - id
+      - name
+    Video:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/VideoStatusEnum'
+          readOnly: true
+        progress:
+          type: integer
+          readOnly: true
+        error_code:
+          type: string
+          readOnly: true
+        error_message:
+          type: string
+          readOnly: true
+        folder:
+          type: integer
+          readOnly: true
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        duration:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        width:
+          type: integer
+          readOnly: true
+          nullable: true
+        height:
+          type: integer
+          readOnly: true
+          nullable: true
+        source_filename:
+          type: string
+          readOnly: true
+        source_size:
+          type: integer
+          readOnly: true
+        storage_bytes:
+          type: integer
+          readOnly: true
+          description: Source plus every output
+        thumbnail_url:
+          type: string
+          nullable: true
+          readOnly: true
+        poster_url:
+          type: string
+          nullable: true
+          readOnly: true
+        encryption:
+          type: string
+          readOnly: true
+        created_by:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        uploaded_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        ready_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        deleted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        purge_after:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - created_at
+      - created_by
+      - deleted_at
+      - description
+      - duration
+      - encryption
+      - error_code
+      - error_message
+      - folder
+      - height
+      - id
+      - poster_url
+      - progress
+      - purge_after
+      - ready_at
+      - source_filename
+      - source_size
+      - status
+      - storage_bytes
+      - tags
+      - thumbnail_url
+      - title
+      - uploaded_at
+      - width
+    VideoDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/VideoStatusEnum'
+          readOnly: true
+        progress:
+          type: integer
+          readOnly: true
+        error_code:
+          type: string
+          readOnly: true
+        error_message:
+          type: string
+          readOnly: true
+        folder:
+          type: integer
+          readOnly: true
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        duration:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        width:
+          type: integer
+          readOnly: true
+          nullable: true
+        height:
+          type: integer
+          readOnly: true
+          nullable: true
+        source_filename:
+          type: string
+          readOnly: true
+        source_size:
+          type: integer
+          readOnly: true
+        storage_bytes:
+          type: integer
+          readOnly: true
+          description: Source plus every output
+        thumbnail_url:
+          type: string
+          nullable: true
+          readOnly: true
+        poster_url:
+          type: string
+          nullable: true
+          readOnly: true
+        encryption:
+          type: string
+          readOnly: true
+        created_by:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        uploaded_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        ready_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        deleted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        purge_after:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        folder_path:
+          type: array
+          items:
+            $ref: '#/components/schemas/FolderRef'
+          readOnly: true
+        fps:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        video_codec:
+          type: string
+          readOnly: true
+        audio_codec:
+          type: string
+          readOnly: true
+        has_audio:
+          type: boolean
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - audio_codec
+      - created_at
+      - created_by
+      - deleted_at
+      - description
+      - duration
+      - encryption
+      - error_code
+      - error_message
+      - folder
+      - folder_path
+      - fps
+      - has_audio
+      - height
+      - id
+      - poster_url
+      - progress
+      - purge_after
+      - ready_at
+      - source_filename
+      - source_size
+      - status
+      - storage_bytes
+      - tags
+      - thumbnail_url
+      - title
+      - uploaded_at
+      - version
+      - video_codec
+      - width
+    VideoPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Video'
+      required:
+      - count
+      - next
+      - previous
+      - results
+    VideoStatusEnum:
+      enum:
+      - uploading
+      - queued
+      - processing
+      - ready
+      - failed
+      type: string
+      description: |-
+        * `uploading` - Uploading
+        * `queued` - Queued
+        * `processing` - Processing
+        * `ready` - Ready
+        * `failed` - Failed
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: vs_session

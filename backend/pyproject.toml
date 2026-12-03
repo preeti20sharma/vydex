@@ -1,0 +1,118 @@
+[project]
+name = "vaultstream-backend"
+version = "0.1.0"
+description = "Secure video hosting platform: API, workers, license service"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "django>=5.2,<5.3",
+  "djangorestframework>=3.15.2,<3.17",
+  "drf-spectacular>=0.28,<1",
+  "drf-spectacular-sidecar>=2025.1",
+  "django-environ>=0.12,<1",
+  "psycopg[binary,pool]>=3.2,<4",
+  "redis>=5.2,<7",
+  "django-redis>=5.4,<7",
+  "celery[redis]>=5.4,<6",
+  "django-celery-beat>=2.7,<3",
+  "flower>=2.0,<3",
+  "channels>=4.2,<5",
+  "channels-redis>=4.2,<5",
+  "uvicorn[standard]>=0.32,<1",
+  "uvicorn-worker>=0.3,<1",
+  "gunicorn>=23,<24",
+  "django-cors-headers>=4.6,<5",
+  "django-csp>=4.0,<5",
+  "argon2-cffi>=23.1",
+  "django-axes>=7.0,<9",
+  "django-allauth[socialaccount,mfa]>=65.3,<66",
+  "django-storages[s3]>=1.14,<2",
+  "boto3>=1.35,<2",
+  "django-anymail>=12,<14",
+  "clickhouse-connect>=0.8,<1",
+  "cryptography>=43",
+  "pillow>=11,<13",
+  "whitenoise>=6.8,<7",
+  "structlog>=24.4",
+  "sentry-sdk[django,celery]>=2.19,<3",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3,<9",
+  "pytest-django>=4.9,<5",
+  "pytest-asyncio>=0.24,<2",
+  "daphne>=4.1,<5",
+  "pytest-cov>=6.0,<7",
+  "factory-boy>=3.3,<4",
+  "fakeredis>=2.26,<3",
+  "moto[s3,server]>=5.0,<6",
+  "ruff>=0.8",
+  "black>=24.10",
+  "mypy>=1.13,<2",
+  "django-stubs[compatible-mypy]>=5.1,<6",
+  "djangorestframework-stubs[compatible-mypy]>=3.15,<4",
+  "celery-types>=0.22",
+  "types-redis",
+]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["config*", "apps*", "workers*"]
+
+# ------------------------------------------------------------------ lint / format
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+extend-exclude = "migrations"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["**/migrations/**"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "S", "SIM", "RUF", "PT"]
+ignore = ["E501", "RUF012"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106"]
+"conftest.py" = ["S101"]
+"config/settings/*" = ["F405", "F403", "S105"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["config", "apps", "workers"]
+
+# ------------------------------------------------------------------ types
+[tool.mypy]
+python_version = "3.12"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+strict_optional = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+disallow_untyped_defs = true
+check_untyped_defs = true
+ignore_missing_imports = true
+exclude = ["migrations/", "\\.venv/"]
+
+[[tool.mypy.overrides]]
+module = ["*.tests.*", "conftest"]
+disallow_untyped_defs = false
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"
+
+# ------------------------------------------------------------------ tests
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py"]
+addopts = "-ra --strict-markers --no-migrations"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["ignore::DeprecationWarning:celery.*"]
+
+[tool.coverage.run]
+source = ["apps", "workers", "config"]
+omit = ["**/migrations/**", "**/tests/**", "config/asgi*.py", "config/wsgi.py"]

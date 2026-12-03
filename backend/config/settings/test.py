@@ -1,0 +1,33 @@
+"""Test settings: no external services. SQLite by default; CI sets DATABASE_URL to Postgres."""
+
+from .base import *
+from .base import env
+
+DEBUG = False
+SECRET_KEY = "test-secret-key-not-for-production-use-0123456789abcdef"
+PLAYBACK_INFO_SIGNING_KEY = "test-playback-info-signing-key"
+ALLOWED_HOSTS = ["testserver", "localhost", "api.testserver"]
+PUBLIC_API_HOST = "api.testserver"
+
+DATABASES = {"default": env.db("DATABASE_URL", default="sqlite:///:memory:")}
+
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+SESSION_ENGINE = "django.contrib.sessions.backends.db"
+CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
+
+CELERY_TASK_ALWAYS_EAGER = True
+CELERY_TASK_EAGER_PROPAGATES = True
+CELERY_BROKER_URL = "memory://"
+CELERY_RESULT_BACKEND = "cache+memory://"
+
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+STATIC_ROOT = None  # type: ignore[assignment]  # WhiteNoise skips the root in tests
+
+EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # fast tests only
+AXES_ENABLED = False
+
+LOGGING = build_logging_config(level="WARNING", json=False)

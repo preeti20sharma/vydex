@@ -1,0 +1,4 @@
+/* Self-hosted variable fonts (no Google Fonts request, no layout shift from late font swaps). */
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/plus-jakarta-sans/index.css';
+@import '@fontsource-variable/jetbrains-mono/index.css';

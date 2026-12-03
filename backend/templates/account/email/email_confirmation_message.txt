@@ -1,0 +1,13 @@
+{% extends "account/email/base_message.txt" %}
+{% block content %}{% autoescape off %}Please confirm that {{ email }} is your email address, so you can sign in to {{ brand.name }}.
+
+{% if code %}Your confirmation code:
+
+    {{ code }}
+
+Enter it in the {{ brand.name }} tab you signed up in.{% else %}Confirm your address:
+{{ activate_url }}
+
+The link works for 3 days.{% endif %}
+
+If you did not create a {{ brand.name }} account, you can ignore this email.{% endautoescape %}{% endblock content %}

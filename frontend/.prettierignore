@@ -1,0 +1,12 @@
+node_modules
+dist
+build
+.next
+.next-dev
+out
+storybook-static
+.docusaurus
+coverage
+pnpm-lock.yaml
+packages/api-client/src/schema.d.ts
+packages/ui/tokens.css

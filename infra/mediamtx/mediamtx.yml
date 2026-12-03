@@ -1,0 +1,40 @@
+# MediaMTX live ingest (RTMP + SRT).
+# Every publish is authorised by Django: MediaMTX POSTs the stream key to the auth hook and only
+# accepts the stream on a 2xx. The hook and the FFmpeg ABR transcode to LL-HLS are built in phase 8.
+
+logLevel: info
+
+api: yes
+apiAddress: :9997
+
+rtmp: yes
+rtmpAddress: :1935
+
+srt: yes
+srtAddress: :8890
+
+# Dev preview of the raw stream only. Viewers never read from MediaMTX: the transcoder publishes
+# LL-HLS renditions to object storage behind the CDN.
+hls: yes
+hlsAddress: :8888
+hlsVariant: lowLatency
+hlsSegmentCount: 7
+hlsSegmentDuration: 1s
+hlsPartDuration: 200ms
+
+rtsp: no
+webrtc: no
+
+authMethod: http
+authHTTPAddress: http://web:8000/internal/live/auth
+authHTTPExclude:
+  - action: api
+  - action: metrics
+
+pathDefaults:
+  # Phase 8: runOnReady starts the ABR transcoder for the published path, e.g.
+  # runOnReady: ffmpeg -i rtmp://localhost:1935/$MTX_PATH ... (see backend/workers/live.py)
+  record: no
+
+paths:
+  all_others:

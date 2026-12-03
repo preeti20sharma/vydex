@@ -1,0 +1,144 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: vaultstream
+          POSTGRES_PASSWORD: vaultstream
+          POSTGRES_DB: vaultstream
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U vaultstream"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - run: pip install -e ".[dev]"
+      - name: Media tools (FFmpeg, Shaka Packager) for the real pipeline test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          sudo curl -fsSL -o /usr/local/bin/packager https://github.com/shaka-project/shaka-packager/releases/download/v3.4.2/packager-linux-x64
+          sudo chmod +x /usr/local/bin/packager
+          ffmpeg -hide_banner -version | head -1
+          packager --version
+      - name: Lint
+        run: |
+          ruff check .
+          black --check .
+      - name: Typecheck
+        run: mypy .
+      - name: Unit tests
+        run: pytest --cov --cov-report=term-missing:skip-covered
+      - name: Migrations are up to date
+        run: python manage.py makemigrations --check --dry-run --settings=config.settings.test
+      - name: Migrate and seed against Postgres
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+          DATABASE_URL: postgres://vaultstream:vaultstream@localhost:5432/vaultstream
+          REDIS_URL: redis://localhost:6379/0
+        run: |
+          python manage.py migrate --noinput
+          python manage.py seed_demo
+          python manage.py check
+      - name: Production settings pass deploy checks
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.prod
+          DJANGO_ALLOWED_HOSTS: vaultstream.dev
+          DATABASE_URL: postgres://vaultstream:vaultstream@localhost:5432/vaultstream
+          REDIS_URL: redis://localhost:6379/0
+          # Cloudflare's public always-pass test secret, so support.W001 stays quiet.
+          TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+        run: |
+          # Throwaway keys generated per run: never real secrets.
+          export DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')"
+          export PLAYBACK_INFO_SIGNING_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          export FIELD_ENCRYPTION_KEY="$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')"
+          python manage.py check --deploy --fail-level WARNING
+          python manage.py check --settings=config.settings.license
+      - name: OpenAPI schema is current
+        run: |
+          python manage.py spectacular --settings=config.settings.test --validate --file /tmp/schema.yml
+          diff -u schema.yml /tmp/schema.yml
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: Build (player build also enforces the 150 KB gzip budget)
+        run: pnpm build
+      - run: pnpm build-storybook
+
+  docker:
+    name: Docker images
+    runs-on: ubuntu-latest
+    needs: [backend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          target: web
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Build media worker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          target: worker-media
+          push: false
+          cache-from: type=gha
+      - name: Compose file is valid
+        run: docker compose -f infra/docker-compose.yml config --quiet

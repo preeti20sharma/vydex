@@ -1,0 +1,57 @@
+export const meta = {
+  slug: 'arcline-sports',
+  title: 'Arcline Sports streams a full league season with traceable live feeds',
+  company: 'Arcline Sports Network',
+  segment: 'sports',
+  summary:
+    'A regional sports network streamed 140 live matches with low-latency HLS, DRM and viewer watermarks, and traced every restream it found back to a subscriber account.',
+  metrics: [
+    { value: '140', label: 'live matches streamed in one season' },
+    { value: '4 s', label: 'typical delay from camera to screen' },
+    { value: '100%', label: 'of restreams found were traced to an account' },
+  ],
+  publishedAt: '2026-09-22',
+  seo: {
+    title: 'Arcline Sports: secure live streaming for a sports league',
+    description:
+      'How a regional sports network streamed 140 matches with low-latency HLS, DRM and viewer watermarks, and traced restreams to subscriber accounts.',
+  },
+};
+
+## The challenge
+
+Arcline Sports Network holds the streaming rights for a regional basketball league and two semi-professional football divisions. Subscribers pay per season or per match and watch on the web and in Arcline's mobile apps.
+
+The previous setup streamed matches through a general live service with a password-protected page. Within minutes of tip-off, copies of the stream appeared on free restreaming sites. There was no way to tell which subscriber was the source, and the rights holders were starting to ask questions before contract renewal.
+
+Delay was a second problem. The old streams ran about 25 seconds behind the arena, so subscribers saw scores in group chats before they saw the play.
+
+## What they set up
+
+Arcline's production truck sends each match over SRT, which copes better with the variable mobile uplinks at smaller venues. The platform repackages it as [low-latency HLS](/features/live-streaming/) with Widevine and FairPlay DRM on the live stream.
+
+Playback goes through Arcline's own subscriber system. When a subscriber opens a match, Arcline's server checks the subscription and requests a playback token with:
+
+- a [dynamic watermark](/features/dynamic-watermarking/) showing the subscriber's user ID and email, moving across the frame every 30 seconds
+- country rules matching the territories in the league contract
+- a domain restriction covering the Arcline website and apps
+
+The iOS and Android apps use the [mobile SDKs](/features/mobile-sdks/) with app integrity checks, so playback is refused on rooted or jailbroken devices and emulators, and screen capture is blocked inside the app.
+
+DVR lets subscribers rewind during a match, and each stream is recorded to an encrypted, watermarked on-demand video for highlights and replays.
+
+## Results
+
+Over the season Arcline streamed 140 matches. Typical delay dropped to about four seconds, close enough that live chat and score notifications no longer spoil the play.
+
+Restreams did not stop completely. Browser screen recording is still possible on desktop. But every restream the operations team found carried a visible watermark that named the account, and the [piracy tracker](/features/piracy-detection/) showed that account's session timeline and other devices. Arcline blocked those accounts and their IP addresses during the match, and the restreams went dark.
+
+> "The rights holders did not expect us to stop every copy. They wanted to see that we could find the source and act during the game. Now we can show them the account, the session timeline and the block, match by match."
+>
+> Marco Lindqvist, Head of Digital, Arcline Sports Network
+
+Recorded matches become replays shortly after the final whistle, with no separate upload step.
+
+## What's next
+
+For next season Arcline is adding polls during half-time and moving more viewers to the apps, where screen capture can be blocked. The team is also reviewing per-match bandwidth reports to plan capacity for the playoffs.

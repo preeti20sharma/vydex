@@ -1,0 +1,202 @@
+/*
+ * Tailwind v4 preset shared by every app.
+ *
+ * Apps import, in order:
+ *   @layer theme, base, mui, components, utilities;   (MUI apps; MUI styles go in the `mui` layer)
+ *   @import "tailwindcss/theme.css" layer(theme);
+ *   @import "tailwindcss/utilities.css" layer(utilities);   (MUI apps skip preflight: CssBaseline owns base)
+ *   @import "@vaultstream/ui/tokens.css";
+ *   @import "@vaultstream/ui/tailwind.css";
+ *
+ * Utilities sit in a later layer than `mui`, so `className="p-6"` overrides MUI's own padding
+ * without `!important`.
+ */
+
+@source "..";
+
+/*
+ * The part of Tailwind's preflight that MUI's CssBaseline does not cover. MUI apps skip preflight,
+ * so without this, lists keep their bullets and links their underline. It sits in `base`, below
+ * MUI and utilities, so both still override it.
+ */
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  p,
+  figure,
+  blockquote,
+  dl,
+  dd,
+  pre {
+    margin: 0;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    /* Spec: headings in Plus Jakarta Sans 700, -0.02em. Size always comes from a utility. */
+    font-family: var(--font-family-heading);
+    font-size: inherit;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  ul,
+  ol,
+  menu {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  a {
+    color: inherit;
+    text-decoration: inherit;
+  }
+  img,
+  svg,
+  video,
+  canvas {
+    vertical-align: middle;
+  }
+  img,
+  video {
+    max-width: 100%;
+    height: auto;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+  button {
+    background-color: transparent;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Dark mode follows the `.dark` class that MUI's colorSchemeSelector puts on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-ink: var(--ink);
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-ring: var(--ring);
+
+  --font-heading: var(--font-family-heading);
+  --font-sans: var(--font-family-body);
+  --font-mono: var(--font-family-mono);
+
+  --text-display: var(--text-size-display);
+  --text-display--line-height: 1.08;
+  --text-display--letter-spacing: -0.02em;
+  --text-h1: var(--text-size-h1);
+  --text-h1--line-height: 1.12;
+  --text-h1--letter-spacing: -0.02em;
+  --text-h2: var(--text-size-h2);
+  --text-h2--line-height: 1.18;
+  --text-h2--letter-spacing: -0.02em;
+  --text-h3: var(--text-size-h3);
+  --text-h3--line-height: 1.25;
+  --text-h4: var(--text-size-h4);
+  --text-h4--line-height: 1.35;
+
+  --radius-button: var(--corner-button);
+  --radius-card: var(--corner-card);
+
+  --shadow-card: var(--elevation-card);
+  --shadow-card-hover: var(--elevation-card-hover);
+
+  --container-content: var(--content-max);
+  --ease-out-soft: var(--ease-out);
+}
+
+@utility section-pad {
+  padding-block: var(--section-pad);
+}
+
+@utility content-width {
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+@utility hover-lift {
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--elevation-card-hover);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:hover {
+      transform: none;
+    }
+  }
+}
+
+/* Fade-up reveal used by <Reveal>. */
+@utility reveal {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
+  &[data-visible='true'] {
+    opacity: 1;
+    transform: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+@keyframes vs-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@utility animate-marquee {
+  animation: vs-marquee var(--marquee-duration, 40s) linear infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

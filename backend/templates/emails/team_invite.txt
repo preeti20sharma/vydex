@@ -1,0 +1,11 @@
+Hello,
+
+{{ inviter }} invited you to join {{ org_name }} on {{ brand.name }} as {{ role }}.
+
+Accept the invitation:
+{{ accept_url }}
+
+The link works until {{ expires_at }}. If you were not expecting this, you can ignore this email.
+
+The {{ brand.name }} team
+{{ brand.domain }}

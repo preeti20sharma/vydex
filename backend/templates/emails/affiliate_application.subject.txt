@@ -1,0 +1,1 @@
+[{{ brand.name }}] Affiliate application from {{ item.name }}

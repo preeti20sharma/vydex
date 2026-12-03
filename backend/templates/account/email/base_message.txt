@@ -1,0 +1,7 @@
+{% load i18n %}{% autoescape off %}Hello from {{ brand.name }}.
+
+{% block content %}{% endblock content %}
+
+The {{ brand.name }} team
+{{ brand.domain }}
+{% endautoescape %}

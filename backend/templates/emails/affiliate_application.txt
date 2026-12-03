@@ -1,0 +1,11 @@
+New affiliate programme application.
+
+Name:      {{ item.name }}
+Email:     {{ item.email }}
+Website:   {{ item.website }}
+Audience:  {{ item.audienceSize }}
+
+How they will promote us:
+{{ item.promotion }}
+
+Review it in the admin: {{ admin_path }}
