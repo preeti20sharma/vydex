@@ -3,4 +3,6 @@
 interface ImportMetaEnv {
   readonly VITE_SITE_URL?: string;
   readonly VITE_DOCS_URL?: string;
+  readonly VITE_API_BASE_URL?: string;
+  readonly VITE_PLAYER_URL?: string;
 }

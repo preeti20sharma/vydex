@@ -3,6 +3,7 @@
  * actions (trash, delete forever, swap IDs) ask first.
  */
 import AutorenewRounded from '@mui/icons-material/AutorenewRounded';
+import CodeRounded from '@mui/icons-material/CodeRounded';
 import ImageRounded from '@mui/icons-material/ImageRounded';
 import SwapHorizRounded from '@mui/icons-material/SwapHorizRounded';
 import Alert from '@mui/material/Alert';
@@ -26,6 +27,7 @@ import {
 } from '@vaultstream/ui';
 import { useRef, useState, type ReactNode } from 'react';
 
+import { ButtonLink } from '../../components/ButtonLink';
 import type { Video, VideoDetail } from '../../lib/api';
 import {
   formatDate,
@@ -44,24 +46,14 @@ import {
   useVideos,
   type VideoChanges,
 } from '../../lib/videos';
+import { ChaptersTab } from './ChaptersTab';
 import { flattenFolders } from './library';
 import { CopyId, Poster, StatusPill } from './parts';
+import { SubtitlesTab } from './SubtitlesTab';
 
 type Tab = 'settings' | 'files' | 'swap' | 'subtitles' | 'chapters' | 'security' | 'analytics';
 
 const LATER_TABS: { value: Tab; label: string; title: string; text: string }[] = [
-  {
-    value: 'subtitles',
-    label: 'Subtitles',
-    title: 'Subtitles are on the way',
-    text: 'Upload, auto-generate and edit captions per language.',
-  },
-  {
-    value: 'chapters',
-    label: 'Chapters',
-    title: 'Chapters are on the way',
-    text: 'Split long videos into named chapters.',
-  },
   {
     value: 'security',
     label: 'Security',
@@ -705,6 +697,18 @@ export function VideoDrawer({
   else
     body = (
       <>
+        {video.deleted_at ? null : (
+          <div className="mb-4 flex justify-end">
+            <ButtonLink
+              to={`/videos/${video.id}/embed`}
+              size="sm"
+              variant="outline"
+              startIcon={<CodeRounded />}
+            >
+              Embed codes
+            </ButtonLink>
+          </div>
+        )}
         <Tabs
           idPrefix="video"
           aria-label="Video sections"
@@ -714,6 +718,8 @@ export function VideoDrawer({
             { value: 'settings', label: 'Settings' },
             { value: 'files', label: 'Files' },
             { value: 'swap', label: 'Swap IDs' },
+            { value: 'subtitles', label: 'Subtitles' },
+            { value: 'chapters', label: 'Chapters' },
             ...LATER_TABS.map((t) => ({ value: t.value, label: t.label })),
           ]}
         />
@@ -726,6 +732,12 @@ export function VideoDrawer({
           </TabPanel>
           <TabPanel idPrefix="video" value="swap" current={tab}>
             <SwapTab video={video} canEdit={canEdit && !video.deleted_at} onSwapped={onNavigate} />
+          </TabPanel>
+          <TabPanel idPrefix="video" value="subtitles" current={tab}>
+            <SubtitlesTab video={video} canEdit={canEdit && !video.deleted_at} />
+          </TabPanel>
+          <TabPanel idPrefix="video" value="chapters" current={tab}>
+            <ChaptersTab video={video} canEdit={canEdit && !video.deleted_at} />
           </TabPanel>
           {LATER_TABS.map((t) => (
             <TabPanel key={t.value} idPrefix="video" value={t.value} current={tab}>

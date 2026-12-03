@@ -4,6 +4,7 @@ The public API also lives under /v1/ here for local development; in production i
 the root of ``PUBLIC_API_HOST`` (see ``apps.core.middleware.PublicApiHostMiddleware``).
 """
 
+from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import (
@@ -17,6 +18,8 @@ from apps.core.views import healthz, readyz
 dashboard_api = [
     path("", include("apps.accounts.urls")),
     path("", include("apps.videos.urls")),
+    path("", include("apps.playback.urls")),
+    path("", include("apps.developers.urls")),
 ]
 
 urlpatterns = [
@@ -37,3 +40,6 @@ urlpatterns = [
     ),
     path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
 ]
+
+if settings.LICENSE_IN_API:  # local runs without the separate license service
+    urlpatterns.append(path("license/v1/", include("apps.license.urls")))

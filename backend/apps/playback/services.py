@@ -66,7 +66,9 @@ def build_claims(org: Organization, video: Video, given: ClaimInput) -> dict[str
     if video.deleted_at is not None:
         raise bad("video_not_found", "No video with this id.", 404)
     if video.status != VideoStatus.READY:
-        raise bad("video_not_ready", "This video is still processing. Try again when it is ready.", 409)
+        raise bad(
+            "video_not_ready", "This video is still processing. Try again when it is ready.", 409
+        )
 
     try:
         layers = watermark.parse(given.watermark)
@@ -149,9 +151,7 @@ def create_quick_embed(
         video=video, revoked_at=None, expires_at__gt=timezone.now()
     ).count()
     if live >= MAX_QUICK_EMBEDS_PER_VIDEO:
-        raise bad(
-            "embed_limit", "This video has too many active links. Revoke some first.", 409
-        )
+        raise bad("embed_limit", "This video has too many active links. Revoke some first.", 409)
     claims = build_claims(org, video, given)
     expires_at = timezone.now() + timedelta(days=days)
     token, digest, stored = otp.issue_static(claims, expires_at)
@@ -194,7 +194,11 @@ def revoke_quick_embed(embed: QuickEmbed, user: User, request: HttpRequest | Non
 
 @transaction.atomic
 def save_profile(
-    org: Organization, profile: PlayerProfile | None, *, name: str | None, options: Any,
+    org: Organization,
+    profile: PlayerProfile | None,
+    *,
+    name: str | None,
+    options: Any,
     is_default: bool | None,
 ) -> PlayerProfile:
     if profile is None:
@@ -273,7 +277,9 @@ def replace_chapters(video: Video, items: list[dict[str, Any]]) -> list[Chapter]
             raise bad("invalid_chapter", f"Two chapters start at {start:g} seconds.")
         seen.add(start)
         rows.append(
-            Chapter(organization_id=video.organization_id, video=video, start=start, title=title[:100])
+            Chapter(
+                organization_id=video.organization_id, video=video, start=start, title=title[:100]
+            )
         )
     Chapter.unscoped.filter(video=video).delete()
     Chapter.unscoped.bulk_create(rows)
@@ -320,8 +326,10 @@ def create_subtitle(
     lang = _language(language)
     _check_room(video, lang)
     try:
-        parsed = captions.parse(data) if data is not None else captions.validate(
-            cues or [], duration=video.duration, max_cues=Subtitle.MAX_CUES
+        parsed = (
+            captions.parse(data)
+            if data is not None
+            else captions.validate(cues or [], duration=video.duration, max_cues=Subtitle.MAX_CUES)
         )
         if data is not None:
             parsed = captions.validate(parsed, duration=video.duration, max_cues=Subtitle.MAX_CUES)
@@ -340,7 +348,9 @@ def create_subtitle(
             is_default=first,
         )
     except IntegrityError as exc:
-        raise bad("language_taken", "This video already has captions in that language.", 409) from exc
+        raise bad(
+            "language_taken", "This video already has captions in that language.", 409
+        ) from exc
 
 
 def update_subtitle(subtitle: Subtitle, changes: dict[str, Any]) -> Subtitle:

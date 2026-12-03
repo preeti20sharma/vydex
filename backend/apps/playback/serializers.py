@@ -1,0 +1,312 @@
+from __future__ import annotations
+
+from typing import Any
+
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema_field
+from rest_framework import serializers
+
+from apps.videos.models import Chapter, Subtitle
+
+from . import otp, theme
+from .models import PlayerProfile, QuickEmbed, WatermarkTemplate
+from .services import ClaimInput
+
+# ----------------------------------------------------------------------------- public API
+
+
+class OtpRequestSerializer(serializers.Serializer):
+    """Body of ``POST /v1/videos/{id}/otp``. Field names follow the common OTP API shape."""
+
+    ttl = serializers.IntegerField(
+        required=False,
+        min_value=otp.MIN_TTL,
+        max_value=otp.MAX_DYNAMIC_TTL,
+        help_text="Seconds the OTP can start playback for. Default 300.",
+    )
+    annotate = serializers.JSONField(
+        required=False, help_text="Watermark layers, as a JSON string or a list."
+    )
+    watermarkTemplateId = serializers.IntegerField(required=False)
+    whitelisthref = serializers.JSONField(
+        required=False, help_text="Domains that may embed the video: 'a.com,*.b.com' or a list."
+    )
+    ipGeo = serializers.JSONField(
+        required=False, help_text='{"allow": ["IN"], "block": [], "except": [IPs], "ips": [IPs]}'
+    )
+    userId = serializers.CharField(required=False, allow_blank=True, max_length=128)
+    name = serializers.CharField(required=False, allow_blank=True, max_length=100)
+    email = serializers.CharField(required=False, allow_blank=True, max_length=254)
+    player = serializers.CharField(
+        required=False, allow_blank=True, max_length=20, help_text="Player profile id."
+    )
+    policyId = serializers.CharField(required=False, allow_blank=True, max_length=64)
+    offline = serializers.JSONField(required=False)
+
+    def claim_input(self) -> ClaimInput:
+        d = self.validated_data
+        return ClaimInput(
+            watermark=d.get("annotate"),
+            watermark_template_id=d.get("watermarkTemplateId"),
+            domains=d.get("whitelisthref"),
+            ip_geo=d.get("ipGeo"),
+            user_id=d.get("userId", ""),
+            name=d.get("name", ""),
+            email=d.get("email", ""),
+            player=d.get("player"),
+            policy_id=d.get("policyId"),
+            offline=d.get("offline"),
+        )
+
+
+class OtpResponseSerializer(serializers.Serializer):
+    otp = serializers.CharField()
+    playbackInfo = serializers.CharField()
+
+
+class SessionRequestSerializer(serializers.Serializer):
+    otp = serializers.CharField(max_length=512)
+    playbackInfo = serializers.CharField(max_length=4096)
+    ancestorOrigins = serializers.ListField(
+        child=serializers.CharField(max_length=2000, allow_blank=True),
+        required=False,
+        max_length=20,
+    )
+    referrer = serializers.CharField(required=False, allow_blank=True, max_length=2000)
+    player = serializers.CharField(required=False, allow_blank=True, max_length=20)
+
+
+class SessionResponseSerializer(serializers.Serializer):
+    sessionToken = serializers.CharField()
+    expiresAt = serializers.DateTimeField()
+    video = serializers.DictField()
+    sources = serializers.DictField()
+    license = serializers.DictField()
+    poster = serializers.CharField(allow_null=True)
+    captions = serializers.ListField(child=serializers.DictField())
+    chapters = serializers.ListField(child=serializers.DictField())
+    watermark = serializers.ListField(child=serializers.DictField())
+    theme = serializers.DictField()
+    encryption = serializers.CharField()
+
+
+# ----------------------------------------------------------------------------- dashboard
+
+
+class RulesInputMixin(serializers.Serializer):
+    """The OTP options the dashboard can set (Quick embed and preview)."""
+
+    domains = serializers.CharField(required=False, allow_blank=True, max_length=5000)
+    ip_geo = serializers.JSONField(required=False)
+    watermark = serializers.JSONField(required=False)
+    watermark_template_id = serializers.IntegerField(required=False, allow_null=True)
+    player = serializers.IntegerField(required=False, allow_null=True)
+
+    def claim_input(self) -> ClaimInput:
+        d = self.validated_data
+        return ClaimInput(
+            watermark=d.get("watermark"),
+            watermark_template_id=d.get("watermark_template_id"),
+            domains=d.get("domains"),
+            ip_geo=d.get("ip_geo"),
+            player=d.get("player"),
+        )
+
+
+class PreviewRequestSerializer(RulesInputMixin):
+    pass
+
+
+class PreviewResponseSerializer(serializers.Serializer):
+    otp = serializers.CharField()
+    playback_info = serializers.CharField()
+    player_url = serializers.CharField()
+
+
+class QuickEmbedSerializer(serializers.ModelSerializer[QuickEmbed]):
+    created_by = serializers.SerializerMethodField()
+    domains = serializers.SerializerMethodField()
+    ip_geo = serializers.SerializerMethodField()
+    has_watermark = serializers.SerializerMethodField()
+    is_active = serializers.SerializerMethodField()
+
+    class Meta:
+        model = QuickEmbed
+        fields = (
+            "id",
+            "label",
+            "created_by",
+            "created_at",
+            "expires_at",
+            "last_used_at",
+            "revoked_at",
+            "domains",
+            "ip_geo",
+            "has_watermark",
+            "is_active",
+        )
+        read_only_fields = fields
+
+    def get_created_by(self, embed: QuickEmbed) -> str | None:
+        user = embed.created_by
+        return (user.full_name or user.email) if user else None
+
+    def get_domains(self, embed: QuickEmbed) -> list[str]:
+        return list(embed.claims.get("domains") or [])
+
+    @extend_schema_field(OpenApiTypes.OBJECT)
+    def get_ip_geo(self, embed: QuickEmbed) -> dict[str, Any]:
+        return dict(embed.claims.get("ipGeo") or {})
+
+    def get_has_watermark(self, embed: QuickEmbed) -> bool:
+        return bool(embed.claims.get("watermark"))
+
+    def get_is_active(self, embed: QuickEmbed) -> bool:
+        from django.utils import timezone
+
+        return embed.revoked_at is None and embed.expires_at > timezone.now()
+
+
+class CreateQuickEmbedSerializer(RulesInputMixin):
+    # "label" shadows Field.label in the DRF stubs; it is the API field name here.
+    label = serializers.CharField(  # type: ignore[assignment]
+        required=False, allow_blank=True, max_length=80
+    )
+    days = serializers.IntegerField(
+        required=False,
+        default=otp.QUICK_EMBED_DEFAULT_DAYS,
+        min_value=1,
+        max_value=otp.QUICK_EMBED_MAX_DAYS,
+    )
+
+
+class CreatedQuickEmbedSerializer(serializers.Serializer):
+    embed = QuickEmbedSerializer()
+    otp = serializers.CharField(help_text="Shown once.")
+    playback_info = serializers.CharField()
+    player_url = serializers.CharField()
+
+
+class PlayerProfileSerializer(serializers.ModelSerializer[PlayerProfile]):
+    theme = serializers.SerializerMethodField(help_text="Every option, with defaults filled in.")
+
+    class Meta:
+        model = PlayerProfile
+        fields = ("id", "name", "is_default", "options", "theme", "created_at", "updated_at")
+        read_only_fields = fields
+
+    @extend_schema_field(OpenApiTypes.OBJECT)
+    def get_theme(self, profile: PlayerProfile) -> dict[str, Any]:
+        return theme.normalize(profile.options)
+
+
+class SavePlayerProfileSerializer(serializers.Serializer):
+    name = serializers.CharField(required=False, max_length=80)
+    options = serializers.JSONField(required=False)
+    is_default = serializers.BooleanField(required=False)
+
+
+class PlayerDefaultsSerializer(serializers.Serializer):
+    theme = serializers.DictField()
+
+
+class WatermarkTemplateSerializer(serializers.ModelSerializer[WatermarkTemplate]):
+    class Meta:
+        model = WatermarkTemplate
+        fields = ("id", "name", "layers", "created_at", "updated_at")
+        read_only_fields = fields
+
+
+class SaveWatermarkTemplateSerializer(serializers.Serializer):
+    name = serializers.CharField(required=False, max_length=80)
+    layers = serializers.JSONField(required=False)
+
+
+class ChapterSerializer(serializers.ModelSerializer[Chapter]):
+    start = serializers.FloatField(min_value=0)
+    title = serializers.CharField(max_length=100)
+
+    class Meta:
+        model = Chapter
+        fields = ("start", "title")
+
+
+class ChaptersSerializer(serializers.Serializer):
+    chapters = ChapterSerializer(many=True)
+
+
+class SubtitleSerializer(serializers.ModelSerializer[Subtitle]):
+    cue_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Subtitle
+        fields: tuple[str, ...] = (
+            "id",
+            "language",
+            "label",
+            "source",
+            "status",
+            "error_message",
+            "original_filename",
+            "is_default",
+            "enabled",
+            "cue_count",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = fields
+
+    def get_cue_count(self, subtitle: Subtitle) -> int:
+        return len(subtitle.cues or [])
+
+
+class CueSerializer(serializers.Serializer):
+    start = serializers.FloatField(min_value=0)
+    end = serializers.FloatField(min_value=0)
+    text = serializers.CharField(max_length=500)
+
+
+class SubtitleDetailSerializer(SubtitleSerializer):
+    cues = CueSerializer(many=True, read_only=True)
+
+    class Meta(SubtitleSerializer.Meta):
+        fields = (*SubtitleSerializer.Meta.fields, "cues")
+        read_only_fields = fields
+
+
+class CreateSubtitleSerializer(serializers.Serializer):
+    """Multipart with ``file`` (SRT or WebVTT), or JSON with ``cues`` written by hand."""
+
+    language = serializers.CharField(max_length=35)
+    # "label" shadows Field.label in the DRF stubs; it is the API field name here.
+    label = serializers.CharField(  # type: ignore[assignment]
+        required=False, allow_blank=True, max_length=60
+    )
+    file = serializers.FileField(required=False)
+    cues = CueSerializer(many=True, required=False)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if "file" not in attrs and "cues" not in attrs:
+            raise serializers.ValidationError("Send a caption file or a list of cues.")
+        return attrs
+
+
+class UpdateSubtitleSerializer(serializers.Serializer):
+    language = serializers.CharField(required=False, max_length=35)
+    # "label" shadows Field.label in the DRF stubs; it is the API field name here.
+    label = serializers.CharField(  # type: ignore[assignment]
+        required=False, allow_blank=True, max_length=60
+    )
+    enabled = serializers.BooleanField(required=False)
+    is_default = serializers.BooleanField(required=False)
+    cues = CueSerializer(many=True, required=False)
+
+
+class GenerateSubtitleSerializer(serializers.Serializer):
+    language = serializers.CharField(
+        required=False, default="auto", max_length=35, help_text="A language code, or auto."
+    )
+    # "label" shadows Field.label in the DRF stubs; it is the API field name here.
+    label = serializers.CharField(  # type: ignore[assignment]
+        required=False, allow_blank=True, max_length=60
+    )

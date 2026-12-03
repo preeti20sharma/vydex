@@ -352,6 +352,8 @@ REST_FRAMEWORK = {
         "user": "600/min",
         "apikey": "1200/min",
         "otp": "6000/min",
+        # Players starting a session, per viewer IP. A page with several players makes one each.
+        "playback": env("PLAYBACK_THROTTLE", default="120/min"),
         # Public site forms (contact, affiliate): per IP, on top of the anon rate.
         "site_form": env("SITE_FORM_THROTTLE", default="5/hour"),
     },
@@ -375,6 +377,8 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "VideoStatusEnum": "apps.videos.models.VideoStatus",
         "SubscriptionStatusEnum": "apps.billing.models.Subscription.Status",
+        "SubtitleStatusEnum": "apps.videos.models.Subtitle.Status",
+        "SubtitleSourceEnum": "apps.videos.models.Subtitle.Source",
     },
 }
 
@@ -409,6 +413,13 @@ API_URL = env("API_URL", default="http://localhost:8000")
 PUBLIC_API_HOST = env("PUBLIC_API_HOST", default="api.localhost")
 PLAYER_URL = env("PLAYER_URL", default="http://localhost:5174")
 LICENSE_URL = env("LICENSE_URL", default="http://localhost:8001")
+# Serve the license endpoints from this API process too, under /license/ (one-process local runs).
+LICENSE_IN_API = env.bool("LICENSE_IN_API", default=False)
+
+# The player iframe calls the playback endpoints from its own origin, without cookies.
+_player_origin = "/".join(PLAYER_URL.split("/")[:3])
+if _player_origin not in CORS_ALLOWED_ORIGINS:
+    CORS_ALLOWED_ORIGINS.append(_player_origin)
 
 # ----------------------------------------------------------------------------- client addresses
 # Reverse proxies in front of Django that append to X-Forwarded-For (1 behind an AWS ALB, 2 with
@@ -425,6 +436,8 @@ FIELD_ENCRYPTION_KEY = env("FIELD_ENCRYPTION_KEY", default="")
 KMS_KEY_ID = env("KMS_KEY_ID", default="")
 OTP_DEFAULT_TTL = env.int("OTP_DEFAULT_TTL", default=300)
 OTP_MAX_TTL = 365 * 24 * 60 * 60  # static (Quick embed) OTPs: one year at most
+# How long a started playback session can fetch keys and segments (seconds).
+PLAYBACK_SESSION_TTL = env.int("PLAYBACK_SESSION_TTL", default=6 * 60 * 60)
 DRM_PROVIDER = env("DRM_PROVIDER", default="none")
 DRM_PROVIDER_API_KEY = env("DRM_PROVIDER_API_KEY", default="")
 TRASH_RETENTION_DAYS = 7
@@ -442,6 +455,8 @@ MEDIA_WORK_DIR = env(
 MAX_UPLOAD_BYTES = env.int("MAX_UPLOAD_BYTES", default=100 * 1024**3)
 # URL imports refuse private and loopback addresses. Turn this on only for local development.
 IMPORT_ALLOW_PRIVATE_NETWORKS = env.bool("IMPORT_ALLOW_PRIVATE_NETWORKS", default=False)
+# Automatic captions with faster-whisper on our own workers (pip install ".[captions]").
+CAPTIONS_ENABLED = env.bool("CAPTIONS_ENABLED", default=False)
 WHISPER_MODEL = env("WHISPER_MODEL", default="small")
 WHISPER_DEVICE = env("WHISPER_DEVICE", default="cpu")
 MEDIAMTX_API_URL = env("MEDIAMTX_API_URL", default="http://localhost:9997")

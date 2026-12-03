@@ -2,6 +2,7 @@
 # Build from the repository root so brand.json is available:
 #   docker build -f backend/Dockerfile --target web .
 #   docker build -f backend/Dockerfile --target worker-media .
+#   docker build -f backend/Dockerfile --target worker-captions .
 
 ARG PYTHON_VERSION=3.12
 
@@ -43,3 +44,11 @@ COPY --from=mwader/static-ffmpeg:7.1 /ffmpeg /ffprobe /usr/local/bin/
 ADD --chmod=755 https://github.com/shaka-project/shaka-packager/releases/download/${SHAKA_PACKAGER_VERSION}/packager-linux-x64 /usr/local/bin/packager
 USER app
 CMD ["celery", "-A", "config", "worker", "-Q", "media,packaging", "-c", "2", "--loglevel", "INFO"]
+
+# ---------------------------------------------------------------- caption worker (faster-whisper, CPU)
+FROM worker-media AS worker-captions
+USER root
+RUN pip install "faster-whisper>=1.1,<2"
+ENV CAPTIONS_ENABLED=true HF_HOME=/home/app/.cache/huggingface
+USER app
+CMD ["celery", "-A", "config", "worker", "-Q", "captions", "-c", "1", "--loglevel", "INFO"]

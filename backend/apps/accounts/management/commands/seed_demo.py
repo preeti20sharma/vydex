@@ -1,7 +1,7 @@
 """Create a demo organization with sign-in-ready users.
 
 Idempotent: running it twice leaves one copy of everything. Each build phase extends it (a sample
-library in phase 4, analytics and piracy events in phase 7, a live stream in phase 8).
+library in phase 4, player profiles, watermarks, captions and an API key in phase 5, analytics and piracy events in phase 7, a live stream in phase 8).
 
     python manage.py seed_demo
 """
@@ -81,6 +81,7 @@ class Command(BaseCommand):
         with tenant_context(org):
             audit.record(organization=org, actor=owner, action="demo.seeded")
         self._library(org, owner)
+        api_secret = self._playback(org, owner)
 
         trial_email = f"trial@{domain}"
         self._trial_user(trial_email)
@@ -89,6 +90,8 @@ class Command(BaseCommand):
         for email, _name, role, _staff in people:
             self.stdout.write(f"  {role:<9} {email}  password: {DEMO_PASSWORD}")
         self.stdout.write(f"  {'trial':<9} {trial_email}  password: {DEMO_PASSWORD}  (own org)")
+        if api_secret:
+            self.stdout.write(f"  API key (OTP creator, shown once): {api_secret}")
 
     def _trial_user(self, email: str) -> None:
         """A user who signed up on their own: own organization, free trial running."""
@@ -176,3 +179,65 @@ class Command(BaseCommand):
                 video.save()
                 Video.unscoped.filter(pk=video.pk).update(created_at=created)
                 video.tags.set(resolve_tags(org, tags))
+
+    def _playback(self, org: Organization, owner: User) -> str | None:
+        """A default player, a watermark template, chapters and captions on the welcome video, and
+        an API key for trying the OTP API. Returns the key's secret when it was just created."""
+        from apps.developers.models import ApiKey, ApiKeyLevel
+        from apps.developers.services import create_key
+        from apps.playback.models import PlayerProfile, WatermarkTemplate
+        from apps.videos.models import Chapter, Subtitle, Video
+
+        with tenant_context(org):
+            if not PlayerProfile.objects.exists():
+                PlayerProfile.objects.create(
+                    name="Course player",
+                    is_default=True,
+                    options={"primaryColor": "#14B8A6", "captionSearch": True, "autoResume": "ask"},
+                )
+                PlayerProfile.objects.create(
+                    name="Marketing (minimal)",
+                    options={
+                        "primaryColor": "#6366F1",
+                        "skipButtons": False,
+                        "speedControl": False,
+                        "chapters": False,
+                        "endScreen": {
+                            "enabled": True,
+                            "text": "Want the full course?",
+                            "buttonLabel": "See plans",
+                            "buttonUrl": f"https://{settings.BRAND_INFO['domain']}/pricing",
+                        },
+                    },
+                )
+            WatermarkTemplate.objects.get_or_create(
+                name="Viewer email (moving)",
+                defaults={
+                    "layers": [
+                        {"type": "moving", "text": "{email} · {ip}", "color": "#FFFFFF",
+                         "opacity": 0.5, "size": 15, "interval": 5000, "skip": 0},
+                        {"type": "static", "text": "Demo Academy", "color": "#FFFFFF",
+                         "opacity": 0.35, "size": 13, "x": 0.03, "y": 0.04},
+                    ]
+                },
+            )  # fmt: skip
+            welcome = Video.objects.filter(title="Welcome to Demo Academy").first()
+            if welcome is not None and not Chapter.objects.filter(video=welcome).exists():
+                for start, title in [(0, "Introduction"), (32, "Your library"), (88, "Next steps")]:
+                    Chapter.objects.create(video=welcome, start=start, title=title)
+            if welcome is not None and not Subtitle.objects.filter(video=welcome).exists():
+                Subtitle.objects.create(
+                    video=welcome,
+                    language="en",
+                    label="English",
+                    source=Subtitle.Source.MANUAL,
+                    is_default=True,
+                    cues=[
+                        {"start": 0.5, "end": 4.0, "text": "Welcome to Demo Academy."},
+                        {"start": 4.2, "end": 8.5, "text": "Every lesson here is encrypted."},
+                        {"start": 9.0, "end": 13.0, "text": "Let's start with your library."},
+                    ],
+                )
+            if ApiKey.objects.filter(name="Demo server", revoked_at=None).exists():
+                return None
+            return create_key(org, "Demo server", ApiKeyLevel.OTP_CREATOR, owner).secret

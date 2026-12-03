@@ -35,16 +35,6 @@ const LATER: { path: string; title: string; description: string }[] = [
     description: 'Views, watch time, bandwidth and devices.',
   },
   {
-    path: 'player-studio',
-    title: 'Player studio',
-    description: 'Player themes, controls and watermark templates.',
-  },
-  {
-    path: 'developers',
-    title: 'Developers',
-    description: 'API keys, webhooks and license policies.',
-  },
-  {
     path: 'integrations',
     title: 'Integrations',
     description: 'WordPress, Moodle and LMS setup guides.',
@@ -94,6 +84,24 @@ export const routes: RouteObject[] = [
             path: 'videos',
             lazy: async () => ({
               Component: (await import('./pages/videos/VideosPage')).VideosPage,
+            }),
+          },
+          {
+            path: 'videos/:id/embed',
+            lazy: async () => ({
+              Component: (await import('./pages/videos/EmbedPage')).EmbedPage,
+            }),
+          },
+          {
+            path: 'player-studio',
+            lazy: async () => ({
+              Component: (await import('./pages/PlayerStudioPage')).PlayerStudioPage,
+            }),
+          },
+          {
+            path: 'developers',
+            lazy: async () => ({
+              Component: (await import('./pages/DevelopersPage')).DevelopersPage,
             }),
           },
           { path: 'team', element: <TeamPage /> },

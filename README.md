@@ -111,7 +111,7 @@ docker compose -f infra/docker-compose.yml exec web python manage.py seed_demo
 | uploader@vaultstream.dev | Uploader | `vaultstream-demo-2026` |
 | analyst@vaultstream.dev | Analyst | `vaultstream-demo-2026` |
 
-Demo Academy is on the Growth plan for a year and has one pending invitation (`new.editor@vaultstream.dev`, Admin). A second user, `trial@vaultstream.dev` (same password), owns **Tara's account**, which is on the free trial, so you can see the trial banner and limits. All demo addresses are already verified. Demo Academy also has a small library: nested folders, tags and seven videos covering every status, one of them in trash. These are records only, with no media files, so they have no posters and cannot be played. Upload a real file to see the pipeline.
+Demo Academy is on the Growth plan for a year and has one pending invitation (`new.editor@vaultstream.dev`, Admin). A second user, `trial@vaultstream.dev` (same password), owns **Tara's account**, which is on the free trial, so you can see the trial banner and limits. All demo addresses are already verified. Demo Academy also has a small library: nested folders, tags and seven videos covering every status, one of them in trash. These are records only, with no media files, so they have no posters and cannot be played. Upload a real file to see the pipeline. For playback, seeding also adds two player profiles, a watermark template, chapters and English captions on *Welcome to Demo Academy*, and an API key named **Demo server** (OTP creator level). The key's secret is printed once, the first time you run `seed_demo`; revoke it and make a new one in **Developers** if you lose it.
 
 The command refuses to run when `DEBUG` is off unless you pass `--allow-production`.
 
@@ -129,7 +129,8 @@ The command refuses to run when `DEBUG` is off unless you pass `--allow-producti
 | API reference | http://localhost:8000/api/docs/ (Swagger), `/api/redoc/` |
 | Django admin | http://localhost:8000/admin/ |
 | Health | http://localhost:8000/healthz, `/readyz` |
-| License service | http://localhost:8001 (Docker) |
+| License service | http://localhost:8001 (Docker), or http://localhost:8000/license/ with `config.settings.local` |
+| `player.js` | http://localhost:5174/v1/player.js |
 | Mailpit | http://localhost:8025 |
 | MinIO console | http://localhost:9001 |
 | Flower | http://localhost:5555 |
@@ -213,7 +214,7 @@ Each task reports its progress. The tasks' progress is combined and pushed to th
 - **HLS** uses MPEG-TS segments encrypted with AES-128 by FFmpeg's HLS muxer, for Safari and iOS. Shaka Packager has no whole-segment AES-128 mode, which is why FFmpeg packages HLS.
 - **DASH** uses CMAF segments with CENC, signalled as ClearKey and packaged by Shaka Packager, for every browser with Media Source Extensions.
 
-Segments are 4 seconds. Content keys exist only in Postgres (`license.ContentKey`), wrapped with `FIELD_ENCRYPTION_KEY` (Fernet) or AWS KMS (`KMS_KEY_ID`). They are never written to a bucket. The HLS key URI points at `{LICENSE_URL}/v1/keys/{kid}`, which the license service serves to authorized players from Phase 5. Until then, processed videos cannot be played. `check --deploy` fails if neither key setting is configured (`license.E001`) or if the Fernet key is invalid (`license.E002`). Storage counts the source and both packages. Widevine, FairPlay and PlayReady come with the multi-DRM adapter in Phase 11.
+Segments are 4 seconds. Content keys exist only in Postgres (`license.ContentKey`), wrapped with `FIELD_ENCRYPTION_KEY` (Fernet) or AWS KMS (`KMS_KEY_ID`). They are never written to a bucket. The HLS key URI points at `{LICENSE_URL}/v1/keys/{kid}`, which the license service serves only to a live playback session (see [Secure playback](#secure-playback)). `check --deploy` fails if neither key setting is configured (`license.E001`) or if the Fernet key is invalid (`license.E002`). Storage counts the source and both packages. Widevine, FairPlay and PlayReady come with the multi-DRM adapter in Phase 11.
 
 **Library.**
 - **Folders** nest up to 8 levels.
@@ -224,6 +225,102 @@ Segments are 4 seconds. Content keys exist only in Postgres (`license.ContentKey
 - **Video drawer** (`/app/videos?video={id}`): title and description save when you leave the field, while trash, delete forever and Swap IDs ask for confirmation first. A poster can be uploaded (JPEG or PNG, up to 5 MB) or picked from a frame.
 
 **Local uploads.** With Docker, uploads go to MinIO. The browser gets presigned URLs for `localhost:9000` through `AWS_S3_PUBLIC_ENDPOINT_URL`, and `minio-init` applies the CORS rules in [infra/minio/cors.json](infra/minio/cors.json). The pipeline test `apps/videos/tests/test_pipeline_real.py` runs the real tools end to end against an in-process S3. It then decrypts an HLS segment and checks the DASH key id. It runs in CI and is skipped where the binaries are missing.
+
+## Secure playback
+
+**Flow.**
+
+1. **Your server asks for an OTP** for each page view: `POST /v1/videos/{videoId}/otp` with `Authorization: Apisecret <key>` (an API key at the *OTP creator* level or higher). It answers `{otp, playbackInfo}`. Optional body fields:
+
+   | Field | Meaning |
+   | --- | --- |
+   | `ttl` | Seconds the OTP can start playback, 30 to 604800 (default `OTP_DEFAULT_TTL`, 300) |
+   | `annotate` | Watermark layers, a list or JSON string (below) |
+   | `watermarkTemplateId` | Use a saved watermark template instead |
+   | `whitelisthref` | Sites that may embed it: `"example.com, *.example.org"` or a list |
+   | `ipGeo` | `{"allow": ["IN"], "block": ["FR"], "except": ["10.0.0.0/8"], "ips": ["203.0.113.0/24"]}` |
+   | `userId`, `name`, `email` | Viewer details for watermark variables |
+   | `player` | Player profile id |
+
+   `policyId` (Phase 6) and `offline.allowed: true` (Phase 11) are refused with `policy_unavailable` and `offline_unavailable` until those phases.
+2. **The page embeds the player**: `<iframe src="{PLAYER_URL}/v1/?otp=...&playbackInfo=..." allow="encrypted-media; autoplay; fullscreen; picture-in-picture" allowfullscreen>`. Display options: `primaryColor`, `ccLanguage`, `autoplay=1` (starts muted), `controls=on|off|native`, `loop`, `litemode`, `t` (start second), `speed`, `player=<profile id>`.
+3. **The player starts a session**: `POST /v1/playback/session` with the OTP and the embedding page's origin (`location.ancestorOrigins`, else `document.referrer`). The server checks, in order:
+   - the OTP is valid and matches `playbackInfo`;
+   - the video is ready and not in trash;
+   - the plan is in force;
+   - the site, IP and country rules pass;
+   - a dynamic OTP is not already bound to another viewer.
+
+   It answers with a session token (6 hours, `PLAYBACK_SESSION_TTL`) and everything the player needs:
+   - the manifests;
+   - the license URLs;
+   - the poster and seek thumbnails;
+   - caption tracks and chapters;
+   - the player theme;
+   - the watermark, with its variables filled in.
+4. **Keys.** For DASH, Shaka sends a ClearKey license request to `POST {LICENSE_URL}/v1/clearkey`. For HLS it fetches `GET {LICENSE_URL}/v1/keys/{kid}`. Both requests carry the session token, as `Authorization: Bearer` or `?session=`. A key is released only for the session's own video version, while the video is alive and the plan is in force.
+
+**OTPs.** Only SHA-256 hashes of OTPs are stored.
+- **Dynamic OTPs** live in the cache. The first session binds one to that viewer's IP address and browser, so a copied embed code fails elsewhere with `otp_reused`.
+- **Quick embed links** are static OTPs made in the dashboard. They last 7 days by default and up to a year. Any number of viewers can share one, and you can revoke it.
+
+`playbackInfo` is an HMAC-signed `{videoId}` (`PLAYBACK_INFO_SIGNING_KEY`).
+
+**Site, IP and country rules.**
+- **Domains:** `example.com` matches the domain and `www.`; `*.example.com` matches subdomains only. A rule set with no identifiable page fails closed (`domain_unknown`).
+- **Countries** come from the header named in `GEOIP_COUNTRY_HEADER` (for example `CloudFront-Viewer-Country`). Country rules fail closed when that header is missing (`country_unknown`).
+- **Client IPs** come from `X-Forwarded-For`, trusting `TRUSTED_PROXY_COUNT` proxies (production default 1). Set this to match your load balancers, or IP rules can be spoofed.
+
+**Delivery.**
+- **Proxy mode** is the default and needs no CDN. The API serves manifests at `/v1/playback/media/{session}/...` and adds the session to HLS key URIs, so Safari's native HLS works too. Segments, sprites and posters answer with a 2-minute redirect to a presigned storage URL. The media bucket needs CORS `GET` from any origin ([infra/minio/cors-media.json](infra/minio/cors-media.json)).
+- **CDN mode** turns on when `CDN_BASE_URL`, `CLOUDFRONT_KEY_PAIR_ID` and `CLOUDFRONT_PRIVATE_KEY` are all set. The session then carries a CloudFront custom-policy signature for the video's folder, and the player adds it to every CDN request.
+
+**Player** ([frontend/apps/player](frontend/apps/player)). The player is React with custom controls on Shaka Player, and Shaka loads on demand.
+- **Formats:** it plays DASH with ClearKey where the browser supports it, otherwise HLS with AES-128.
+- **Controls:** play button shapes, skip buttons, speed, quality, captions, PiP, AirPlay, full screen and a settings menu.
+- **Seek bar:** thumbnails and chapter markers.
+- **Captions:** styled captions and caption search.
+- **Other:** keyboard shortcuts, resume prompt, logo, end screen, and error states that say what went wrong.
+- **Watermark:** drawn on a canvas inside a closed shadow root. Moving layers jump to a new place every interval. If the overlay is removed or hidden, it is rebuilt at once, and repeated tampering stops playback.
+- **Size:** the app is about 84 KB gzipped, against a 150 KB budget that `pnpm build` enforces. Shaka is a separate chunk of about 250 KB.
+- **Demo mode:** `?demo=1` plays a fake timeline with no video. The dashboard uses it to preview themes and watermarks over `postMessage`.
+
+**`player.js`** ([frontend/packages/player-sdk](frontend/packages/player-sdk)) is about 2 KB gzipped and is served at `{PLAYER_URL}/v1/player.js`.
+
+```html
+<script src="https://player.example.com/v1/player.js"></script>
+<script>
+  const player = Vaultstream.getInstance(document.querySelector('iframe'));
+  player.on('ready', ({ duration }) => console.log('ready', duration));
+  player.on('timeupdate', ({ currentTime }) => console.log(currentTime));
+  player.play(); // queued until ready; also pause(), seek(s), setSpeed(r), setQuality(720 | 'auto')
+  player.getCurrentTime().then(console.log); // and getDuration()
+</script>
+```
+
+- **Events:** `ready`, `play`, `pause`, `timeupdate`, `ended`, `error`, `qualitychange`.
+- **Origin checks:** messages go only to the iframe's origin, and events are accepted only from that origin and window.
+- **Global name:** the global (`Vaultstream` today) comes from `playerGlobal` in [brand.json](brand.json).
+
+**Watermark layers.** Up to 5 layers. Each layer is either `{"type": "moving", "text", "color": "#RRGGBB", "opacity": 0.05-1, "size": 8-72, "interval": ms, "skip": ms}` or `{"type": "static", ..., "x": 0-1, "y": 0-1}`. The OTP API also accepts the common `annotate` format: `rtext`/`text`, `alpha`, colors as `0xRRGGBB`, and numbers as strings. Text can use `{name}`, `{email}`, `{userId}`, `{ip}` and `{date}`.
+
+**Captions and chapters.**
+- **Caption tracks** come from SRT or WebVTT uploads (up to 2 MB) or are written in the dashboard. Each video can have one track per language and one default track. The API serves them to a session as WebVTT and escapes the text.
+- **Automatic captions** use [faster-whisper](https://github.com/SYSTRAN/faster-whisper), which is open source and runs on our own `worker-captions` image, so no paid service is involved. They are off by default. To turn them on, set `CAPTIONS_ENABLED=true` and run `docker compose --profile captions up`.
+- **Chapters:** up to 200 per video. The player shows them on the seek bar and in the control bar.
+
+**In the dashboard.**
+- **Embed** (a video's card or drawer, then **Embed codes**): ready-to-paste code for WordPress, your own backend (OTP requests in cURL, Node.js, Python, PHP, Java and C#, then the iframe and `player.js`), apps, Moodle, React and other sites. The **Quick embed** tab makes and revokes static links with their own site, country and watermark rules and a live preview.
+- **Player studio** (`/player-studio`): player profiles (colors, controls, skip and speed options, caption style, logo, end screen) and saved watermark templates. Both have a live preview, which runs the player in demo mode.
+- **Developers** (`/developers`): API keys. A key's secret is shown once.
+- **Video drawer:** the **Subtitles** tab uploads, edits and (when enabled) generates caption tracks. The **Chapters** tab edits chapters.
+
+**Not in this phase.** These are not included yet:
+- Widevine, FairPlay and PlayReady. They need a licensed multi-DRM vendor, which is a paid service that hasn't been chosen. `apps/license/providers.py` has the `DrmProvider` interface ready for one.
+- Playback heartbeats and analytics (Phase 7).
+- Security policies (Phase 6).
+
+**Testing playback locally.** The seeded videos have no media files, so the session answers `video_unavailable` for them. To play a real video, upload one with Docker running, or run the media tools locally. `apps/videos/tests/test_pipeline_real.py` then packages a real clip and plays it through the OTP, session, media proxy and license endpoints, checking that the key the license service releases decrypts the stream. It runs in CI.
 
 ## Marketing site
 
@@ -255,8 +352,8 @@ Testimonials, customer stories, logos, home metrics and the comparison scores ar
 | 2 | Marketing site: header, footer, home, features, pricing, solutions, contact, FAQ, glossary | Done |
 | 3 | Auth, organizations, roles, trial provisioning | Done |
 | 4 | Upload pipeline, transcode and packaging, video library, video drawer | Done |
-| 5 | OTP API, playback session, player, watermark, captions, embed, `player.js` SDK | Next |
-| 6 | API keys, full REST API, webhooks, policies, docs site | Planned |
+| 5 | OTP API, playback session, player, watermark, captions, embed, `player.js` SDK | Done |
+| 6 | API keys, full REST API, webhooks, policies, docs site | Next |
 | 7 | Analytics ingest (ClickHouse), dashboards, piracy tracker | Planned |
 | 8 | Live streaming, chat, polls, recording to VOD | Planned |
 | 9 | Billing, usage metering, top-ups, invoices, team seats | Planned |

@@ -21,6 +21,7 @@
     "@uppy/aws-s3": "^5.1.0",
     "@uppy/core": "^5.2.0",
     "@vaultstream/api-client": "workspace:*",
+    "@vaultstream/player-sdk": "workspace:*",
     "@vaultstream/ui": "workspace:*",
     "qrcode.react": "^4.2.0",
     "react": "^19.1.0",

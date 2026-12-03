@@ -8,7 +8,7 @@ storage (MinIO or S3) and the media tools, so use Docker for the full pipeline.
 """
 
 from .dev import *
-from .dev import BASE_DIR, env
+from .dev import API_URL, BASE_DIR, env
 
 DATABASES = {"default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}")}
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
@@ -20,3 +20,7 @@ CELERY_BROKER_URL = "memory://"
 CELERY_RESULT_BACKEND = "cache+memory://"
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+# No separate license service: the API answers key requests under /license/.
+LICENSE_IN_API = env.bool("LICENSE_IN_API", default=True)
+LICENSE_URL = env("LICENSE_URL", default=f"{API_URL}/license")

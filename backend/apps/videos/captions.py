@@ -71,7 +71,9 @@ def parse(data: bytes | str) -> list[Cue]:
     return validate(cues)
 
 
-def validate(cues: list[Cue], *, duration: float | None = None, max_cues: int = 20_000) -> list[Cue]:
+def validate(
+    cues: list[Cue], *, duration: float | None = None, max_cues: int = 20_000
+) -> list[Cue]:
     """Sorted, bounded, well-formed cues. Raises CaptionError with a message for people."""
     if len(cues) > max_cues:
         raise CaptionError(f"A track can have up to {max_cues:,} captions.")

@@ -90,9 +90,7 @@ def rewrite_hls(text: str, token: str) -> str:
 
 
 def redirect_url(key: str) -> str:
-    return storage.presigned_get(
-        storage.media_bucket(), key, SEGMENT_REDIRECT_SECONDS, public=True
-    )
+    return storage.presigned_get(storage.media_bucket(), key, SEGMENT_REDIRECT_SECONDS, public=True)
 
 
 # ----------------------------------------------------------------------------- CloudFront

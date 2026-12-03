@@ -24,6 +24,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/app/developers/keys/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["developers_keys_list"];
+        put?: never;
+        post: operations["developers_keys_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/developers/keys/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["developers_keys_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/embeds/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["embeds_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app/folders/": {
         parameters: {
             query?: never;
@@ -162,6 +210,55 @@ export interface paths {
          * @description You become its owner and it becomes active. Only your first organization gets the free trial.
          */
         post: operations["organizations_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/player-profiles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["player_profiles_list"];
+        put?: never;
+        post: operations["player_profiles_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/player-profiles/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["player_profiles_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["player_profiles_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["player_profiles_partial_update"];
+        trace?: never;
+    };
+    "/api/app/player-profiles/defaults/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The built-in defaults every option falls back to. */
+        get: operations["player_profiles_defaults_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -379,6 +476,38 @@ export interface paths {
         patch: operations["videos_partial_update"];
         trace?: never;
     };
+    "/api/app/videos/{video_id}/chapters/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["videos_chapters_retrieve"];
+        put: operations["videos_chapters_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/videos/{video_id}/embeds/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["videos_embeds_list"];
+        put?: never;
+        post: operations["videos_embeds_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app/videos/{video_id}/files/": {
         parameters: {
             query?: never;
@@ -412,6 +541,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/app/videos/{video_id}/preview-otp/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A ten-minute OTP for previews inside the dashboard. Site rules are not applied. */
+        post: operations["videos_preview_otp_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app/videos/{video_id}/restore/": {
         parameters: {
             query?: never;
@@ -438,6 +584,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["videos_retry_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/videos/{video_id}/subtitles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["videos_subtitles_list"];
+        put?: never;
+        post: operations["videos_subtitles_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/videos/{video_id}/subtitles/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["videos_subtitles_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["videos_subtitles_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["videos_subtitles_partial_update"];
+        trace?: never;
+    };
+    "/api/app/videos/{video_id}/subtitles/generate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["videos_subtitles_generate_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -492,6 +686,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/app/watermark-templates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["watermark_templates_list"];
+        put?: never;
+        post: operations["watermark_templates_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/watermark-templates/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["watermark_templates_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["watermark_templates_partial_update"];
+        trace?: never;
+    };
     "/api/site/affiliate/": {
         parameters: {
             query?: never;
@@ -541,6 +767,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/playback/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The player trades an OTP for a playback session. */
+        post: operations["start_playback_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/videos/{video_id}/otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Mint a one-viewer OTP. Call it from your server for each page view; never from a browser. */
+        post: operations["create_otp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -574,6 +834,20 @@ export interface components {
             page?: string;
             turnstileToken: string;
         };
+        ApiKey: {
+            readonly id: number;
+            readonly name: string;
+            readonly level: components["schemas"]["LevelEnum"];
+            readonly prefix: string;
+            readonly created_by: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly last_used_at: string | null;
+            /** Format: date-time */
+            readonly revoked_at: string | null;
+            readonly is_active: boolean;
+        };
         ApiRoot: {
             name: string;
             version: string;
@@ -597,6 +871,22 @@ export interface components {
         BulkResult: {
             count: number;
         };
+        Chapter: {
+            /** Format: double */
+            start: number;
+            title: string;
+        };
+        ChapterRequest: {
+            /** Format: double */
+            start: number;
+            title: string;
+        };
+        Chapters: {
+            chapters: components["schemas"]["Chapter"][];
+        };
+        ChaptersRequest: {
+            chapters: components["schemas"]["ChapterRequest"][];
+        };
         CompletePartRequest: {
             part_number: number;
             etag: string;
@@ -616,6 +906,10 @@ export interface components {
             page?: string;
             turnstileToken: string;
         };
+        CreateApiKeyRequest: {
+            name: string;
+            level: components["schemas"]["LevelEnum"];
+        };
         CreateInvitationRequest: {
             /** Format: email */
             email: string;
@@ -625,6 +919,25 @@ export interface components {
         CreateOrganizationRequest: {
             name: string;
         };
+        /** @description The OTP options the dashboard can set (Quick embed and preview). */
+        CreateQuickEmbedRequest: {
+            domains?: string;
+            ip_geo?: unknown;
+            watermark?: unknown;
+            watermark_template_id?: number | null;
+            player?: number | null;
+            label?: string;
+            /** @default 7 */
+            days: number;
+        };
+        /** @description Multipart with ``file`` (SRT or WebVTT), or JSON with ``cues`` written by hand. */
+        CreateSubtitleRequest: {
+            language: string;
+            label?: string;
+            /** Format: binary */
+            file?: string;
+            cues?: components["schemas"]["CueRequest"][];
+        };
         CreateUploadRequest: {
             filename: string;
             size: number;
@@ -632,9 +945,35 @@ export interface components {
             title?: string;
             folder?: number | null;
         };
+        CreatedApiKey: {
+            key: components["schemas"]["ApiKey"];
+            /** @description Shown once. Store it in your server's secrets. */
+            secret: string;
+        };
+        CreatedQuickEmbed: {
+            embed: components["schemas"]["QuickEmbed"];
+            /** @description Shown once. */
+            otp: string;
+            playback_info: string;
+            player_url: string;
+        };
         CreatedUpload: {
             video: components["schemas"]["Video"];
             upload: components["schemas"]["UploadSession"];
+        };
+        Cue: {
+            /** Format: double */
+            start: number;
+            /** Format: double */
+            end: number;
+            text: string;
+        };
+        CueRequest: {
+            /** Format: double */
+            start: number;
+            /** Format: double */
+            end: number;
+            text: string;
         };
         Files: {
             total_bytes: number;
@@ -660,6 +999,14 @@ export interface components {
         FolderRequest: {
             name: string;
             parent?: number | null;
+        };
+        GenerateSubtitleRequest: {
+            /**
+             * @description A language code, or auto.
+             * @default auto
+             */
+            language: string;
+            label?: string;
         };
         ImportUrlRequest: {
             /** Format: uri */
@@ -689,6 +1036,14 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
         };
+        /**
+         * @description * `viewer` - Viewer
+         *     * `otpCreator` - OTP creator
+         *     * `uploader` - Uploader
+         *     * `editor` - Editor
+         * @enum {string}
+         */
+        LevelEnum: "viewer" | "otpCreator" | "uploader" | "editor";
         Me: {
             user: components["schemas"]["User"];
             organizations: components["schemas"]["Membership"][];
@@ -743,6 +1098,29 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        /** @description Body of ``POST /v1/videos/{id}/otp``. Field names follow the common OTP API shape. */
+        OtpRequestRequest: {
+            /** @description Seconds the OTP can start playback for. Default 300. */
+            ttl?: number;
+            /** @description Watermark layers, as a JSON string or a list. */
+            annotate?: unknown;
+            watermarkTemplateId?: number;
+            /** @description Domains that may embed the video: 'a.com,*.b.com' or a list. */
+            whitelisthref?: unknown;
+            /** @description {"allow": ["IN"], "block": [], "except": [IPs], "ips": [IPs]} */
+            ipGeo?: unknown;
+            userId?: string;
+            name?: string;
+            email?: string;
+            /** @description Player profile id. */
+            player?: string;
+            policyId?: string;
+            offline?: unknown;
+        };
+        OtpResponse: {
+            otp: string;
+            playbackInfo: string;
+        };
         Package: {
             package: components["schemas"]["PackageEnum"];
             readonly display_name: string;
@@ -765,11 +1143,47 @@ export interface components {
         PatchedRoleRequest: {
             role?: components["schemas"]["RoleEnum"];
         };
+        PatchedSavePlayerProfileRequest: {
+            name?: string;
+            options?: unknown;
+            is_default?: boolean;
+        };
+        PatchedSaveWatermarkTemplateRequest: {
+            name?: string;
+            layers?: unknown;
+        };
+        PatchedUpdateSubtitleRequest: {
+            language?: string;
+            label?: string;
+            enabled?: boolean;
+            is_default?: boolean;
+            cues?: components["schemas"]["CueRequest"][];
+        };
         PatchedUpdateVideoRequest: {
             title?: string;
             description?: string;
             folder?: number | null;
             tags?: string[];
+        };
+        PlayerDefaults: {
+            theme: {
+                [key: string]: unknown;
+            };
+        };
+        PlayerProfile: {
+            readonly id: number;
+            readonly name: string;
+            readonly is_default: boolean;
+            /** @description See apps.playback.theme.DEFAULT_THEME */
+            readonly options: unknown;
+            /** @description Every option, with defaults filled in. */
+            readonly theme: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
         };
         PosterFrameRequest: {
             /** Format: double */
@@ -778,6 +1192,38 @@ export interface components {
         PosterUploadRequest: {
             /** Format: binary */
             file: string;
+        };
+        /** @description The OTP options the dashboard can set (Quick embed and preview). */
+        PreviewRequestRequest: {
+            domains?: string;
+            ip_geo?: unknown;
+            watermark?: unknown;
+            watermark_template_id?: number | null;
+            player?: number | null;
+        };
+        PreviewResponse: {
+            otp: string;
+            playback_info: string;
+            player_url: string;
+        };
+        QuickEmbed: {
+            readonly id: number;
+            readonly label: string;
+            readonly created_by: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly expires_at: string;
+            /** Format: date-time */
+            readonly last_used_at: string | null;
+            /** Format: date-time */
+            readonly revoked_at: string | null;
+            readonly domains: string[];
+            readonly ip_geo: {
+                [key: string]: unknown;
+            };
+            readonly has_watermark: boolean;
+            readonly is_active: boolean;
         };
         Rendition: {
             readonly kind: components["schemas"]["RenditionKindEnum"];
@@ -803,6 +1249,50 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "owner" | "admin" | "uploader" | "analyst" | "billing";
+        SavePlayerProfileRequest: {
+            name?: string;
+            options?: unknown;
+            is_default?: boolean;
+        };
+        SaveWatermarkTemplateRequest: {
+            name?: string;
+            layers?: unknown;
+        };
+        SessionRequestRequest: {
+            otp: string;
+            playbackInfo: string;
+            ancestorOrigins?: string[];
+            referrer?: string;
+            player?: string;
+        };
+        SessionResponse: {
+            sessionToken: string;
+            /** Format: date-time */
+            expiresAt: string;
+            video: {
+                [key: string]: unknown;
+            };
+            sources: {
+                [key: string]: unknown;
+            };
+            license: {
+                [key: string]: unknown;
+            };
+            poster: string | null;
+            captions: {
+                [key: string]: unknown;
+            }[];
+            chapters: {
+                [key: string]: unknown;
+            }[];
+            watermark: {
+                [key: string]: unknown;
+            }[];
+            theme: {
+                [key: string]: unknown;
+            };
+            encryption: string;
+        };
         SetActiveOrganizationRequest: {
             /** Format: uuid */
             organization_id: string;
@@ -851,6 +1341,55 @@ export interface components {
          * @enum {string}
          */
         SubscriptionStatusEnum: "trialing" | "active" | "expired" | "cancelled";
+        Subtitle: {
+            readonly id: number;
+            /** @description BCP 47 tag, e.g. en, pt-BR */
+            readonly language: string;
+            readonly label: string;
+            readonly source: components["schemas"]["SubtitleSourceEnum"];
+            readonly status: components["schemas"]["SubtitleStatusEnum"];
+            readonly error_message: string;
+            readonly original_filename: string;
+            readonly is_default: boolean;
+            readonly enabled: boolean;
+            readonly cue_count: number;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        SubtitleDetail: {
+            readonly id: number;
+            /** @description BCP 47 tag, e.g. en, pt-BR */
+            readonly language: string;
+            readonly label: string;
+            readonly source: components["schemas"]["SubtitleSourceEnum"];
+            readonly status: components["schemas"]["SubtitleStatusEnum"];
+            readonly error_message: string;
+            readonly original_filename: string;
+            readonly is_default: boolean;
+            readonly enabled: boolean;
+            readonly cue_count: number;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            readonly cues: components["schemas"]["Cue"][];
+        };
+        /**
+         * @description * `upload` - Uploaded
+         *     * `manual` - Written in the dashboard
+         *     * `ai` - Generated
+         * @enum {string}
+         */
+        SubtitleSourceEnum: "upload" | "manual" | "ai";
+        /**
+         * @description * `ready` - Ready
+         *     * `processing` - Generating
+         *     * `failed` - Failed
+         * @enum {string}
+         */
+        SubtitleStatusEnum: "ready" | "processing" | "failed";
         SwapRequest: {
             a: string;
             b: string;
@@ -998,6 +1537,16 @@ export interface components {
          * @enum {string}
          */
         VideoStatusEnum: "uploading" | "queued" | "processing" | "ready" | "failed";
+        WatermarkTemplate: {
+            readonly id: number;
+            readonly name: string;
+            /** @description See apps.playback.watermark */
+            readonly layers: unknown;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -1012,6 +1561,90 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    developers_keys_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKey"][];
+                };
+            };
+        };
+    };
+    developers_keys_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateApiKeyRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CreateApiKeyRequest"];
+                "multipart/form-data": components["schemas"]["CreateApiKeyRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedApiKey"];
+                };
+            };
+        };
+    };
+    developers_keys_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    embeds_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1267,6 +1900,137 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    player_profiles_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerProfile"][];
+                };
+            };
+        };
+    };
+    player_profiles_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SavePlayerProfileRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SavePlayerProfileRequest"];
+                "multipart/form-data": components["schemas"]["SavePlayerProfileRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerProfile"];
+                };
+            };
+        };
+    };
+    player_profiles_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerProfile"];
+                };
+            };
+        };
+    };
+    player_profiles_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    player_profiles_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSavePlayerProfileRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedSavePlayerProfileRequest"];
+                "multipart/form-data": components["schemas"]["PatchedSavePlayerProfileRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerProfile"];
+                };
+            };
+        };
+    };
+    player_profiles_defaults_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerDefaults"];
                 };
             };
         };
@@ -1666,6 +2430,102 @@ export interface operations {
             };
         };
     };
+    videos_chapters_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chapters"];
+                };
+            };
+        };
+    };
+    videos_chapters_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChaptersRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChaptersRequest"];
+                "multipart/form-data": components["schemas"]["ChaptersRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chapters"];
+                };
+            };
+        };
+    };
+    videos_embeds_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuickEmbed"][];
+                };
+            };
+        };
+    };
+    videos_embeds_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CreateQuickEmbedRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CreateQuickEmbedRequest"];
+                "multipart/form-data": components["schemas"]["CreateQuickEmbedRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedQuickEmbed"];
+                };
+            };
+        };
+    };
     videos_files_retrieve: {
         parameters: {
             query?: never;
@@ -1721,6 +2581,33 @@ export interface operations {
             };
         };
     };
+    videos_preview_otp_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PreviewRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PreviewRequestRequest"];
+                "multipart/form-data": components["schemas"]["PreviewRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+        };
+    };
     videos_restore_create: {
         parameters: {
             query?: never;
@@ -1759,6 +2646,152 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Video"];
+                };
+            };
+        };
+    };
+    videos_subtitles_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Subtitle"][];
+                };
+            };
+        };
+    };
+    videos_subtitles_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSubtitleRequest"];
+                "multipart/form-data": components["schemas"]["CreateSubtitleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CreateSubtitleRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubtitleDetail"];
+                };
+            };
+        };
+    };
+    videos_subtitles_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubtitleDetail"];
+                };
+            };
+        };
+    };
+    videos_subtitles_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    videos_subtitles_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedUpdateSubtitleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedUpdateSubtitleRequest"];
+                "multipart/form-data": components["schemas"]["PatchedUpdateSubtitleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubtitleDetail"];
+                };
+            };
+        };
+    };
+    videos_subtitles_generate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GenerateSubtitleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["GenerateSubtitleRequest"];
+                "multipart/form-data": components["schemas"]["GenerateSubtitleRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Subtitle"];
                 };
             };
         };
@@ -1838,6 +2871,97 @@ export interface operations {
             };
         };
     };
+    watermark_templates_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatermarkTemplate"][];
+                };
+            };
+        };
+    };
+    watermark_templates_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SaveWatermarkTemplateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SaveWatermarkTemplateRequest"];
+                "multipart/form-data": components["schemas"]["SaveWatermarkTemplateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatermarkTemplate"];
+                };
+            };
+        };
+    };
+    watermark_templates_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    watermark_templates_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSaveWatermarkTemplateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedSaveWatermarkTemplateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedSaveWatermarkTemplateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatermarkTemplate"];
+                };
+            };
+        };
+    };
     api_site_affiliate_create: {
         parameters: {
             query?: never;
@@ -1903,6 +3027,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiRoot"];
+                };
+            };
+        };
+    };
+    start_playback_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SessionRequestRequest"];
+                "multipart/form-data": components["schemas"]["SessionRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+        };
+    };
+    create_otp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OtpRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OtpRequestRequest"];
+                "multipart/form-data": components["schemas"]["OtpRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtpResponse"];
                 };
             };
         };

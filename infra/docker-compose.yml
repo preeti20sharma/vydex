@@ -97,9 +97,12 @@ services:
     entrypoint: >
       sh -c "mc alias set local http://minio:9000 minioadmin minioadmin &&
              mc mb --ignore-existing local/vs-source local/vs-media &&
-             mc cors set local/vs-source /cors.json || true"
+             mc cors set local/vs-source /cors.json &&
+             mc cors set local/vs-media /cors-media.json || true"
     volumes:
       - ./minio/cors.json:/cors.json:ro
+      # Players fetch segments by redirect, which arrives with Origin: null: allow GET from anywhere.
+      - ./minio/cors-media.json:/cors-media.json:ro
     restart: "no"
 
   mailpit:
@@ -147,7 +150,18 @@ services:
 
   worker-default:
     <<: *backend
-    command: celery -A config worker -Q default,captions -c 4 --loglevel INFO -n default@%h
+    command: celery -A config worker -Q default -c 4 --loglevel INFO -n default@%h
+
+  # Automatic captions (faster-whisper, runs here; no paid service). Optional and heavy:
+  #   CAPTIONS_ENABLED=true in .env, then: docker compose --profile captions up
+  worker-captions:
+    <<: *backend
+    profiles: [captions]
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+      target: worker-captions
+    command: celery -A config worker -Q captions -c 1 --loglevel INFO -n captions@%h
 
   beat:
     <<: *backend
@@ -169,6 +183,18 @@ services:
     environment:
       VITE_API_BASE_URL: http://localhost:8000
     ports: ["5173:5173"]
+    volumes:
+      - ..:/repo
+      - frontend-node-modules:/repo/frontend/node_modules
+
+  player:
+    profiles: [frontend]
+    image: node:22-alpine
+    working_dir: /repo/frontend
+    command: sh -c "corepack enable && pnpm install && pnpm --filter @vaultstream/player dev --host 0.0.0.0"
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000
+    ports: ["5174:5174"]
     volumes:
       - ..:/repo
       - frontend-node-modules:/repo/frontend/node_modules

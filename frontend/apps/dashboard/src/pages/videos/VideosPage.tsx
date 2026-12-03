@@ -33,11 +33,11 @@ import {
   ErrorState,
   formatBytes,
   SkeletonCard,
-  Tooltip,
   useToast,
 } from '@vaultstream/ui';
 import { useEffect, useMemo, useState, type DragEvent } from 'react';
 
+import { ButtonLink } from '../../components/ButtonLink';
 import { PageHeader } from '../../components/PageHeader';
 import { ApiError, type Video } from '../../lib/api';
 import { can } from '../../lib/permissions';
@@ -155,13 +155,14 @@ function VideoCard({
               <Button size="sm" variant="outline" startIcon={<EditRounded />} onClick={onOpen}>
                 Edit
               </Button>
-              <Tooltip title="Embed codes arrive with the secure player">
-                <span>
-                  <Button size="sm" variant="ghost" startIcon={<CodeRounded />} disabled>
-                    Embed
-                  </Button>
-                </span>
-              </Tooltip>
+              <ButtonLink
+                to={`/videos/${video.id}/embed`}
+                size="sm"
+                variant="ghost"
+                startIcon={<CodeRounded />}
+              >
+                Embed
+              </ButtonLink>
             </>
           )}
         </div>

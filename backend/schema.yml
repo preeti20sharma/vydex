@@ -17,6 +17,79 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/app/developers/keys/:
+    get:
+      operationId: developers_keys_list
+      tags:
+      - developers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApiKey'
+          description: ''
+    post:
+      operationId: developers_keys_create
+      tags:
+      - developers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateApiKeyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateApiKeyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateApiKeyRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedApiKey'
+          description: ''
+  /api/app/developers/keys/{id}/:
+    delete:
+      operationId: developers_keys_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - developers
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/app/embeds/{id}/:
+    delete:
+      operationId: embeds_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - embeds
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/app/folders/:
     get:
       operationId: folders_list
@@ -260,6 +333,126 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Me'
+          description: ''
+  /api/app/player-profiles/:
+    get:
+      operationId: player_profiles_list
+      tags:
+      - player-profiles
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlayerProfile'
+          description: ''
+    post:
+      operationId: player_profiles_create
+      tags:
+      - player-profiles
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavePlayerProfileRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SavePlayerProfileRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SavePlayerProfileRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerProfile'
+          description: ''
+  /api/app/player-profiles/{id}/:
+    get:
+      operationId: player_profiles_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - player-profiles
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerProfile'
+          description: ''
+    patch:
+      operationId: player_profiles_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - player-profiles
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSavePlayerProfileRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSavePlayerProfileRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSavePlayerProfileRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerProfile'
+          description: ''
+    delete:
+      operationId: player_profiles_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - player-profiles
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/app/player-profiles/defaults/:
+    get:
+      operationId: player_profiles_defaults_retrieve
+      description: The built-in defaults every option falls back to.
+      tags:
+      - player-profiles
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerDefaults'
           description: ''
   /api/app/tags/:
     get:
@@ -693,6 +886,109 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/app/videos/{video_id}/chapters/:
+    get:
+      operationId: videos_chapters_retrieve
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - videos
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Chapters'
+          description: ''
+    put:
+      operationId: videos_chapters_update
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - videos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChaptersRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChaptersRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChaptersRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Chapters'
+          description: ''
+  /api/app/videos/{video_id}/embeds/:
+    get:
+      operationId: videos_embeds_list
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - videos
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/QuickEmbed'
+          description: ''
+    post:
+      operationId: videos_embeds_create
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - videos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateQuickEmbedRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateQuickEmbedRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateQuickEmbedRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedQuickEmbed'
+          description: ''
   /api/app/videos/{video_id}/files/:
     get:
       operationId: videos_files_retrieve
@@ -750,6 +1046,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/VideoDetail'
           description: ''
+  /api/app/videos/{video_id}/preview-otp/:
+    post:
+      operationId: videos_preview_otp_create
+      description: A ten-minute OTP for previews inside the dashboard. Site rules
+        are not applied.
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - videos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreviewRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PreviewRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PreviewRequestRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreviewResponse'
+          description: ''
   /api/app/videos/{video_id}/restore/:
     post:
       operationId: videos_restore_create
@@ -789,6 +1118,170 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Video'
+          description: ''
+  /api/app/videos/{video_id}/subtitles/:
+    get:
+      operationId: videos_subtitles_list
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - videos
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Subtitle'
+          description: ''
+    post:
+      operationId: videos_subtitles_create
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - videos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSubtitleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateSubtitleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateSubtitleRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubtitleDetail'
+          description: ''
+  /api/app/videos/{video_id}/subtitles/{id}/:
+    get:
+      operationId: videos_subtitles_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - videos
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubtitleDetail'
+          description: ''
+    patch:
+      operationId: videos_subtitles_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - videos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateSubtitleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateSubtitleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateSubtitleRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubtitleDetail'
+          description: ''
+    delete:
+      operationId: videos_subtitles_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - videos
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/app/videos/{video_id}/subtitles/generate/:
+    post:
+      operationId: videos_subtitles_generate_create
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - videos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateSubtitleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GenerateSubtitleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GenerateSubtitleRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subtitle'
           description: ''
   /api/app/videos/bulk/:
     post:
@@ -868,6 +1361,92 @@ paths:
               schema:
                 $ref: '#/components/schemas/SwapResult'
           description: ''
+  /api/app/watermark-templates/:
+    get:
+      operationId: watermark_templates_list
+      tags:
+      - watermark-templates
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WatermarkTemplate'
+          description: ''
+    post:
+      operationId: watermark_templates_create
+      tags:
+      - watermark-templates
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveWatermarkTemplateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SaveWatermarkTemplateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SaveWatermarkTemplateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WatermarkTemplate'
+          description: ''
+  /api/app/watermark-templates/{id}/:
+    patch:
+      operationId: watermark_templates_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - watermark-templates
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSaveWatermarkTemplateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSaveWatermarkTemplateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSaveWatermarkTemplateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WatermarkTemplate'
+          description: ''
+    delete:
+      operationId: watermark_templates_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - watermark-templates
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/site/affiliate/:
     post:
       operationId: api_site_affiliate_create
@@ -934,6 +1513,66 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiRoot'
+          description: ''
+  /v1/playback/session:
+    post:
+      operationId: start_playback_session
+      description: The player trades an OTP for a playback session.
+      tags:
+      - Playback
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SessionRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SessionRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+          description: ''
+  /v1/videos/{video_id}/otp:
+    post:
+      operationId: create_otp
+      description: Mint a one-viewer OTP. Call it from your server for each page view;
+        never from a browser.
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Playback
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OtpRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OtpRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OtpRequestRequest'
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtpResponse'
           description: ''
 components:
   schemas:
@@ -1015,6 +1654,53 @@ components:
       - promotion
       - turnstileToken
       - website
+    ApiKey:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        level:
+          allOf:
+          - $ref: '#/components/schemas/LevelEnum'
+          readOnly: true
+        prefix:
+          type: string
+          readOnly: true
+        created_by:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_used_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        revoked_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+      required:
+      - created_at
+      - created_by
+      - id
+      - is_active
+      - last_used_at
+      - level
+      - name
+      - prefix
+      - revoked_at
     ApiRoot:
       type: object
       properties:
@@ -1072,6 +1758,51 @@ components:
           type: integer
       required:
       - count
+    Chapter:
+      type: object
+      properties:
+        start:
+          type: number
+          format: double
+          minimum: 0
+        title:
+          type: string
+          maxLength: 100
+      required:
+      - start
+      - title
+    ChapterRequest:
+      type: object
+      properties:
+        start:
+          type: number
+          format: double
+          minimum: 0
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+      - start
+      - title
+    Chapters:
+      type: object
+      properties:
+        chapters:
+          type: array
+          items:
+            $ref: '#/components/schemas/Chapter'
+      required:
+      - chapters
+    ChaptersRequest:
+      type: object
+      properties:
+        chapters:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChapterRequest'
+      required:
+      - chapters
     CompletePartRequest:
       type: object
       properties:
@@ -1134,6 +1865,18 @@ components:
       - message
       - name
       - turnstileToken
+    CreateApiKeyRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        level:
+          $ref: '#/components/schemas/LevelEnum'
+      required:
+      - level
+      - name
     CreateInvitationRequest:
       type: object
       properties:
@@ -1156,6 +1899,50 @@ components:
           maxLength: 120
       required:
       - name
+    CreateQuickEmbedRequest:
+      type: object
+      description: The OTP options the dashboard can set (Quick embed and preview).
+      properties:
+        domains:
+          type: string
+          maxLength: 5000
+        ip_geo: {}
+        watermark: {}
+        watermark_template_id:
+          type: integer
+          nullable: true
+        player:
+          type: integer
+          nullable: true
+        label:
+          type: string
+          maxLength: 80
+        days:
+          type: integer
+          maximum: 365
+          minimum: 1
+          default: 7
+    CreateSubtitleRequest:
+      type: object
+      description: Multipart with ``file`` (SRT or WebVTT), or JSON with ``cues``
+        written by hand.
+      properties:
+        language:
+          type: string
+          minLength: 1
+          maxLength: 35
+        label:
+          type: string
+          maxLength: 60
+        file:
+          type: string
+          format: binary
+        cues:
+          type: array
+          items:
+            $ref: '#/components/schemas/CueRequest'
+      required:
+      - language
     CreateUploadRequest:
       type: object
       properties:
@@ -1178,6 +1965,34 @@ components:
       required:
       - filename
       - size
+    CreatedApiKey:
+      type: object
+      properties:
+        key:
+          $ref: '#/components/schemas/ApiKey'
+        secret:
+          type: string
+          description: Shown once. Store it in your server's secrets.
+      required:
+      - key
+      - secret
+    CreatedQuickEmbed:
+      type: object
+      properties:
+        embed:
+          $ref: '#/components/schemas/QuickEmbed'
+        otp:
+          type: string
+          description: Shown once.
+        playback_info:
+          type: string
+        player_url:
+          type: string
+      required:
+      - embed
+      - otp
+      - playback_info
+      - player_url
     CreatedUpload:
       type: object
       properties:
@@ -1188,6 +2003,43 @@ components:
       required:
       - upload
       - video
+    Cue:
+      type: object
+      properties:
+        start:
+          type: number
+          format: double
+          minimum: 0
+        end:
+          type: number
+          format: double
+          minimum: 0
+        text:
+          type: string
+          maxLength: 500
+      required:
+      - end
+      - start
+      - text
+    CueRequest:
+      type: object
+      properties:
+        start:
+          type: number
+          format: double
+          minimum: 0
+        end:
+          type: number
+          format: double
+          minimum: 0
+        text:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - end
+      - start
+      - text
     Files:
       type: object
       properties:
@@ -1265,6 +2117,18 @@ components:
           nullable: true
       required:
       - name
+    GenerateSubtitleRequest:
+      type: object
+      properties:
+        language:
+          type: string
+          minLength: 1
+          default: auto
+          description: A language code, or auto.
+          maxLength: 35
+        label:
+          type: string
+          maxLength: 60
     ImportUrlRequest:
       type: object
       properties:
@@ -1342,6 +2206,18 @@ components:
       - organization
       - role
       - status
+    LevelEnum:
+      enum:
+      - viewer
+      - otpCreator
+      - uploader
+      - editor
+      type: string
+      description: |-
+        * `viewer` - Viewer
+        * `otpCreator` - OTP creator
+        * `uploader` - Uploader
+        * `editor` - Editor
     Me:
       type: object
       properties:
@@ -1497,6 +2373,51 @@ components:
       - id
       - name
       - slug
+    OtpRequestRequest:
+      type: object
+      description: Body of ``POST /v1/videos/{id}/otp``. Field names follow the common
+        OTP API shape.
+      properties:
+        ttl:
+          type: integer
+          maximum: 604800
+          minimum: 30
+          description: Seconds the OTP can start playback for. Default 300.
+        annotate:
+          description: Watermark layers, as a JSON string or a list.
+        watermarkTemplateId:
+          type: integer
+        whitelisthref:
+          description: 'Domains that may embed the video: ''a.com,*.b.com'' or a list.'
+        ipGeo:
+          description: '{"allow": ["IN"], "block": [], "except": [IPs], "ips": [IPs]}'
+        userId:
+          type: string
+          maxLength: 128
+        name:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          maxLength: 254
+        player:
+          type: string
+          description: Player profile id.
+          maxLength: 20
+        policyId:
+          type: string
+          maxLength: 64
+        offline: {}
+    OtpResponse:
+      type: object
+      properties:
+        otp:
+          type: string
+        playbackInfo:
+          type: string
+      required:
+      - otp
+      - playbackInfo
     Package:
       type: object
       properties:
@@ -1546,6 +2467,42 @@ components:
       properties:
         role:
           $ref: '#/components/schemas/RoleEnum'
+    PatchedSavePlayerProfileRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        options: {}
+        is_default:
+          type: boolean
+    PatchedSaveWatermarkTemplateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        layers: {}
+    PatchedUpdateSubtitleRequest:
+      type: object
+      properties:
+        language:
+          type: string
+          minLength: 1
+          maxLength: 35
+        label:
+          type: string
+          maxLength: 60
+        enabled:
+          type: boolean
+        is_default:
+          type: boolean
+        cues:
+          type: array
+          items:
+            $ref: '#/components/schemas/CueRequest'
     PatchedUpdateVideoRequest:
       type: object
       properties:
@@ -1566,6 +2523,50 @@ components:
             minLength: 1
             maxLength: 40
           maxItems: 20
+    PlayerDefaults:
+      type: object
+      properties:
+        theme:
+          type: object
+          additionalProperties: {}
+      required:
+      - theme
+    PlayerProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        is_default:
+          type: boolean
+          readOnly: true
+        options:
+          readOnly: true
+          description: See apps.playback.theme.DEFAULT_THEME
+        theme:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+          description: Every option, with defaults filled in.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - is_default
+      - name
+      - options
+      - theme
+      - updated_at
     PosterFrameRequest:
       type: object
       properties:
@@ -1583,6 +2584,92 @@ components:
           format: binary
       required:
       - file
+    PreviewRequestRequest:
+      type: object
+      description: The OTP options the dashboard can set (Quick embed and preview).
+      properties:
+        domains:
+          type: string
+          maxLength: 5000
+        ip_geo: {}
+        watermark: {}
+        watermark_template_id:
+          type: integer
+          nullable: true
+        player:
+          type: integer
+          nullable: true
+    PreviewResponse:
+      type: object
+      properties:
+        otp:
+          type: string
+        playback_info:
+          type: string
+        player_url:
+          type: string
+      required:
+      - otp
+      - playback_info
+      - player_url
+    QuickEmbed:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+        created_by:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_used_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        revoked_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        domains:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        ip_geo:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        has_watermark:
+          type: boolean
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+      required:
+      - created_at
+      - created_by
+      - domains
+      - expires_at
+      - has_watermark
+      - id
+      - ip_geo
+      - is_active
+      - label
+      - last_used_at
+      - revoked_at
     Rendition:
       type: object
       properties:
@@ -1637,6 +2724,102 @@ components:
         * `uploader` - Uploader
         * `analyst` - Analyst
         * `billing` - Billing
+    SavePlayerProfileRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        options: {}
+        is_default:
+          type: boolean
+    SaveWatermarkTemplateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        layers: {}
+    SessionRequestRequest:
+      type: object
+      properties:
+        otp:
+          type: string
+          minLength: 1
+          maxLength: 512
+        playbackInfo:
+          type: string
+          minLength: 1
+          maxLength: 4096
+        ancestorOrigins:
+          type: array
+          items:
+            type: string
+            maxLength: 2000
+          maxItems: 20
+        referrer:
+          type: string
+          maxLength: 2000
+        player:
+          type: string
+          maxLength: 20
+      required:
+      - otp
+      - playbackInfo
+    SessionResponse:
+      type: object
+      properties:
+        sessionToken:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        video:
+          type: object
+          additionalProperties: {}
+        sources:
+          type: object
+          additionalProperties: {}
+        license:
+          type: object
+          additionalProperties: {}
+        poster:
+          type: string
+          nullable: true
+        captions:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        chapters:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        watermark:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        theme:
+          type: object
+          additionalProperties: {}
+        encryption:
+          type: string
+      required:
+      - captions
+      - chapters
+      - encryption
+      - expiresAt
+      - license
+      - poster
+      - sessionToken
+      - sources
+      - theme
+      - video
+      - watermark
     SetActiveOrganizationRequest:
       type: object
       properties:
@@ -1758,6 +2941,146 @@ components:
         * `active` - Active
         * `expired` - Expired
         * `cancelled` - Cancelled
+    Subtitle:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        language:
+          type: string
+          readOnly: true
+          description: BCP 47 tag, e.g. en, pt-BR
+        label:
+          type: string
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/SubtitleSourceEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SubtitleStatusEnum'
+          readOnly: true
+        error_message:
+          type: string
+          readOnly: true
+        original_filename:
+          type: string
+          readOnly: true
+        is_default:
+          type: boolean
+          readOnly: true
+        enabled:
+          type: boolean
+          readOnly: true
+        cue_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - cue_count
+      - enabled
+      - error_message
+      - id
+      - is_default
+      - label
+      - language
+      - original_filename
+      - source
+      - status
+      - updated_at
+    SubtitleDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        language:
+          type: string
+          readOnly: true
+          description: BCP 47 tag, e.g. en, pt-BR
+        label:
+          type: string
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/SubtitleSourceEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SubtitleStatusEnum'
+          readOnly: true
+        error_message:
+          type: string
+          readOnly: true
+        original_filename:
+          type: string
+          readOnly: true
+        is_default:
+          type: boolean
+          readOnly: true
+        enabled:
+          type: boolean
+          readOnly: true
+        cue_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        cues:
+          type: array
+          items:
+            $ref: '#/components/schemas/Cue'
+          readOnly: true
+      required:
+      - created_at
+      - cue_count
+      - cues
+      - enabled
+      - error_message
+      - id
+      - is_default
+      - label
+      - language
+      - original_filename
+      - source
+      - status
+      - updated_at
+    SubtitleSourceEnum:
+      enum:
+      - upload
+      - manual
+      - ai
+      type: string
+      description: |-
+        * `upload` - Uploaded
+        * `manual` - Written in the dashboard
+        * `ai` - Generated
+    SubtitleStatusEnum:
+      enum:
+      - ready
+      - processing
+      - failed
+      type: string
+      description: |-
+        * `ready` - Ready
+        * `processing` - Generating
+        * `failed` - Failed
     SwapRequest:
       type: object
       properties:
@@ -2200,7 +3523,38 @@ components:
         * `processing` - Processing
         * `ready` - Ready
         * `failed` - Failed
+    WatermarkTemplate:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        layers:
+          readOnly: true
+          description: See apps.playback.watermark
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - layers
+      - name
+      - updated_at
   securitySchemes:
+    Apisecret:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: '`Apisecret <key>`. Create keys under Developers in the dashboard.'
     cookieAuth:
       type: apiKey
       in: cookie

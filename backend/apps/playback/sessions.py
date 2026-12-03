@@ -100,10 +100,14 @@ def _profile(org_id: str, wanted: Any) -> dict[str, Any]:
     return theme.normalize(chosen.options if chosen else {})
 
 
-def start(*, otp_token: str, playback_info: str, viewer: Viewer, player: Any = None) -> dict[str, Any]:
+def start(
+    *, otp_token: str, playback_info: str, viewer: Viewer, player: Any = None
+) -> dict[str, Any]:
     claims = otp.lookup(otp_token)
     if claims is None:
-        raise _refuse("otp_invalid", "This video link has expired. Reload the page to try again.", 401)
+        raise _refuse(
+            "otp_invalid", "This video link has expired. Reload the page to try again.", 401
+        )
     video_id = otp.read_playback_info(playback_info)
     if video_id is None or video_id != claims.get("vid"):
         raise _refuse("playback_info_invalid", "The embed code is incomplete or was changed.", 400)
@@ -187,7 +191,9 @@ def _response(
 
     poster = None
     if video.poster is not None:
-        poster = delivery.poster_url(video.poster.key, prefix, token, int(settings.PLAYBACK_SESSION_TTL))
+        poster = delivery.poster_url(
+            video.poster.key, prefix, token, int(settings.PLAYBACK_SESSION_TTL)
+        )
 
     captions = [
         {

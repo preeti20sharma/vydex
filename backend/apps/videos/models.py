@@ -244,7 +244,9 @@ class Chapter(TenantModel):
 
     class Meta:
         ordering = ("start",)
-        constraints = [models.UniqueConstraint(fields=["video", "start"], name="uniq_chapter_start")]
+        constraints = [
+            models.UniqueConstraint(fields=["video", "start"], name="uniq_chapter_start")
+        ]
 
     def __str__(self) -> str:
         return f"{self.start:.0f}s {self.title}"

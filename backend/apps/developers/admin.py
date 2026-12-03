@@ -4,7 +4,7 @@ from apps.developers.models import ApiKey
 
 
 @admin.register(ApiKey)
-class ApiKeyAdmin(admin.ModelAdmin[ApiKey]):
+class ApiKeyAdmin(admin.ModelAdmin):
     list_display = ("name", "prefix", "level", "organization", "last_used_at", "revoked_at")
     list_filter = ("level",)
     search_fields = ("name", "prefix", "organization__name")

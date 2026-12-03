@@ -8,6 +8,10 @@ SECRET_KEY = "test-secret-key-not-for-production-use-0123456789abcdef"
 PLAYBACK_INFO_SIGNING_KEY = "test-playback-info-signing-key"
 ALLOWED_HOSTS = ["testserver", "localhost", "api.testserver"]
 PUBLIC_API_HOST = "api.testserver"
+API_URL = "http://testserver"
+LICENSE_IN_API = True
+LICENSE_URL = "http://testserver/license"
+PLAYER_URL = "http://player.testserver"
 
 DATABASES = {"default": env.db("DATABASE_URL", default="sqlite:///:memory:")}
 
