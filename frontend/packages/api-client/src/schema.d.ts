@@ -132,6 +132,248 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/app/billing/catalog/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plans, periods, top-up packs and the payment provider */
+        get: operations["billing_catalog_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/billing/invoices/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invoices, newest first */
+        get: operations["billing_invoices_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/billing/invoices/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One invoice */
+        get: operations["billing_invoices_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/billing/invoices/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an unpaid invoice and its order */
+        post: operations["billing_invoices_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/billing/invoices/{id}/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the payment provider whether an invoice is paid
+         * @description For providers with a hosted checkout: call it when the customer returns. The manual provider never reports anything here; staff confirm bank transfers.
+         */
+        post: operations["billing_invoices_confirm_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/billing/invoices/{id}/print/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Printable invoice (HTML)
+         * @description A standalone page with print styles; use the browser's Print or Save as PDF.
+         */
+        get: operations["billing_invoices_print_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/billing/orders/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Buy a plan or a top-up pack
+         * @description Raises an invoice and hands it to the payment provider. With the manual provider the invoice waits for payment (`checkout.status: awaiting_payment`, with instructions); paying it activates the order.
+         */
+        post: operations["billing_orders_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/billing/payment-methods/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How this organization can pay
+         * @description As the payment provider reports it. Card details are never stored here.
+         */
+        get: operations["billing_payment_methods_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/billing/quote/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Price an order without placing it
+         * @description Shows whether it is a new plan, a renewal or a plan change, and the credit for unused time on a plan change.
+         */
+        post: operations["billing_quote_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/billing/staff/invoices/{id}/mark-paid/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark an invoice paid (staff)
+         * @description Records the payment and activates the order. Idempotent.
+         */
+        post: operations["billing_staff_invoices_mark_paid_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/billing/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current subscriptions with meters and overage estimate
+         * @description Overage is an estimate at the plan's rates and is never charged automatically.
+         */
+        get: operations["billing_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/billing/transactions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payments and refunds, newest first */
+        get: operations["billing_transactions_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/billing/usage/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Metered usage per UTC day */
+        get: operations["billing_usage_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app/csrf/": {
         parameters: {
             query?: never;
@@ -1125,6 +1367,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/app/support/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Support contacts and demo booking */
+        get: operations["support_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/support/tickets/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The organization's tickets, most recent activity first */
+        get: operations["support_tickets_list"];
+        put?: never;
+        /**
+         * Open a ticket
+         * @description Emails the support team, and a receipt to you.
+         */
+        post: operations["support_tickets_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/support/tickets/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A ticket with its conversation */
+        get: operations["support_tickets_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/support/tickets/{id}/messages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reply to a ticket
+         * @description Reopens a resolved ticket and emails the support team.
+         */
+        post: operations["support_tickets_messages_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/support/tickets/{id}/resolve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a ticket resolved */
+        post: operations["support_tickets_resolve_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app/tags/": {
         parameters: {
             query?: never;
@@ -1576,6 +1910,26 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["watermark_templates_partial_update"];
+        trace?: never;
+    };
+    "/api/billing/webhook/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Payment provider webhook
+         * @description Payment provider callbacks. The provider verifies its own signature.
+         */
+        post: operations["api_billing_webhook_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/site/affiliate/": {
@@ -2260,6 +2614,18 @@ export interface components {
             subscription: components["schemas"]["Subscription"] | null;
             usage: components["schemas"]["Usage"];
         };
+        ActiveTopUp: {
+            readonly id: number;
+            readonly kind: components["schemas"]["TopUpKindEnum"];
+            readonly gb: number;
+            /** Format: date */
+            readonly valid_from: string;
+            /**
+             * Format: date
+             * @description First day it no longer counts.
+             */
+            readonly valid_until: string;
+        };
         /** @description Fields every site form sends besides its own: the Turnstile token and the page path. */
         AffiliateApplicationRequest: {
             name: string;
@@ -2863,6 +3229,39 @@ export interface components {
             storage_bytes: number;
             views: number;
         };
+        /**
+         * @description * `quarterly` - Quarterly
+         *     * `yearly` - Yearly
+         *     * `lite` - Lite pass
+         * @enum {string}
+         */
+        BillingPeriodEnum: "quarterly" | "yearly" | "lite";
+        BillingSubscription: {
+            id: number;
+            kind: components["schemas"]["SubscriptionKindEnum"];
+            plan_id: string;
+            plan_name: string;
+            status: components["schemas"]["SubscriptionStatusEnum"];
+            is_trial: boolean;
+            is_current: boolean;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            days_left: number;
+            billing_period: string;
+            seats: number;
+            meters: components["schemas"]["Meter"][];
+            overage: components["schemas"]["Overage"] | null;
+            topups: components["schemas"]["ActiveTopUp"][];
+        };
+        BillingSummary: {
+            currency: string;
+            subscriptions: components["schemas"]["BillingSubscription"][];
+            warnings: components["schemas"]["UsageWarning"][];
+            seats: components["schemas"]["Seats"];
+            open_invoices: number;
+        };
         Blocked: {
             range: components["schemas"]["Range"];
             total: number;
@@ -2924,6 +3323,36 @@ export interface components {
         BulkResult: {
             count: number;
         };
+        Catalog: {
+            currency: string;
+            periods: components["schemas"]["Period"][];
+            provider: components["schemas"]["ProviderInfo"];
+            usage_policy: components["schemas"]["UsagePolicy"];
+            vod: components["schemas"]["CatalogSection"];
+            live: components["schemas"]["CatalogSection"];
+            topups: components["schemas"]["TopUpCatalog"];
+        };
+        CatalogPlan: {
+            id: string;
+            name: string;
+            tagline: string;
+            highlighted: boolean;
+            prices: components["schemas"]["PlanPrices"];
+            limits: {
+                [key: string]: number | null;
+            };
+            overage: {
+                [key: string]: number | null;
+            };
+            /** @description The organization's plan in force. */
+            current: boolean;
+        };
+        CatalogSection: {
+            title: string;
+            limits: components["schemas"]["LimitRow"][];
+            plans: components["schemas"]["CatalogPlan"][];
+            lite: components["schemas"]["LitePlan"] | null;
+        };
         Chapter: {
             /** Format: double */
             start: number;
@@ -2973,6 +3402,22 @@ export interface components {
          * @enum {string}
          */
         ChatRoleEnum: "viewer" | "moderator";
+        Checkout: {
+            status: components["schemas"]["CheckoutStatusEnum"];
+            instructions: string[];
+            redirect_url: string;
+        };
+        /**
+         * @description * `awaiting_payment` - awaiting_payment
+         *     * `paid` - paid
+         *     * `redirect` - redirect
+         * @enum {string}
+         */
+        CheckoutStatusEnum: "awaiting_payment" | "paid" | "redirect";
+        Choice: {
+            value: string;
+            label: string;
+        };
         ClientSignalsRequest: {
             /** @default false */
             webdriver: boolean;
@@ -3056,6 +3501,16 @@ export interface components {
             /** Format: binary */
             file?: string;
             cues?: components["schemas"]["CueRequest"][];
+        };
+        CreateTicketRequest: {
+            subject: string;
+            /** @default other */
+            category: components["schemas"]["TicketCategoryEnum"];
+            /** @default normal */
+            priority: components["schemas"]["TicketPriorityEnum"];
+            message: string;
+            video_id?: string;
+            page_url?: string;
         };
         CreateUploadRequest: {
             filename: string;
@@ -3294,6 +3749,108 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
         };
+        Invoice: {
+            readonly id: number;
+            /** @description Assigned when the invoice is issued. */
+            readonly number: string;
+            readonly status: components["schemas"]["InvoiceStatusEnum"];
+            readonly currency: string;
+            /** Format: double */
+            readonly subtotal: number;
+            /** Format: double */
+            readonly tax: number;
+            /** Format: double */
+            readonly total: number;
+            readonly description: string;
+            readonly action: string | null;
+            /** Format: date-time */
+            readonly issued_at: string | null;
+            /** Format: date-time */
+            readonly due_at: string | null;
+            /** Format: date-time */
+            readonly paid_at: string | null;
+            /** Format: date-time */
+            readonly voided_at: string | null;
+            readonly provider: string;
+            readonly print_url: string;
+        };
+        InvoiceDetail: {
+            readonly id: number;
+            /** @description Assigned when the invoice is issued. */
+            readonly number: string;
+            readonly status: components["schemas"]["InvoiceStatusEnum"];
+            readonly currency: string;
+            /** Format: double */
+            readonly subtotal: number;
+            /** Format: double */
+            readonly tax: number;
+            /** Format: double */
+            readonly total: number;
+            readonly description: string;
+            readonly action: string | null;
+            /** Format: date-time */
+            readonly issued_at: string | null;
+            /** Format: date-time */
+            readonly due_at: string | null;
+            /** Format: date-time */
+            readonly paid_at: string | null;
+            /** Format: date-time */
+            readonly voided_at: string | null;
+            readonly provider: string;
+            readonly print_url: string;
+            readonly tax_label: string;
+            /** Format: double */
+            readonly tax_rate: number;
+            readonly bill_to_name: string;
+            /** Format: email */
+            readonly bill_to_email: string;
+            readonly notes: string;
+            readonly lines: components["schemas"]["InvoiceLine"][];
+            readonly payments: components["schemas"]["InvoicePayment"][];
+            readonly order: components["schemas"]["Order"] | null;
+            /** @description How to pay an open invoice, from its payment provider. */
+            readonly instructions: string[];
+        };
+        InvoiceLine: {
+            readonly id: number;
+            readonly kind: components["schemas"]["InvoiceLineKindEnum"];
+            readonly description: string;
+            /** Format: double */
+            readonly quantity: number;
+            /** Format: double */
+            readonly unit_price: number;
+            /** Format: double */
+            readonly amount: number;
+        };
+        /**
+         * @description * `plan` - Plan
+         *     * `topup` - Top-up
+         *     * `credit` - Credit
+         *     * `other` - Other
+         * @enum {string}
+         */
+        InvoiceLineKindEnum: "plan" | "topup" | "credit" | "other";
+        InvoicePayment: {
+            readonly id: number;
+            readonly kind: components["schemas"]["PaymentKindEnum"];
+            readonly status: components["schemas"]["PaymentStatusEnum"];
+            /** Format: double */
+            readonly amount: number;
+            readonly currency: string;
+            /** @description As the provider reports it, e.g. 'Bank transfer'. */
+            readonly method: string;
+            readonly reference: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `draft` - Draft
+         *     * `open` - Awaiting payment
+         *     * `paid` - Paid
+         *     * `void` - Void
+         * @enum {string}
+         */
+        InvoiceStatusEnum: "draft" | "open" | "paid" | "void";
         /**
          * @description * `no_data` - no_data
          *     * `keyframe_interval` - keyframe_interval
@@ -3316,6 +3873,12 @@ export interface components {
          * @enum {string}
          */
         LevelEnum: "viewer" | "otpCreator" | "uploader" | "editor";
+        LimitRow: {
+            key: string;
+            label: string;
+            unit: string;
+            tooltip: string;
+        };
         /**
          * @description * `off` - Off
          *     * `block` - Block the listed entries
@@ -3323,6 +3886,20 @@ export interface components {
          * @enum {string}
          */
         ListModeEnum: "off" | "block" | "allow";
+        LitePlan: {
+            id: string;
+            name: string;
+            tagline: string;
+            /** Format: double */
+            price: number;
+            days: number;
+            limits: {
+                [key: string]: number | null;
+            };
+            note: string;
+            /** @description Only without a paid plan in force. */
+            available: boolean;
+        };
         LiveAccess: {
             allowed: boolean;
             plan_id: string | null;
@@ -3422,6 +3999,10 @@ export interface components {
             readonly current_session: components["schemas"]["LiveSession"] | null;
             readonly last_session: components["schemas"]["LiveSession"] | null;
         };
+        MarkPaidRequest: {
+            reference?: string;
+            note?: string;
+        };
         Me: {
             user: components["schemas"]["User"];
             organizations: components["schemas"]["Membership"][];
@@ -3468,6 +4049,32 @@ export interface components {
             readonly slug: string;
             readonly role: components["schemas"]["RoleEnum"];
         };
+        Meter: {
+            key: string;
+            label: string;
+            unit: components["schemas"]["MeterUnitEnum"];
+            used: number;
+            limit: number | null;
+            included: number | null;
+            topup: number;
+            /** Format: double */
+            percent: number | null;
+            level: components["schemas"]["UsageLevelEnum"];
+            projected: number | null;
+            /** Format: date */
+            period_start: string | null;
+            /**
+             * Format: date
+             * @description First day of the next month.
+             */
+            period_end: string | null;
+        };
+        /**
+         * @description * `bytes` - Bytes
+         *     * `seconds` - Seconds
+         * @enum {string}
+         */
+        MeterUnitEnum: "bytes" | "seconds";
         /**
          * @description * `anonymous` - anonymous
          *     * `authenticated` - authenticated
@@ -3490,6 +4097,56 @@ export interface components {
             /** @description Always false until offline playback arrives */
             allowed: boolean;
         };
+        Order: {
+            readonly id: number;
+            readonly kind: components["schemas"]["OrderKindEnum"];
+            readonly action: components["schemas"]["OrderActionEnum"];
+            readonly status: components["schemas"]["OrderStatusEnum"];
+            /** @description vod or live */
+            readonly catalog: string;
+            readonly plan_id: string;
+            readonly period: string;
+            readonly pack_id: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly fulfilled_at: string | null;
+        };
+        /**
+         * @description * `new` - New subscription
+         *     * `renewal` - Renewal
+         *     * `upgrade` - Plan change
+         *     * `topup` - Top-up
+         * @enum {string}
+         */
+        OrderActionEnum: "new" | "renewal" | "upgrade" | "topup";
+        /**
+         * @description * `plan` - Plan
+         *     * `topup` - Top-up pack
+         * @enum {string}
+         */
+        OrderKindEnum: "plan" | "topup";
+        OrderRequestRequest: {
+            /** @default plan */
+            type: components["schemas"]["OrderKindEnum"];
+            /** @default vod */
+            catalog: components["schemas"]["SubscriptionKindEnum"];
+            plan_id?: string;
+            period?: components["schemas"]["BillingPeriodEnum"];
+            pack_id?: string;
+        };
+        OrderResult: {
+            order: components["schemas"]["Order"];
+            invoice: components["schemas"]["InvoiceDetail"];
+            checkout: components["schemas"]["Checkout"];
+        };
+        /**
+         * @description * `pending` - Awaiting payment
+         *     * `fulfilled` - Fulfilled
+         *     * `cancelled` - Cancelled
+         * @enum {string}
+         */
+        OrderStatusEnum: "pending" | "fulfilled" | "cancelled";
         Organization: {
             /** Format: uuid */
             readonly id: string;
@@ -3532,6 +4189,29 @@ export interface components {
         OtpResponse: {
             otp: string;
             playbackInfo: string;
+        };
+        Overage: {
+            currency: string;
+            /** Format: double */
+            amount: number;
+            /** Format: double */
+            projected_amount: number;
+            note: string;
+            lines: components["schemas"]["OverageLine"][];
+        };
+        OverageLine: {
+            key: string;
+            label: string;
+            /** Format: double */
+            over: number;
+            /** Format: double */
+            projected_over: number;
+            /** Format: double */
+            rate: number | null;
+            /** Format: double */
+            amount: number | null;
+            /** Format: double */
+            projected_amount: number | null;
         };
         Overview: {
             range: components["schemas"]["Range"];
@@ -3668,6 +4348,41 @@ export interface components {
             description?: string;
             active?: boolean;
         };
+        /**
+         * @description * `payment` - Payment
+         *     * `refund` - Refund
+         * @enum {string}
+         */
+        PaymentKindEnum: "payment" | "refund";
+        PaymentMethod: {
+            kind: string;
+            label: string;
+            details: components["schemas"]["PaymentMethodDetail"][];
+            instructions: string;
+            is_default: boolean;
+        };
+        PaymentMethodDetail: {
+            label: string;
+            value: string;
+        };
+        PaymentMethods: {
+            provider: components["schemas"]["ProviderInfo"];
+            methods: components["schemas"]["PaymentMethod"][];
+            note: string;
+        };
+        /**
+         * @description * `pending` - Pending
+         *     * `succeeded` - Succeeded
+         *     * `failed` - Failed
+         *     * `refunded` - Refunded
+         * @enum {string}
+         */
+        PaymentStatusEnum: "pending" | "succeeded" | "failed" | "refunded";
+        Period: {
+            id: string;
+            label: string;
+            months: number;
+        };
         PiracySettings: {
             low_threshold?: number;
             medium_threshold?: number;
@@ -3777,6 +4492,12 @@ export interface components {
             required_plan: components["schemas"]["RequiredPlan"] | null;
             data?: components["schemas"]["PiracyViewers"];
             sample?: components["schemas"]["PiracyViewers"];
+        };
+        PlanPrices: {
+            /** Format: double */
+            quarterly: number | null;
+            /** Format: double */
+            yearly: number | null;
         };
         PlanRef: {
             id: string;
@@ -3898,6 +4619,12 @@ export interface components {
          * @enum {string}
          */
         PriorityEnum: "none" | "low" | "medium" | "high";
+        ProviderInfo: {
+            name: string;
+            label: string;
+            /** @description Payments complete at once (no invoice to pay). */
+            instant: boolean;
+        };
         QuickEmbed: {
             readonly id: number;
             readonly label: string;
@@ -3916,6 +4643,35 @@ export interface components {
             };
             readonly has_watermark: boolean;
             readonly is_active: boolean;
+        };
+        Quote: {
+            kind: components["schemas"]["OrderKindEnum"];
+            action: components["schemas"]["OrderActionEnum"];
+            catalog: string;
+            plan_id: string;
+            plan_name: string;
+            period: string;
+            pack_id: string;
+            currency: string;
+            summary: string;
+            lines: components["schemas"]["QuoteLine"][];
+            /** Format: double */
+            subtotal: number;
+            tax_label: string;
+            /** Format: double */
+            tax: number;
+            /** Format: double */
+            total: number;
+        };
+        QuoteLine: {
+            kind: string;
+            description: string;
+            /** Format: double */
+            quantity: number;
+            /** Format: double */
+            unit_price: number;
+            /** Format: double */
+            amount: number;
         };
         Range: {
             /** Format: date */
@@ -4076,6 +4832,10 @@ export interface components {
             name?: string;
             layers?: unknown;
         };
+        Seats: {
+            used: number;
+            limit: number | null;
+        };
         SecuritySettings: {
             domains?: string[];
             /** @description Use the account whitelist instead of every video's and API request's */
@@ -4225,6 +4985,7 @@ export interface components {
             /** Format: date-time */
             readonly expires_at: string;
             readonly days_left: number;
+            /** @description Bandwidth per month of the plan. */
             readonly bandwidth_gb: number;
             readonly storage_gb: number;
             /** @description Empty: no limit. */
@@ -4296,6 +5057,14 @@ export interface components {
          * @enum {string}
          */
         SubtitleStatusEnum: "ready" | "processing" | "failed";
+        SupportInfo: {
+            /** Format: email */
+            support_email: string;
+            demo_calendar_url: string;
+            contact_url: string;
+            categories: components["schemas"]["Choice"][];
+            priorities: components["schemas"]["Choice"][];
+        };
         SwapRequest: {
             a: string;
             b: string;
@@ -4321,6 +5090,87 @@ export interface components {
             /** @default video:ready */
             event: components["schemas"]["WebhookEventEnum"];
         };
+        Ticket: {
+            readonly id: number;
+            readonly subject: string;
+            readonly category: components["schemas"]["TicketCategoryEnum"];
+            readonly priority: components["schemas"]["TicketPriorityEnum"];
+            readonly status: components["schemas"]["TicketStatusEnum"];
+            readonly requester: string;
+            /** @description Video the ticket is about. */
+            readonly video_id: string;
+            /**
+             * Format: uri
+             * @description Page where it happens.
+             */
+            readonly page_url: string;
+            /** @default 0 */
+            readonly replies: number;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly last_activity_at: string | null;
+        };
+        /**
+         * @description * `playback` - Playback
+         *     * `upload` - Uploads and processing
+         *     * `live` - Live streaming
+         *     * `billing` - Billing and plans
+         *     * `api` - API and integrations
+         *     * `account` - Account and team
+         *     * `other` - Something else
+         * @enum {string}
+         */
+        TicketCategoryEnum: "playback" | "upload" | "live" | "billing" | "api" | "account" | "other";
+        TicketDetail: {
+            readonly id: number;
+            readonly subject: string;
+            readonly category: components["schemas"]["TicketCategoryEnum"];
+            readonly priority: components["schemas"]["TicketPriorityEnum"];
+            readonly status: components["schemas"]["TicketStatusEnum"];
+            readonly requester: string;
+            /** @description Video the ticket is about. */
+            readonly video_id: string;
+            /**
+             * Format: uri
+             * @description Page where it happens.
+             */
+            readonly page_url: string;
+            /** @default 0 */
+            readonly replies: number;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly last_activity_at: string | null;
+            readonly messages: components["schemas"]["TicketMessage"][];
+        };
+        TicketMessage: {
+            readonly id: number;
+            readonly author: string;
+            /** @description Written by the support team. */
+            readonly is_staff: boolean;
+            readonly body: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `low` - Low
+         *     * `normal` - Normal
+         *     * `high` - High
+         *     * `urgent` - Urgent: production is down
+         * @enum {string}
+         */
+        TicketPriorityEnum: "low" | "normal" | "high" | "urgent";
+        TicketReplyRequest: {
+            message: string;
+        };
+        /**
+         * @description * `open` - Open
+         *     * `answered` - Awaiting your reply
+         *     * `resolved` - Resolved
+         * @enum {string}
+         */
+        TicketStatusEnum: "open" | "answered" | "resolved";
         Timeline: {
             range: components["schemas"]["Range"];
             viewer: string;
@@ -4362,6 +5212,29 @@ export interface components {
          * @enum {string}
          */
         TimelineItemKindEnum: "finding" | "session" | "action";
+        TopUpCatalog: {
+            summary: string;
+            packs: components["schemas"]["TopUpPack"][];
+        };
+        /**
+         * @description * `bandwidth` - Bandwidth
+         *     * `storage` - Storage
+         * @enum {string}
+         */
+        TopUpKindEnum: "bandwidth" | "storage";
+        TopUpPack: {
+            id: string;
+            kind: components["schemas"]["TopUpKindEnum"];
+            gb: number;
+            /**
+             * Format: double
+             * @description For your current plan; null when unavailable.
+             */
+            price: number | null;
+            description: string;
+            available: boolean;
+            reason: string;
+        };
         /**
          * @description * `sales` - Pricing and plans
          *     * `demo` - Book a demo
@@ -4372,6 +5245,23 @@ export interface components {
          * @enum {string}
          */
         TopicEnum: "sales" | "demo" | "support" | "migration" | "partnership" | "other";
+        Transaction: {
+            readonly id: number;
+            readonly kind: components["schemas"]["PaymentKindEnum"];
+            readonly status: components["schemas"]["PaymentStatusEnum"];
+            /** Format: double */
+            readonly amount: number;
+            readonly currency: string;
+            readonly provider: string;
+            /** @description As the provider reports it, e.g. 'Bank transfer'. */
+            readonly method: string;
+            readonly reference: string;
+            readonly invoice_id: number;
+            readonly invoice_number: string;
+            readonly description: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
         UploadSession: {
             key: string;
             upload_id: string;
@@ -4383,12 +5273,28 @@ export interface components {
             etag: string;
         };
         /**
-         * @description Storage (sources plus every output, trash included) and videos outside the trash.
-         *     Bandwidth is metered from phase 9.
+         * @description Storage (sources plus every output, trash included), videos outside the trash, and this
+         *     month's metered bandwidth. Limits include top-up packs in force.
          */
         Usage: {
             storage_bytes: number;
             videos: number;
+            /** @description This month of the plan, so far. */
+            bandwidth_bytes: number;
+            bandwidth_limit_bytes: number;
+            storage_limit_bytes: number;
+            /**
+             * Format: date
+             * @description When the bandwidth month resets (first day of the next).
+             */
+            period_end: string | null;
+            warnings: components["schemas"]["UsageWarningFlag"][];
+        };
+        UsageDay: {
+            /** Format: date */
+            date: string;
+            bandwidth_bytes: number;
+            storage_bytes: number;
         };
         UsageKey: {
             id: number;
@@ -4399,6 +5305,13 @@ export interface components {
             series: components["schemas"]["UsagePoint"][];
             totals: components["schemas"]["UsageTotals"];
         };
+        /**
+         * @description * `ok` - Under 80 %
+         *     * `warning` - 80 % or more
+         *     * `exceeded` - 100 % or more
+         * @enum {string}
+         */
+        UsageLevelEnum: "ok" | "warning" | "exceeded";
         UsagePoint: {
             /** Format: date */
             date: string;
@@ -4407,6 +5320,11 @@ export interface components {
             errors: number;
             /** @description 429 responses */
             throttled: number;
+        };
+        UsagePolicy: {
+            warn_at: number[];
+            bandwidth_grace_percent: number | null;
+            summary: string;
         };
         UsageReport: {
             /** Format: date */
@@ -4424,6 +5342,25 @@ export interface components {
             errors: number;
             throttled: number;
         };
+        UsageWarning: {
+            metric: string;
+            threshold: number;
+            level: components["schemas"]["UsageWarningLevelEnum"];
+            message: string;
+        };
+        /** @description A usage warning raised this month (80 % or 100 %), for the dashboard banner. */
+        UsageWarningFlag: {
+            metric: string;
+            threshold: number;
+            level: string;
+            message: string;
+        };
+        /**
+         * @description * `warning` - 80 % or more
+         *     * `exceeded` - 100 % or more
+         * @enum {string}
+         */
+        UsageWarningLevelEnum: "warning" | "exceeded";
         User: {
             readonly id: number;
             /**
@@ -5002,6 +5939,284 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalyticsWatchTimeResponse"];
+                };
+            };
+        };
+    };
+    billing_catalog_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Catalog"];
+                };
+            };
+        };
+    };
+    billing_invoices_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invoice"][];
+                };
+            };
+        };
+    };
+    billing_invoices_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+        };
+    };
+    billing_invoices_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+        };
+    };
+    billing_invoices_confirm_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+        };
+    };
+    billing_invoices_print_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+        };
+    };
+    billing_orders_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OrderRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OrderRequestRequest"];
+                "multipart/form-data": components["schemas"]["OrderRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderResult"];
+                };
+            };
+        };
+    };
+    billing_payment_methods_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentMethods"];
+                };
+            };
+        };
+    };
+    billing_quote_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OrderRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OrderRequestRequest"];
+                "multipart/form-data": components["schemas"]["OrderRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
+                };
+            };
+        };
+    };
+    billing_staff_invoices_mark_paid_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MarkPaidRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MarkPaidRequest"];
+                "multipart/form-data": components["schemas"]["MarkPaidRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+        };
+    };
+    billing_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingSummary"];
+                };
+            };
+        };
+    };
+    billing_transactions_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Transaction"][];
+                };
+            };
+        };
+    };
+    billing_usage_list: {
+        parameters: {
+            query?: {
+                /** @description 1 to 366, default 60 */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageDay"][];
                 };
             };
         };
@@ -7005,6 +8220,140 @@ export interface operations {
             };
         };
     };
+    support_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportInfo"];
+                };
+            };
+        };
+    };
+    support_tickets_list: {
+        parameters: {
+            query?: {
+                status?: "answered" | "open" | "resolved";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ticket"][];
+                };
+            };
+        };
+    };
+    support_tickets_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTicketRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CreateTicketRequest"];
+                "multipart/form-data": components["schemas"]["CreateTicketRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
+    support_tickets_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
+    support_tickets_messages_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketReplyRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TicketReplyRequest"];
+                "multipart/form-data": components["schemas"]["TicketReplyRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
+    support_tickets_resolve_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
     tags_list: {
         parameters: {
             query?: never;
@@ -7928,6 +9277,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WatermarkTemplate"];
+                };
+            };
+        };
+    };
+    api_billing_webhook_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+                "application/x-www-form-urlencoded": {
+                    [key: string]: unknown;
+                };
+                "multipart/form-data": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

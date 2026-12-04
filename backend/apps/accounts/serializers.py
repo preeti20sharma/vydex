@@ -63,12 +63,28 @@ class SubscriptionSerializer(serializers.ModelSerializer[Subscription]):
         return obj.days_left()
 
 
+class UsageWarningFlagSerializer(serializers.Serializer[Any]):
+    """A usage warning raised this month (80 % or 100 %), for the dashboard banner."""
+
+    metric = serializers.CharField()
+    threshold = serializers.IntegerField()
+    level = serializers.CharField()
+    message = serializers.CharField()
+
+
 class UsageSerializer(serializers.Serializer[Any]):
-    """Storage (sources plus every output, trash included) and videos outside the trash.
-    Bandwidth is metered from phase 9."""
+    """Storage (sources plus every output, trash included), videos outside the trash, and this
+    month's metered bandwidth. Limits include top-up packs in force."""
 
     storage_bytes = serializers.IntegerField()
     videos = serializers.IntegerField()
+    bandwidth_bytes = serializers.IntegerField(help_text="This month of the plan, so far.")
+    bandwidth_limit_bytes = serializers.IntegerField()
+    storage_limit_bytes = serializers.IntegerField()
+    period_end = serializers.DateField(
+        allow_null=True, help_text="When the bandwidth month resets (first day of the next)."
+    )
+    warnings = UsageWarningFlagSerializer(many=True)
 
 
 class ActiveContextSerializer(serializers.Serializer[Any]):

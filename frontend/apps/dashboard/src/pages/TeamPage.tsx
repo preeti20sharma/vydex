@@ -24,6 +24,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
 
+import { ButtonLink } from '../components/ButtonLink';
 import { FormAlert } from '../components/FormAlert';
 import { PageHeader } from '../components/PageHeader';
 import { api, ApiError, unwrap, type Invitation, type Member, type Role } from '../lib/api';
@@ -395,6 +396,11 @@ export function TeamPage() {
               ? ' All seats are in use: remove someone, revoke an invitation or upgrade your plan.'
               : ''}
           </p>
+          {full && can(me, 'manage_billing') ? (
+            <ButtonLink to="/billing" size="sm" variant="outline" className="mt-3">
+              See plans
+            </ButtonLink>
+          ) : null}
         </Card>
       ) : null}
 

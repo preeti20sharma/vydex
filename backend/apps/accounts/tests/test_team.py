@@ -102,7 +102,7 @@ def test_seat_limit_counts_pending_invitations(
     assert invite(owner_client, "b@example.com").status_code == 201
     full = invite(owner_client, "c@example.com")
     assert full.status_code == 409
-    assert full.json()["code"] == "seat_limit"
+    assert full.json()["code"] == "seat_limit_reached"
 
 
 def test_duplicate_invite_and_existing_member_are_refused(

@@ -391,6 +391,24 @@ SPECTACULAR_SETTINGS = {
         "RoleEnum": "apps.core.roles.Role",
         "PollKindEnum": "apps.live.models.Poll.Kind",
         "PollStatusEnum": "apps.live.models.Poll.Status",
+        "InvoiceStatusEnum": "apps.billing.models.Invoice.Status",
+        "OrderStatusEnum": "apps.billing.models.Order.Status",
+        "OrderKindEnum": "apps.billing.models.Order.Kind",
+        "OrderActionEnum": "apps.billing.models.Order.Action",
+        "PaymentKindEnum": "apps.billing.models.Payment.Kind",
+        "PaymentStatusEnum": "apps.billing.models.Payment.Status",
+        "UsageLevelEnum": "apps.billing.serializers.USAGE_LEVELS",
+        "BillingPeriodEnum": "apps.billing.serializers.PERIODS",
+        "MeterUnitEnum": "apps.billing.serializers.METER_UNITS",
+        "ActionEnum": "apps.videos.serializers.BulkActionSerializer.ACTIONS",
+        "UsageWarningLevelEnum": "apps.billing.serializers.WARNING_LEVELS",
+        "PriorityEnum": "apps.analytics.models.Priority",
+        "LevelEnum": "apps.developers.models.ApiKeyLevel",
+        "TopUpKindEnum": "apps.billing.models.TopUp.Kind",
+        "SubscriptionKindEnum": "apps.billing.models.Subscription.Kind",
+        "TicketStatusEnum": "apps.support.models.Ticket.Status",
+        "TicketCategoryEnum": "apps.support.models.Ticket.Category",
+        "TicketPriorityEnum": "apps.support.models.Ticket.Priority",
     },
 }
 
@@ -548,11 +566,40 @@ LIVE_HEALTH_SECONDS = env.int("LIVE_HEALTH_SECONDS", default=10)
 TURNSTILE_SECRET_KEY = env("TURNSTILE_SECRET_KEY", default="")
 # Staff addresses notified of contact requests and affiliate applications (comma-separated).
 SITE_FORM_NOTIFY_EMAILS: list[str] = env.list("SITE_FORM_NOTIFY_EMAILS", default=[])
-STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", default="")
-STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET", default="")
-RAZORPAY_KEY_ID = env("RAZORPAY_KEY_ID", default="")
-RAZORPAY_KEY_SECRET = env("RAZORPAY_KEY_SECRET", default="")
-RAZORPAY_WEBHOOK_SECRET = env("RAZORPAY_WEBHOOK_SECRET", default="")
+
+# ----------------------------------------------------------------------------- billing and support
+# Who takes payment (apps/billing/providers): manual = invoices paid by bank transfer and marked
+# paid by staff; fake = every checkout completes at once (tests and demos; refused by
+# check --deploy). A real processor is a new provider module with its own keys (see the README).
+PAYMENT_PROVIDER = env("PAYMENT_PROVIDER", default="manual")
+# Shown on manual invoices, ";"-separated "Label: value" lines, e.g. "Bank: ...;IBAN: ...".
+BILLING_BANK_DETAILS: list[str] = [
+    line.strip() for line in env("BILLING_BANK_DETAILS", default="").split(";") if line.strip()
+]
+# The seller block printed on invoices, ";"-separated lines.
+BILLING_SELLER_ADDRESS: list[str] = [
+    line.strip()
+    for line in (env("BILLING_SELLER_ADDRESS", default="") or BRAND["legalName"]).split(";")
+    if line.strip()
+]
+BILLING_INVOICE_PREFIX = env("BILLING_INVOICE_PREFIX", default="INV")
+BILLING_INVOICE_DUE_DAYS = env.int("BILLING_INVOICE_DUE_DAYS", default=14)
+# Tax: a flat percentage (0 until tax registration), or BILLING_TAX_HOOK, a dotted path to a
+# callable (org, subtotal) -> (label, rate_percent, amount) for real rules.
+BILLING_TAX_RATE = env("BILLING_TAX_RATE", default="0")
+BILLING_TAX_LABEL = env("BILLING_TAX_LABEL", default="Tax")
+BILLING_TAX_HOOK = env("BILLING_TAX_HOOK", default="")
+# Staff told about every new invoice that waits for a manual payment (comma-separated).
+BILLING_NOTIFY_EMAILS: list[str] = env.list("BILLING_NOTIFY_EMAILS", default=[])
+# Support tickets from the dashboard are emailed here (comma-separated).
+# An empty value (as in .env.example) means the default, like an unset one.
+SUPPORT_NOTIFY_EMAILS: list[str] = env.list("SUPPORT_NOTIFY_EMAILS", default=[]) or [
+    BRAND["supportEmail"]
+]
+# "Book a demo" in the dashboard's Support page: the same scheduling page as the marketing site.
+DEMO_CALENDAR_URL = env("DEMO_CALENDAR_URL", default="") or env(
+    "NEXT_PUBLIC_DEMO_CALENDAR_URL", default=""
+)
 
 # ----------------------------------------------------------------------------- observability
 LOG_LEVEL = env("LOG_LEVEL", default="INFO")

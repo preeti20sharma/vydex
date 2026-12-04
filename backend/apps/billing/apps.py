@@ -8,3 +8,6 @@ class BillingConfig(AppConfig):
     name = "apps.billing"
     label = "billing"
     verbose_name = "Billing"
+
+    def ready(self) -> None:
+        from . import checks  # noqa: F401  (registers system checks)

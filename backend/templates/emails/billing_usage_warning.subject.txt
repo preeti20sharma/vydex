@@ -1,0 +1,2 @@
+{% autoescape off %}{{ org_name }} has used {{ threshold }}% of its {{ what }}
+{% endautoescape %}

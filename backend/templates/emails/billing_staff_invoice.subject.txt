@@ -1,0 +1,2 @@
+{% autoescape off %}[{{ brand.name }} billing] Invoice {{ number }} awaits payment ({{ org_name }})
+{% endautoescape %}

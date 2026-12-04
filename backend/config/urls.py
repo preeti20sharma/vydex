@@ -13,6 +13,7 @@ from drf_spectacular.views import (
     SpectacularSwaggerSplitView,
 )
 
+from apps.billing.views import WebhookView as BillingWebhookView
 from apps.core.views import healthz, readyz
 
 dashboard_api = [
@@ -22,6 +23,8 @@ dashboard_api = [
     path("", include("apps.developers.urls")),
     path("", include("apps.analytics.urls")),
     path("live/", include("apps.live.urls")),
+    path("", include("apps.billing.urls")),
+    path("", include("apps.support.dashboard_urls")),
 ]
 
 urlpatterns = [
@@ -36,6 +39,8 @@ urlpatterns = [
     # MediaMTX and the live transcoder; never routed by the public edge (nginx answers 404).
     path("internal/live/", include("apps.live.hooks")),
     path("api/site/", include("apps.support.urls")),
+    # Payment provider callbacks (none for the manual provider).
+    path("api/billing/webhook/", BillingWebhookView.as_view(), name="billing-webhook"),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(
         "api/docs/",

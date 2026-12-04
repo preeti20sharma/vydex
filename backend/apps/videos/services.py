@@ -22,6 +22,7 @@ from django.http import HttpRequest
 from django.utils import timezone
 
 from apps.accounts.models import Organization, User
+from apps.billing.metering import storage_limit_gb
 from apps.billing.services import current_subscription
 from apps.core import audit
 from apps.core.tenancy import tenant_context
@@ -69,7 +70,7 @@ def remaining_storage(org: Organization) -> int:
     sub = current_subscription(org)
     if sub is None or not sub.is_current:
         return 0
-    return max(0, sub.storage_gb * GB - usage(org).storage_bytes)
+    return max(0, storage_limit_gb(sub) * GB - usage(org).storage_bytes)
 
 
 def check_can_add(org: Organization, size: int = 0, count: int = 1) -> None:
@@ -85,7 +86,7 @@ def check_can_add(org: Organization, size: int = 0, count: int = 1) -> None:
             f"Your plan allows {sub.max_videos} videos. Delete one or upgrade to add more.",
             status=402,
         )
-    if size and used.storage_bytes + size > sub.storage_gb * GB:
+    if size and used.storage_bytes + size > storage_limit_gb(sub) * GB:
         raise VideoError(
             "storage_limit",
             "This file is larger than your remaining storage. Free up space or upgrade.",

@@ -18,6 +18,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.billing.dashboard import me_usage
 from apps.billing.services import current_subscription
 from apps.core import audit
 from apps.core.middleware import ORG_SESSION_KEY
@@ -71,11 +72,13 @@ def _me_payload(request: Request) -> dict[str, Any]:
     membership: Membership | None = getattr(request, "membership", None)
     active = None
     if membership is not None:
+        org = membership.organization
+        library = video_usage(org)
         active = {
             "organization": membership,
             "capabilities": sorted(ROLE_CAPABILITIES.get(membership.role, frozenset())),
-            "subscription": current_subscription(membership.organization),
-            "usage": video_usage(membership.organization),
+            "subscription": current_subscription(org),
+            "usage": me_usage(org, library.storage_bytes, library.videos),
         }
     return MeSerializer(
         {

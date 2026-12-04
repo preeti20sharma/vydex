@@ -258,4 +258,4 @@ def test_stale_tasks_do_nothing(plan: Organization, s3: Any, fake_tools: FakeToo
 def test_usage_on_me(owner_client: APIClient, plan: Organization, s3: Any) -> None:
     start(owner_client, size=5000)
     usage = owner_client.get(f"{API}me/").json()["active"]["usage"]
-    assert usage == {"storage_bytes": 5000, "videos": 1}
+    assert (usage["storage_bytes"], usage["videos"], usage["bandwidth_bytes"]) == (5000, 1, 0)

@@ -13,7 +13,8 @@ from django.db import transaction
 from django.http import HttpRequest
 from django.utils import timezone
 
-from apps.billing.services import current_subscription, start_trial
+from apps.billing.services import seat_limit as plan_seat_limit
+from apps.billing.services import start_trial
 from apps.core import audit
 from apps.core.roles import Role
 from apps.core.tenancy import tenant_context
@@ -97,26 +98,31 @@ def provision_new_user(user: User, request: HttpRequest | None) -> Membership:
 
 
 def seat_limit(org: Organization) -> int | None:
-    subscription = current_subscription(org)
-    return subscription.seats if subscription else None
+    """Seats of the plan in force (see ``apps.billing.services.seat_limit``)."""
+    return plan_seat_limit(org)
 
 
 def seats_used(org: Organization) -> int:
+    """Members plus pending (unexpired, unrevoked) invitations: an invitation holds a seat."""
     return (
         Membership.objects.filter(organization=org).count()
         + Invitation.objects.pending().filter(organization=org).count()
     )
 
 
+def _seat_error(limit: int) -> TeamError:
+    return TeamError(
+        "seat_limit_reached",
+        f"Your plan includes {limit} team seats and all are in use. Remove a member, revoke "
+        "an invitation or upgrade your plan.",
+        status=409,
+    )
+
+
 def _check_seat_available(org: Organization) -> None:
     limit = seat_limit(org)
     if limit is not None and seats_used(org) >= limit:
-        raise TeamError(
-            "seat_limit",
-            f"Your plan includes {limit} team seats and all are in use. Remove a member, revoke "
-            "an invitation or upgrade your plan.",
-            status=409,
-        )
+        raise _seat_error(limit)
 
 
 # ----------------------------------------------------------------------------- invitations
@@ -225,6 +231,11 @@ def accept_invitation(
             f"This invitation was sent to {invite.email}. Sign in with that address to accept it.",
             status=403,
         )
+    already_member = Membership.objects.filter(organization=invite.organization, user=user).exists()
+    limit = seat_limit(invite.organization)
+    # This invitation already holds a seat; refuse only if the plan shrank below what is in use.
+    if not already_member and limit is not None and seats_used(invite.organization) > limit:
+        raise _seat_error(limit)
     membership, created = Membership.objects.get_or_create(
         organization=invite.organization,
         user=user,

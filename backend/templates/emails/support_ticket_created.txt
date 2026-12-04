@@ -1,0 +1,12 @@
+{% autoescape off %}New support ticket #{{ ticket.id }} from {{ requester }} ({{ org_name }}).
+
+Category: {{ category }}
+Priority: {{ priority }}
+{% if ticket.video_id %}Video: {{ ticket.video_id }}
+{% endif %}{% if ticket.page_url %}Page: {{ ticket.page_url }}
+{% endif %}
+{{ body }}
+
+Reply in the admin:
+{{ admin_url }}
+{% endautoescape %}

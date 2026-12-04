@@ -1,0 +1,14 @@
+{% autoescape off %}Hello,
+
+{% if is_trial %}The free trial{% else %}The {{ plan_name }} {{ kind }} plan{% endif %} of {{ org_name }} ends on {{ expires_at }}{% if days <= 1 %}, tomorrow{% else %}, in {{ days }} days{% endif %}.
+
+When it ends, {% if kind == "live streaming" %}live streams stop{% else %}videos stop playing and uploads pause{% endif %} until a plan is in force again. Your videos and settings are kept.
+
+Renew or choose a plan:
+{{ billing_url }}
+
+Renewing adds time from the current end date, so renewing early loses nothing.
+
+The {{ brand.name }} team
+{{ brand.domain }}
+{% endautoescape %}

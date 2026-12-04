@@ -1,0 +1,2 @@
+{% autoescape off %}We received your request: {{ ticket.subject }} [#{{ ticket.id }}]
+{% endautoescape %}

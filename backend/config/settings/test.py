@@ -38,3 +38,9 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # fast tes
 AXES_ENABLED = False
 
 LOGGING = build_logging_config(level="WARNING", json=False)
+
+PAYMENT_PROVIDER = "manual"
+BILLING_NOTIFY_EMAILS = []
+BILLING_BANK_DETAILS = ["Bank: Test Bank", "IBAN: GB00 TEST 0000 0000 0000 00"]
+SUPPORT_NOTIFY_EMAILS = ["support@example.com"]
+DEMO_CALENDAR_URL = ""

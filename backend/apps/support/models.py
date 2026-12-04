@@ -1,14 +1,16 @@
-"""Messages from the public site: contact requests and affiliate applications.
+"""Support: tickets from the dashboard, and messages from the public site.
 
-These are not tenant data: they arrive before anyone has an account, so they use a plain manager
-and are only visible to staff in the admin.
+Contact requests and affiliate applications are not tenant data: they arrive before anyone has an
+account, so they use a plain manager and are only visible to staff in the admin. Tickets belong to
+an organization; staff answer them in the admin and customers in the dashboard.
 """
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.db import models
 
-from apps.core.models import TimeStampedModel
+from apps.core.models import TenantModel, TimeStampedModel
 
 
 class ContactRequest(TimeStampedModel):
@@ -66,3 +68,62 @@ class AffiliateApplication(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.name} <{self.email}>"
+
+
+class Ticket(TenantModel):
+    class Category(models.TextChoices):
+        PLAYBACK = "playback", "Playback"
+        UPLOAD = "upload", "Uploads and processing"
+        LIVE = "live", "Live streaming"
+        BILLING = "billing", "Billing and plans"
+        API = "api", "API and integrations"
+        ACCOUNT = "account", "Account and team"
+        OTHER = "other", "Something else"
+
+    class Priority(models.TextChoices):
+        LOW = "low", "Low"
+        NORMAL = "normal", "Normal"
+        HIGH = "high", "High"
+        URGENT = "urgent", "Urgent: production is down"
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        ANSWERED = "answered", "Awaiting your reply"
+        RESOLVED = "resolved", "Resolved"
+
+    subject = models.CharField(max_length=200)
+    category = models.CharField(max_length=12, choices=Category.choices, default=Category.OTHER)
+    priority = models.CharField(max_length=8, choices=Priority.choices, default=Priority.NORMAL)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
+    requester = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    requester_email = models.EmailField()
+    video_id = models.CharField(max_length=64, blank=True, help_text="Video the ticket is about.")
+    page_url = models.URLField(max_length=500, blank=True, help_text="Page where it happens.")
+    last_activity_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("-last_activity_at", "-created_at")
+        indexes = [models.Index(fields=["organization", "status"])]
+
+    def __str__(self) -> str:
+        return f"#{self.pk} {self.subject}"
+
+
+class TicketMessage(TimeStampedModel):
+    """One message on a ticket: the first is the request itself. Staff replies come from the
+    admin; their author is shown as the support team."""
+
+    ticket = models.ForeignKey(Ticket, on_delete=models.CASCADE, related_name="messages")
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    is_staff = models.BooleanField(default=False, help_text="Written by the support team.")
+    body = models.TextField(max_length=10000)
+
+    class Meta:
+        ordering = ("created_at", "id")
+
+    def __str__(self) -> str:
+        return f"Message on #{self.ticket_id}"

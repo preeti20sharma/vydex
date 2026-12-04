@@ -1,0 +1,2 @@
+{% autoescape off %}{% if is_trial %}Your {{ brand.name }} trial{% else %}Your {{ plan_name }} plan{% endif %} ends {% if days <= 1 %}tomorrow{% else %}in {{ days }} days{% endif %}
+{% endautoescape %}

@@ -1,0 +1,2 @@
+{% autoescape off %}Payment received for invoice {{ number }}
+{% endautoescape %}

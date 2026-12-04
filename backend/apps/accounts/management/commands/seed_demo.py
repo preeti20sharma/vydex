@@ -4,7 +4,8 @@ Idempotent: running it twice leaves one copy of everything. Each build phase ext
 library in phase 4, player profiles, watermarks, captions and an API key in phase 5, a security
 policy, an inactive webhook with delivery history and API usage in phase 6, analytics events,
 piracy findings, blocks and a watch-time rule in phase 7, a live plan and sample streams in phase
-8).
+8, and invoices, a top-up, 60 days of metered usage near the 80 % warning and two support tickets in
+phase 9).
 
     python manage.py seed_demo
 """
@@ -12,6 +13,7 @@ piracy findings, blocks and a watch-time rule in phase 7, a live plan and sample
 from __future__ import annotations
 
 from datetime import timedelta
+from decimal import Decimal
 from typing import Any
 
 from allauth.account.models import EmailAddress
@@ -31,6 +33,7 @@ from apps.core.tenancy import tenant_context
 DEMO_PASSWORD = "vaultstream-demo-2026"  # noqa: S105 - demo data, refused outside DEBUG
 DEMO_ORG_SLUG = "demo-academy"
 LIVE_TEST_STREAM = "Studio test stream"
+DEMO_PLAN_AGE_DAYS = 25  # the Growth plan's current month started this many days ago
 
 
 class Command(BaseCommand):
@@ -89,6 +92,8 @@ class Command(BaseCommand):
         self._developers(org, owner)
         analytics = self._analytics(org, owner)
         stream_key = self._live(org, owner)
+        self._billing(org, owner)
+        self._support(org, owner)
 
         trial_email = f"trial@{domain}"
         self._trial_user(trial_email)
@@ -118,9 +123,13 @@ class Command(BaseCommand):
             create_organization(user, default_org_name(user))
 
     def _subscription(self, org: Organization) -> None:
-        """A year of the Growth plan, so every dashboard feature is unlocked in the demo."""
+        """A year of the Growth plan, so every dashboard feature is unlocked in the demo. It
+        started 25 days ago, after a quarter on Starter, so this month's bandwidth meter has
+        history (see ``_billing``)."""
+        from apps.billing.metering import add_months_dt
+
         terms = plan_terms("growth")
-        now = timezone.now()
+        started = timezone.now() - timedelta(days=DEMO_PLAN_AGE_DAYS)
         with tenant_context(org):
             Subscription.objects.update_or_create(
                 organization=org,
@@ -128,11 +137,13 @@ class Command(BaseCommand):
                 status=Subscription.Status.ACTIVE,
                 defaults={
                     "plan_id": terms.plan_id,
-                    "starts_at": now,
-                    "expires_at": now + timedelta(days=365),
+                    "starts_at": started,
+                    "expires_at": add_months_dt(started, 12),
                     "bandwidth_gb": terms.bandwidth_gb,
                     "storage_gb": terms.storage_gb,
                     "seats": terms.seats,
+                    "billing_period": "yearly",
+                    "amount_paid": Decimal("588.00"),
                 },
             )
 
@@ -383,8 +394,10 @@ class Command(BaseCommand):
                 status=Subscription.Status.ACTIVE,
                 defaults={
                     "plan_id": "live-growth",
-                    "starts_at": now,
-                    "expires_at": now + timedelta(days=365),
+                    "starts_at": now - timedelta(days=DEMO_PLAN_AGE_DAYS),
+                    "expires_at": now + timedelta(days=365 - DEMO_PLAN_AGE_DAYS),
+                    "billing_period": "yearly",
+                    "amount_paid": Decimal("2388.00"),
                     "bandwidth_gb": int(limits.get("bandwidthGB") or 0),
                     "storage_gb": int(limits.get("storageGB") or 0),
                     "seats": int(limits.get("seats") or 1),
@@ -548,3 +561,266 @@ class Command(BaseCommand):
                 session.prefix = f"live/{past.pk}/{session.pk}/"
                 session.save(update_fields=["prefix"])
         return key
+
+    def _billing(self, org: Organization, owner: User) -> None:
+        """Invoice history (Starter, then an upgrade to Growth with a credit, a Live Growth plan,
+        a paid bandwidth top-up) and one open storage top-up invoice awaiting a bank transfer;
+        then 60 days of metered usage, with this month at about 82 % of its bandwidth so the
+        80 % warning shows. Invoices are created once; usage is rewritten on every run."""
+        from apps.billing import metering
+        from apps.billing.models import (
+            Invoice,
+            InvoiceLine,
+            Order,
+            Payment,
+            TopUp,
+            UsageDaily,
+        )
+        from apps.billing.services import next_invoice_number
+
+        now = timezone.now()
+        growth = Subscription.unscoped.get(
+            organization=org, kind=Subscription.Kind.VOD, status=Subscription.Status.ACTIVE
+        )
+        live = Subscription.unscoped.filter(
+            organization=org, kind=Subscription.Kind.LIVE, status=Subscription.Status.ACTIVE
+        ).first()
+        with tenant_context(org):
+            if not Invoice.objects.exists():
+                starter = Subscription.objects.create(
+                    kind=Subscription.Kind.VOD,
+                    plan_id="starter",
+                    status=Subscription.Status.CANCELLED,
+                    ended_reason="changed",
+                    starts_at=now - timedelta(days=85),
+                    expires_at=now - timedelta(days=DEMO_PLAN_AGE_DAYS),
+                    bandwidth_gb=100,
+                    storage_gb=100,
+                    seats=2,
+                    billing_period="quarterly",
+                    amount_paid=Decimal("72.00"),
+                )
+
+                def invoice(
+                    days_ago: int,
+                    lines: list[tuple[str, str, Decimal, int]],
+                    *,
+                    action: str,
+                    kind: str = Order.Kind.PLAN,
+                    sub: Subscription | None = None,
+                    paid: bool = True,
+                    note: str = "",
+                    **order_fields: Any,
+                ) -> Invoice:
+                    at = now - timedelta(days=days_ago)
+                    order = Order.objects.create(
+                        kind=kind,
+                        action=action,
+                        status=Order.Status.FULFILLED if paid else Order.Status.PENDING,
+                        created_by=owner,
+                        subscription=sub if paid else None,
+                        fulfilled_at=at if paid else None,
+                        **order_fields,
+                    )
+                    total = sum((price * qty for _k, _d, price, qty in lines), Decimal("0.00"))
+                    inv = Invoice.objects.create(
+                        order=order,
+                        number=next_invoice_number(at),
+                        status=Invoice.Status.PAID if paid else Invoice.Status.OPEN,
+                        currency="USD",
+                        subtotal=total,
+                        tax_label="Tax",
+                        total=total,
+                        bill_to_name=org.name,
+                        bill_to_email=owner.email,
+                        issued_at=at,
+                        due_at=at + timedelta(days=14),
+                        paid_at=at + timedelta(hours=20) if paid else None,
+                        provider="manual",
+                        notes=note,
+                    )
+                    InvoiceLine.objects.bulk_create(
+                        InvoiceLine(
+                            invoice=inv,
+                            kind=k,
+                            description=d,
+                            unit_price=price,
+                            quantity=Decimal(qty),
+                            amount=price * qty,
+                        )
+                        for k, d, price, qty in lines
+                    )
+                    if paid:
+                        Payment.objects.create(
+                            invoice=inv,
+                            provider="manual",
+                            method="Bank transfer",
+                            reference=f"BANK-{inv.number[-5:]}",
+                            amount=total,
+                            currency="USD",
+                        )
+                    return inv
+
+                invoice(
+                    85,
+                    [("plan", "Starter plan, quarterly", Decimal("72.00"), 1)],
+                    action=Order.Action.NEW,
+                    sub=starter,
+                    catalog="vod",
+                    plan_id="starter",
+                    period="quarterly",
+                )
+                invoice(
+                    DEMO_PLAN_AGE_DAYS + 1,
+                    [
+                        ("plan", "Growth plan, yearly", Decimal("588.00"), 1),
+                        (
+                            "credit",
+                            "Credit for unused Starter time",
+                            Decimal("-20.00"),
+                            1,
+                        ),
+                    ],
+                    action=Order.Action.UPGRADE,
+                    sub=growth,
+                    catalog="vod",
+                    plan_id="growth",
+                    period="yearly",
+                )
+                if live is not None:
+                    invoice(
+                        DEMO_PLAN_AGE_DAYS + 1,
+                        [("plan", "Live Growth plan, yearly", Decimal("2388.00"), 1)],
+                        action=Order.Action.NEW,
+                        sub=live,
+                        catalog="live",
+                        plan_id="live-growth",
+                        period="yearly",
+                    )
+                topup = invoice(
+                    10,
+                    [("topup", "100 GB bandwidth top-up at 0.07/GB", Decimal("7.00"), 1)],
+                    action=Order.Action.TOPUP,
+                    kind=Order.Kind.TOPUP,
+                    sub=growth,
+                    catalog="vod",
+                    pack_id="bandwidth-100",
+                )
+                start, end = metering.month_bounds(growth)
+                TopUp.objects.create(
+                    subscription=growth,
+                    order=topup.order,
+                    kind=TopUp.Kind.BANDWIDTH,
+                    gb=100,
+                    valid_from=start,
+                    valid_until=end,
+                )
+                invoice(
+                    2,
+                    [
+                        (
+                            "topup",
+                            "100 GB storage top-up at 0.05/GB a month",
+                            Decimal("5.00"),
+                            11,
+                        )
+                    ],
+                    action=Order.Action.TOPUP,
+                    kind=Order.Kind.TOPUP,
+                    paid=False,
+                    note="Adds 100 GB of storage until your plan ends.",
+                    catalog="vod",
+                    pack_id="storage-100",
+                )
+            else:
+                # Later runs: keep the paid top-up in this month's window.
+                start, end = metering.month_bounds(growth)
+                TopUp.objects.filter(subscription=growth, kind=TopUp.Kind.BANDWIDTH).update(
+                    valid_from=start, valid_until=end
+                )
+
+            # 60 days of usage. This month: ~82 % of 300 GB + the 100 GB top-up, spread unevenly.
+            from apps.analytics.models import BandwidthDaily
+
+            gb = 1024**3
+            today = metering.utc_today(now)
+            start, end = metering.month_bounds(growth, today)
+            allowance = metering.bandwidth_limit_gb(growth, today)
+            month_days = (today - start).days + 1
+            storage_now = metering.storage_bytes(org)
+            weights = [1 + 0.3 * ((i * 7) % 5 - 2) / 2 for i in range(60)]
+            month_weights = weights[-month_days:]
+            per_weight = allowance * 0.82 / sum(month_weights)
+            for i in range(60):
+                day = today - timedelta(days=59 - i)
+                in_month = day >= start
+                amount = int((per_weight if in_month else 9.0) * weights[i] * gb)
+                if day == today:
+                    amount //= 2  # the day is not over
+                BandwidthDaily.objects.update_or_create(day=day, defaults={"bytes": amount})
+                UsageDaily.objects.update_or_create(
+                    date=day,
+                    defaults={
+                        "bandwidth_bytes": amount,
+                        "storage_bytes": int(storage_now * (0.6 + 0.4 * i / 59)),
+                    },
+                )
+        metering.check_thresholds(org, today, notify=False)
+
+    def _support(self, org: Organization, owner: User) -> None:
+        """Two tickets: an upload question the support team answered, and a resolved one."""
+        from apps.support.models import Ticket, TicketMessage
+
+        domain = settings.BRAND_INFO["domain"]
+        uploader = User.objects.filter(email=f"uploader@{domain}").first() or owner
+        now = timezone.now()
+        with tenant_context(org):
+            if Ticket.objects.exists():
+                return
+            upload = Ticket.objects.create(
+                subject="Large MOV upload stuck at 99%",
+                category=Ticket.Category.UPLOAD,
+                priority=Ticket.Priority.NORMAL,
+                status=Ticket.Status.ANSWERED,
+                requester=uploader,
+                requester_email=uploader.email,
+                last_activity_at=now - timedelta(hours=3),
+            )
+            resolved = Ticket.objects.create(
+                subject="Watermark not showing on iPhone",
+                category=Ticket.Category.PLAYBACK,
+                priority=Ticket.Priority.HIGH,
+                status=Ticket.Status.RESOLVED,
+                requester=owner,
+                requester_email=owner.email,
+                video_id="",
+                last_activity_at=now - timedelta(days=6),
+            )
+        TicketMessage.objects.bulk_create(
+            [
+                TicketMessage(
+                    ticket=upload,
+                    author=uploader,
+                    body="A 7 GB MOV from our camera stays at 99% for an hour. Smaller files are "
+                    "fine. Is there a size limit?",
+                ),
+                TicketMessage(
+                    ticket=upload,
+                    is_staff=True,
+                    body="Files up to 100 GB are fine. At 99% the browser is finishing the "
+                    "upload, which can take a while on a slow connection. Keep the tab open; "
+                    "if it fails, start the upload again.",
+                ),
+                TicketMessage(
+                    ticket=resolved,
+                    author=owner,
+                    body="Learners on iPhone do not see the moving watermark in fullscreen.",
+                ),
+                TicketMessage(
+                    ticket=resolved,
+                    is_staff=True,
+                    body="Thanks for the report. We found the cause and fixed it in the "
+                    "player; reload the page and the watermark shows in fullscreen too.",
+                ),
+            ]
+        )

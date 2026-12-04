@@ -313,6 +313,291 @@ paths:
               schema:
                 $ref: '#/components/schemas/AnalyticsWatchTimeResponse'
           description: ''
+  /api/app/billing/catalog/:
+    get:
+      operationId: billing_catalog_retrieve
+      summary: Plans, periods, top-up packs and the payment provider
+      tags:
+      - billing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Catalog'
+          description: ''
+  /api/app/billing/invoices/:
+    get:
+      operationId: billing_invoices_list
+      summary: Invoices, newest first
+      tags:
+      - billing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invoice'
+          description: ''
+  /api/app/billing/invoices/{id}/:
+    get:
+      operationId: billing_invoices_retrieve
+      summary: One invoice
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - billing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+          description: ''
+  /api/app/billing/invoices/{id}/cancel/:
+    post:
+      operationId: billing_invoices_cancel_create
+      summary: Cancel an unpaid invoice and its order
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - billing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+          description: ''
+  /api/app/billing/invoices/{id}/confirm/:
+    post:
+      operationId: billing_invoices_confirm_create
+      description: 'For providers with a hosted checkout: call it when the customer
+        returns. The manual provider never reports anything here; staff confirm bank
+        transfers.'
+      summary: Ask the payment provider whether an invoice is paid
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - billing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+          description: ''
+  /api/app/billing/invoices/{id}/print/:
+    get:
+      operationId: billing_invoices_print_retrieve
+      description: A standalone page with print styles; use the browser's Print or
+        Save as PDF.
+      summary: Printable invoice (HTML)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - billing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            text/html:
+              schema:
+                type: string
+          description: ''
+  /api/app/billing/orders/:
+    post:
+      operationId: billing_orders_create
+      description: 'Raises an invoice and hands it to the payment provider. With the
+        manual provider the invoice waits for payment (`checkout.status: awaiting_payment`,
+        with instructions); paying it activates the order.'
+      summary: Buy a plan or a top-up pack
+      tags:
+      - billing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OrderRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OrderRequestRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResult'
+          description: ''
+  /api/app/billing/payment-methods/:
+    get:
+      operationId: billing_payment_methods_retrieve
+      description: As the payment provider reports it. Card details are never stored
+        here.
+      summary: How this organization can pay
+      tags:
+      - billing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentMethods'
+          description: ''
+  /api/app/billing/quote/:
+    post:
+      operationId: billing_quote_create
+      description: Shows whether it is a new plan, a renewal or a plan change, and
+        the credit for unused time on a plan change.
+      summary: Price an order without placing it
+      tags:
+      - billing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OrderRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OrderRequestRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+          description: ''
+  /api/app/billing/staff/invoices/{id}/mark-paid/:
+    post:
+      operationId: billing_staff_invoices_mark_paid_create
+      description: Records the payment and activates the order. Idempotent.
+      summary: Mark an invoice paid (staff)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - billing-staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkPaidRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MarkPaidRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MarkPaidRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+          description: ''
+  /api/app/billing/summary/:
+    get:
+      operationId: billing_summary_retrieve
+      description: Overage is an estimate at the plan's rates and is never charged
+        automatically.
+      summary: Current subscriptions with meters and overage estimate
+      tags:
+      - billing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingSummary'
+          description: ''
+  /api/app/billing/transactions/:
+    get:
+      operationId: billing_transactions_list
+      summary: Payments and refunds, newest first
+      tags:
+      - billing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Transaction'
+          description: ''
+  /api/app/billing/usage/:
+    get:
+      operationId: billing_usage_list
+      summary: Metered usage per UTC day
+      parameters:
+      - in: query
+        name: days
+        schema:
+          type: integer
+        description: 1 to 366, default 60
+      tags:
+      - billing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UsageDay'
+          description: ''
   /api/app/csrf/:
     get:
       operationId: csrf_retrieve
@@ -2347,6 +2632,150 @@ paths:
               schema:
                 $ref: '#/components/schemas/SecuritySettings'
           description: ''
+  /api/app/support/:
+    get:
+      operationId: support_retrieve
+      summary: Support contacts and demo booking
+      tags:
+      - support
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportInfo'
+          description: ''
+  /api/app/support/tickets/:
+    get:
+      operationId: support_tickets_list
+      summary: The organization's tickets, most recent activity first
+      parameters:
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - answered
+          - open
+          - resolved
+      tags:
+      - support
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ticket'
+          description: ''
+    post:
+      operationId: support_tickets_create
+      description: Emails the support team, and a receipt to you.
+      summary: Open a ticket
+      tags:
+      - support
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTicketRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateTicketRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateTicketRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/app/support/tickets/{id}/:
+    get:
+      operationId: support_tickets_retrieve
+      summary: A ticket with its conversation
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - support
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/app/support/tickets/{id}/messages/:
+    post:
+      operationId: support_tickets_messages_create
+      description: Reopens a resolved ticket and emails the support team.
+      summary: Reply to a ticket
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - support
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketReplyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TicketReplyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TicketReplyRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/app/support/tickets/{id}/resolve/:
+    post:
+      operationId: support_tickets_resolve_create
+      summary: Mark a ticket resolved
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - support
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
   /api/app/tags/:
     get:
       operationId: tags_list
@@ -3340,6 +3769,37 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/billing/webhook/:
+    post:
+      operationId: api_billing_webhook_create
+      description: Payment provider callbacks. The provider verifies its own signature.
+      summary: Payment provider webhook
+      tags:
+      - billing-staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/site/affiliate/:
     post:
       operationId: api_site_affiliate_create
@@ -7478,6 +7938,34 @@ components:
       - organization
       - subscription
       - usage
+    ActiveTopUp:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/TopUpKindEnum'
+          readOnly: true
+        gb:
+          type: integer
+          readOnly: true
+        valid_from:
+          type: string
+          format: date
+          readOnly: true
+        valid_until:
+          type: string
+          format: date
+          readOnly: true
+          description: First day it no longer counts.
+      required:
+      - gb
+      - id
+      - kind
+      - valid_from
+      - valid_until
     AffiliateApplicationRequest:
       type: object
       description: 'Fields every site form sends besides its own: the Turnstile token
@@ -9000,6 +9488,96 @@ components:
       - bandwidth_bytes
       - storage_bytes
       - views
+    BillingPeriodEnum:
+      enum:
+      - quarterly
+      - yearly
+      - lite
+      type: string
+      description: |-
+        * `quarterly` - Quarterly
+        * `yearly` - Yearly
+        * `lite` - Lite pass
+    BillingSubscription:
+      type: object
+      properties:
+        id:
+          type: integer
+        kind:
+          $ref: '#/components/schemas/SubscriptionKindEnum'
+        plan_id:
+          type: string
+        plan_name:
+          type: string
+        status:
+          $ref: '#/components/schemas/SubscriptionStatusEnum'
+        is_trial:
+          type: boolean
+        is_current:
+          type: boolean
+        starts_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        days_left:
+          type: integer
+        billing_period:
+          type: string
+        seats:
+          type: integer
+        meters:
+          type: array
+          items:
+            $ref: '#/components/schemas/Meter'
+        overage:
+          allOf:
+          - $ref: '#/components/schemas/Overage'
+          nullable: true
+        topups:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActiveTopUp'
+      required:
+      - billing_period
+      - days_left
+      - expires_at
+      - id
+      - is_current
+      - is_trial
+      - kind
+      - meters
+      - overage
+      - plan_id
+      - plan_name
+      - seats
+      - starts_at
+      - status
+      - topups
+    BillingSummary:
+      type: object
+      properties:
+        currency:
+          type: string
+        subscriptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/BillingSubscription'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/UsageWarning'
+        seats:
+          $ref: '#/components/schemas/Seats'
+        open_invoices:
+          type: integer
+      required:
+      - currency
+      - open_invoices
+      - seats
+      - subscriptions
+      - warnings
     Blocked:
       type: object
       properties:
@@ -9143,6 +9721,95 @@ components:
           type: integer
       required:
       - count
+    Catalog:
+      type: object
+      properties:
+        currency:
+          type: string
+        periods:
+          type: array
+          items:
+            $ref: '#/components/schemas/Period'
+        provider:
+          $ref: '#/components/schemas/ProviderInfo'
+        usage_policy:
+          $ref: '#/components/schemas/UsagePolicy'
+        vod:
+          $ref: '#/components/schemas/CatalogSection'
+        live:
+          $ref: '#/components/schemas/CatalogSection'
+        topups:
+          $ref: '#/components/schemas/TopUpCatalog'
+      required:
+      - currency
+      - live
+      - periods
+      - provider
+      - topups
+      - usage_policy
+      - vod
+    CatalogPlan:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        tagline:
+          type: string
+        highlighted:
+          type: boolean
+        prices:
+          $ref: '#/components/schemas/PlanPrices'
+        limits:
+          type: object
+          additionalProperties:
+            type: integer
+            nullable: true
+        overage:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+            maximum: 10000000000
+            minimum: -10000000000
+            exclusiveMaximum: true
+            exclusiveMinimum: true
+            nullable: true
+        current:
+          type: boolean
+          description: The organization's plan in force.
+      required:
+      - current
+      - highlighted
+      - id
+      - limits
+      - name
+      - overage
+      - prices
+      - tagline
+    CatalogSection:
+      type: object
+      properties:
+        title:
+          type: string
+        limits:
+          type: array
+          items:
+            $ref: '#/components/schemas/LimitRow'
+        plans:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogPlan'
+        lite:
+          allOf:
+          - $ref: '#/components/schemas/LitePlan'
+          nullable: true
+      required:
+      - limits
+      - lite
+      - plans
+      - title
     Chapter:
       type: object
       properties:
@@ -9260,6 +9927,41 @@ components:
       description: |-
         * `viewer` - Viewer
         * `moderator` - Moderator
+    Checkout:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/CheckoutStatusEnum'
+        instructions:
+          type: array
+          items:
+            type: string
+        redirect_url:
+          type: string
+      required:
+      - instructions
+      - redirect_url
+      - status
+    CheckoutStatusEnum:
+      enum:
+      - awaiting_payment
+      - paid
+      - redirect
+      type: string
+      description: |-
+        * `awaiting_payment` - awaiting_payment
+        * `paid` - paid
+        * `redirect` - redirect
+    Choice:
+      type: object
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+      required:
+      - label
+      - value
     ClientSignalsRequest:
       type: object
       properties:
@@ -9476,6 +10178,38 @@ components:
             $ref: '#/components/schemas/CueRequest'
       required:
       - language
+    CreateTicketRequest:
+      type: object
+      properties:
+        subject:
+          type: string
+          minLength: 4
+          maxLength: 200
+        category:
+          allOf:
+          - $ref: '#/components/schemas/TicketCategoryEnum'
+          default: other
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/TicketPriorityEnum'
+          default: normal
+        message:
+          type: string
+          minLength: 10
+          maxLength: 10000
+        video_id:
+          type: string
+          maxLength: 64
+        page_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
+      required:
+      - message
+      - subject
     CreateUploadRequest:
       type: object
       properties:
@@ -10032,6 +10766,350 @@ components:
       - organization
       - role
       - status
+    Invoice:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+          description: Assigned when the invoice is issued.
+        status:
+          allOf:
+          - $ref: '#/components/schemas/InvoiceStatusEnum'
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        subtotal:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        tax:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        total:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        action:
+          type: string
+          nullable: true
+          readOnly: true
+        issued_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        due_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        paid_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        voided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        provider:
+          type: string
+          readOnly: true
+        print_url:
+          type: string
+          readOnly: true
+      required:
+      - action
+      - currency
+      - description
+      - due_at
+      - id
+      - issued_at
+      - number
+      - paid_at
+      - print_url
+      - provider
+      - status
+      - subtotal
+      - tax
+      - total
+      - voided_at
+    InvoiceDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+          description: Assigned when the invoice is issued.
+        status:
+          allOf:
+          - $ref: '#/components/schemas/InvoiceStatusEnum'
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        subtotal:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        tax:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        total:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        action:
+          type: string
+          nullable: true
+          readOnly: true
+        issued_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        due_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        paid_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        voided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        provider:
+          type: string
+          readOnly: true
+        print_url:
+          type: string
+          readOnly: true
+        tax_label:
+          type: string
+          readOnly: true
+        tax_rate:
+          type: number
+          format: double
+          maximum: 1000
+          minimum: -1000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        bill_to_name:
+          type: string
+          readOnly: true
+        bill_to_email:
+          type: string
+          format: email
+          readOnly: true
+        notes:
+          type: string
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceLine'
+          readOnly: true
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoicePayment'
+          readOnly: true
+        order:
+          allOf:
+          - $ref: '#/components/schemas/Order'
+          readOnly: true
+          nullable: true
+        instructions:
+          type: array
+          items:
+            type: string
+          description: How to pay an open invoice, from its payment provider.
+          readOnly: true
+      required:
+      - action
+      - bill_to_email
+      - bill_to_name
+      - currency
+      - description
+      - due_at
+      - id
+      - instructions
+      - issued_at
+      - lines
+      - notes
+      - number
+      - order
+      - paid_at
+      - payments
+      - print_url
+      - provider
+      - status
+      - subtotal
+      - tax
+      - tax_label
+      - tax_rate
+      - total
+      - voided_at
+    InvoiceLine:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/InvoiceLineKindEnum'
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        quantity:
+          type: number
+          format: double
+          maximum: 100000000
+          minimum: -100000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        unit_price:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        amount:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+      required:
+      - amount
+      - description
+      - id
+      - kind
+      - quantity
+      - unit_price
+    InvoiceLineKindEnum:
+      enum:
+      - plan
+      - topup
+      - credit
+      - other
+      type: string
+      description: |-
+        * `plan` - Plan
+        * `topup` - Top-up
+        * `credit` - Credit
+        * `other` - Other
+    InvoicePayment:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/PaymentKindEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStatusEnum'
+          readOnly: true
+        amount:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        method:
+          type: string
+          readOnly: true
+          description: As the provider reports it, e.g. 'Bank transfer'.
+        reference:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount
+      - created_at
+      - currency
+      - id
+      - kind
+      - method
+      - reference
+      - status
+    InvoiceStatusEnum:
+      enum:
+      - draft
+      - open
+      - paid
+      - void
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `open` - Awaiting payment
+        * `paid` - Paid
+        * `void` - Void
     IssuesEnum:
       enum:
       - no_data
@@ -10064,6 +11142,22 @@ components:
         * `otpCreator` - OTP creator
         * `uploader` - Uploader
         * `editor` - Editor
+    LimitRow:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        unit:
+          type: string
+        tooltip:
+          type: string
+      required:
+      - key
+      - label
+      - tooltip
+      - unit
     ListModeEnum:
       enum:
       - 'off'
@@ -10074,6 +11168,43 @@ components:
         * `off` - Off
         * `block` - Block the listed entries
         * `allow` - Allow only the listed entries
+    LitePlan:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        tagline:
+          type: string
+        price:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        days:
+          type: integer
+        limits:
+          type: object
+          additionalProperties:
+            type: integer
+            nullable: true
+        note:
+          type: string
+        available:
+          type: boolean
+          description: Only without a paid plan in force.
+      required:
+      - available
+      - days
+      - id
+      - limits
+      - name
+      - note
+      - price
+      - tagline
     LiveAccess:
       type: object
       properties:
@@ -10347,6 +11478,15 @@ components:
       - viewers
       - watermark
       - watermark_template
+    MarkPaidRequest:
+      type: object
+      properties:
+        reference:
+          type: string
+          maxLength: 120
+        note:
+          type: string
+          maxLength: 300
     Me:
       type: object
       properties:
@@ -10479,6 +11619,64 @@ components:
       - name
       - role
       - slug
+    Meter:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        unit:
+          $ref: '#/components/schemas/MeterUnitEnum'
+        used:
+          type: integer
+        limit:
+          type: integer
+          nullable: true
+        included:
+          type: integer
+          nullable: true
+        topup:
+          type: integer
+        percent:
+          type: number
+          format: double
+          nullable: true
+        level:
+          $ref: '#/components/schemas/UsageLevelEnum'
+        projected:
+          type: integer
+          nullable: true
+        period_start:
+          type: string
+          format: date
+          nullable: true
+        period_end:
+          type: string
+          format: date
+          nullable: true
+          description: First day of the next month.
+      required:
+      - included
+      - key
+      - label
+      - level
+      - limit
+      - percent
+      - period_end
+      - period_start
+      - projected
+      - topup
+      - unit
+      - used
+    MeterUnitEnum:
+      enum:
+      - bytes
+      - seconds
+      type: string
+      description: |-
+        * `bytes` - Bytes
+        * `seconds` - Seconds
     ModeEnum:
       enum:
       - anonymous
@@ -10517,6 +11715,119 @@ components:
           description: Always false until offline playback arrives
       required:
       - allowed
+    Order:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/OrderKindEnum'
+          readOnly: true
+        action:
+          allOf:
+          - $ref: '#/components/schemas/OrderActionEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/OrderStatusEnum'
+          readOnly: true
+        catalog:
+          type: string
+          readOnly: true
+          description: vod or live
+        plan_id:
+          type: string
+          readOnly: true
+        period:
+          type: string
+          readOnly: true
+        pack_id:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        fulfilled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - action
+      - catalog
+      - created_at
+      - fulfilled_at
+      - id
+      - kind
+      - pack_id
+      - period
+      - plan_id
+      - status
+    OrderActionEnum:
+      enum:
+      - new
+      - renewal
+      - upgrade
+      - topup
+      type: string
+      description: |-
+        * `new` - New subscription
+        * `renewal` - Renewal
+        * `upgrade` - Plan change
+        * `topup` - Top-up
+    OrderKindEnum:
+      enum:
+      - plan
+      - topup
+      type: string
+      description: |-
+        * `plan` - Plan
+        * `topup` - Top-up pack
+    OrderRequestRequest:
+      type: object
+      properties:
+        type:
+          allOf:
+          - $ref: '#/components/schemas/OrderKindEnum'
+          default: plan
+        catalog:
+          allOf:
+          - $ref: '#/components/schemas/SubscriptionKindEnum'
+          default: vod
+        plan_id:
+          type: string
+          maxLength: 40
+        period:
+          $ref: '#/components/schemas/BillingPeriodEnum'
+        pack_id:
+          type: string
+          maxLength: 40
+    OrderResult:
+      type: object
+      properties:
+        order:
+          $ref: '#/components/schemas/Order'
+        invoice:
+          $ref: '#/components/schemas/InvoiceDetail'
+        checkout:
+          $ref: '#/components/schemas/Checkout'
+      required:
+      - checkout
+      - invoice
+      - order
+    OrderStatusEnum:
+      enum:
+      - pending
+      - fulfilled
+      - cancelled
+      type: string
+      description: |-
+        * `pending` - Awaiting payment
+        * `fulfilled` - Fulfilled
+        * `cancelled` - Cancelled
     Organization:
       type: object
       properties:
@@ -10618,6 +11929,90 @@ components:
       required:
       - otp
       - playbackInfo
+    Overage:
+      type: object
+      properties:
+        currency:
+          type: string
+        amount:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        projected_amount:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        note:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/OverageLine'
+      required:
+      - amount
+      - currency
+      - lines
+      - note
+      - projected_amount
+    OverageLine:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        over:
+          type: number
+          format: double
+          maximum: 1000000000000
+          minimum: -1000000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        projected_over:
+          type: number
+          format: double
+          maximum: 1000000000000
+          minimum: -1000000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        rate:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: -1000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          nullable: true
+        amount:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          nullable: true
+        projected_amount:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          nullable: true
+      required:
+      - amount
+      - key
+      - label
+      - over
+      - projected_amount
+      - projected_over
+      - rate
     Overview:
       type: object
       properties:
@@ -10925,6 +12320,85 @@ components:
           maxLength: 255
         active:
           type: boolean
+    PaymentKindEnum:
+      enum:
+      - payment
+      - refund
+      type: string
+      description: |-
+        * `payment` - Payment
+        * `refund` - Refund
+    PaymentMethod:
+      type: object
+      properties:
+        kind:
+          type: string
+        label:
+          type: string
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMethodDetail'
+        instructions:
+          type: string
+        is_default:
+          type: boolean
+      required:
+      - details
+      - instructions
+      - is_default
+      - kind
+      - label
+    PaymentMethodDetail:
+      type: object
+      properties:
+        label:
+          type: string
+        value:
+          type: string
+      required:
+      - label
+      - value
+    PaymentMethods:
+      type: object
+      properties:
+        provider:
+          $ref: '#/components/schemas/ProviderInfo'
+        methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMethod'
+        note:
+          type: string
+      required:
+      - methods
+      - note
+      - provider
+    PaymentStatusEnum:
+      enum:
+      - pending
+      - succeeded
+      - failed
+      - refunded
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `succeeded` - Succeeded
+        * `failed` - Failed
+        * `refunded` - Refunded
+    Period:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        months:
+          type: integer
+      required:
+      - id
+      - label
+      - months
     PiracySettings:
       type: object
       properties:
@@ -11203,6 +12677,28 @@ components:
       - feature
       - gated
       - required_plan
+    PlanPrices:
+      type: object
+      properties:
+        quarterly:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          nullable: true
+        yearly:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          nullable: true
+      required:
+      - quarterly
+      - yearly
     PlanRef:
       type: object
       properties:
@@ -11470,6 +12966,20 @@ components:
         * `low` - Low
         * `medium` - Medium
         * `high` - High
+    ProviderInfo:
+      type: object
+      properties:
+        name:
+          type: string
+        label:
+          type: string
+        instant:
+          type: boolean
+          description: Payments complete at once (no invoice to pay).
+      required:
+      - instant
+      - label
+      - name
     QuickEmbed:
       type: object
       properties:
@@ -11528,6 +13038,103 @@ components:
       - label
       - last_used_at
       - revoked_at
+    Quote:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/OrderKindEnum'
+        action:
+          $ref: '#/components/schemas/OrderActionEnum'
+        catalog:
+          type: string
+        plan_id:
+          type: string
+        plan_name:
+          type: string
+        period:
+          type: string
+        pack_id:
+          type: string
+        currency:
+          type: string
+        summary:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteLine'
+        subtotal:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        tax_label:
+          type: string
+        tax:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        total:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+      required:
+      - action
+      - catalog
+      - currency
+      - kind
+      - lines
+      - pack_id
+      - period
+      - plan_id
+      - plan_name
+      - subtotal
+      - summary
+      - tax
+      - tax_label
+      - total
+    QuoteLine:
+      type: object
+      properties:
+        kind:
+          type: string
+        description:
+          type: string
+        quantity:
+          type: number
+          format: double
+          maximum: 100000000
+          minimum: -100000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        unit_price:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        amount:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+      required:
+      - amount
+      - description
+      - kind
+      - quantity
+      - unit_price
     Range:
       type: object
       properties:
@@ -11869,6 +13476,17 @@ components:
           minLength: 1
           maxLength: 80
         layers: {}
+    Seats:
+      type: object
+      properties:
+        used:
+          type: integer
+        limit:
+          type: integer
+          nullable: true
+      required:
+      - limit
+      - used
     SecuritySettings:
       type: object
       properties:
@@ -12255,6 +13873,7 @@ components:
         bandwidth_gb:
           type: integer
           readOnly: true
+          description: Bandwidth per month of the plan.
         storage_gb:
           type: integer
           readOnly: true
@@ -12443,6 +14062,30 @@ components:
         * `ready` - Ready
         * `processing` - Generating
         * `failed` - Failed
+    SupportInfo:
+      type: object
+      properties:
+        support_email:
+          type: string
+          format: email
+        demo_calendar_url:
+          type: string
+        contact_url:
+          type: string
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+        priorities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+      required:
+      - categories
+      - contact_url
+      - demo_calendar_url
+      - priorities
+      - support_email
     SwapRequest:
       type: object
       properties:
@@ -12511,6 +14154,203 @@ components:
           allOf:
           - $ref: '#/components/schemas/WebhookEventEnum'
           default: video:ready
+    Ticket:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        subject:
+          type: string
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/TicketCategoryEnum'
+          readOnly: true
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/TicketPriorityEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TicketStatusEnum'
+          readOnly: true
+        requester:
+          type: string
+          readOnly: true
+        video_id:
+          type: string
+          readOnly: true
+          description: Video the ticket is about.
+        page_url:
+          type: string
+          format: uri
+          readOnly: true
+          description: Page where it happens.
+        replies:
+          type: integer
+          readOnly: true
+          default: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_activity_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - category
+      - created_at
+      - id
+      - last_activity_at
+      - page_url
+      - priority
+      - replies
+      - requester
+      - status
+      - subject
+      - video_id
+    TicketCategoryEnum:
+      enum:
+      - playback
+      - upload
+      - live
+      - billing
+      - api
+      - account
+      - other
+      type: string
+      description: |-
+        * `playback` - Playback
+        * `upload` - Uploads and processing
+        * `live` - Live streaming
+        * `billing` - Billing and plans
+        * `api` - API and integrations
+        * `account` - Account and team
+        * `other` - Something else
+    TicketDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        subject:
+          type: string
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/TicketCategoryEnum'
+          readOnly: true
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/TicketPriorityEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TicketStatusEnum'
+          readOnly: true
+        requester:
+          type: string
+          readOnly: true
+        video_id:
+          type: string
+          readOnly: true
+          description: Video the ticket is about.
+        page_url:
+          type: string
+          format: uri
+          readOnly: true
+          description: Page where it happens.
+        replies:
+          type: integer
+          readOnly: true
+          default: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_activity_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketMessage'
+          readOnly: true
+      required:
+      - category
+      - created_at
+      - id
+      - last_activity_at
+      - messages
+      - page_url
+      - priority
+      - replies
+      - requester
+      - status
+      - subject
+      - video_id
+    TicketMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        author:
+          type: string
+          readOnly: true
+        is_staff:
+          type: boolean
+          readOnly: true
+          description: Written by the support team.
+        body:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author
+      - body
+      - created_at
+      - id
+      - is_staff
+    TicketPriorityEnum:
+      enum:
+      - low
+      - normal
+      - high
+      - urgent
+      type: string
+      description: |-
+        * `low` - Low
+        * `normal` - Normal
+        * `high` - High
+        * `urgent` - Urgent: production is down
+    TicketReplyRequest:
+      type: object
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 10000
+      required:
+      - message
+    TicketStatusEnum:
+      enum:
+      - open
+      - answered
+      - resolved
+      type: string
+      description: |-
+        * `open` - Open
+        * `answered` - Awaiting your reply
+        * `resolved` - Resolved
     Timeline:
       type: object
       properties:
@@ -12610,6 +14450,58 @@ components:
         * `finding` - finding
         * `session` - session
         * `action` - action
+    TopUpCatalog:
+      type: object
+      properties:
+        summary:
+          type: string
+        packs:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopUpPack'
+      required:
+      - packs
+      - summary
+    TopUpKindEnum:
+      enum:
+      - bandwidth
+      - storage
+      type: string
+      description: |-
+        * `bandwidth` - Bandwidth
+        * `storage` - Storage
+    TopUpPack:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: '#/components/schemas/TopUpKindEnum'
+        gb:
+          type: integer
+        price:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          nullable: true
+          description: For your current plan; null when unavailable.
+        description:
+          type: string
+        available:
+          type: boolean
+        reason:
+          type: string
+      required:
+      - available
+      - description
+      - gb
+      - id
+      - kind
+      - price
+      - reason
     TopicEnum:
       enum:
       - sales
@@ -12626,6 +14518,67 @@ components:
         * `migration` - Moving videos from another platform
         * `partnership` - Partnerships and affiliates
         * `other` - Something else
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/PaymentKindEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStatusEnum'
+          readOnly: true
+        amount:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        provider:
+          type: string
+          readOnly: true
+        method:
+          type: string
+          readOnly: true
+          description: As the provider reports it, e.g. 'Bank transfer'.
+        reference:
+          type: string
+          readOnly: true
+        invoice_id:
+          type: integer
+          readOnly: true
+        invoice_number:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount
+      - created_at
+      - currency
+      - description
+      - id
+      - invoice_id
+      - invoice_number
+      - kind
+      - method
+      - provider
+      - reference
+      - status
     UploadSession:
       type: object
       properties:
@@ -12655,16 +14608,51 @@ components:
     Usage:
       type: object
       description: |-
-        Storage (sources plus every output, trash included) and videos outside the trash.
-        Bandwidth is metered from phase 9.
+        Storage (sources plus every output, trash included), videos outside the trash, and this
+        month's metered bandwidth. Limits include top-up packs in force.
       properties:
         storage_bytes:
           type: integer
         videos:
           type: integer
+        bandwidth_bytes:
+          type: integer
+          description: This month of the plan, so far.
+        bandwidth_limit_bytes:
+          type: integer
+        storage_limit_bytes:
+          type: integer
+        period_end:
+          type: string
+          format: date
+          nullable: true
+          description: When the bandwidth month resets (first day of the next).
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/UsageWarningFlag'
       required:
+      - bandwidth_bytes
+      - bandwidth_limit_bytes
+      - period_end
       - storage_bytes
+      - storage_limit_bytes
       - videos
+      - warnings
+    UsageDay:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        bandwidth_bytes:
+          type: integer
+        storage_bytes:
+          type: integer
+      required:
+      - bandwidth_bytes
+      - date
+      - storage_bytes
     UsageKey:
       type: object
       properties:
@@ -12692,6 +14680,16 @@ components:
       - prefix
       - series
       - totals
+    UsageLevelEnum:
+      enum:
+      - ok
+      - warning
+      - exceeded
+      type: string
+      description: |-
+        * `ok` - Under 80 %
+        * `warning` - 80 % or more
+        * `exceeded` - 100 % or more
     UsagePoint:
       type: object
       properties:
@@ -12711,6 +14709,22 @@ components:
       - errors
       - requests
       - throttled
+    UsagePolicy:
+      type: object
+      properties:
+        warn_at:
+          type: array
+          items:
+            type: integer
+        bandwidth_grace_percent:
+          type: integer
+          nullable: true
+        summary:
+          type: string
+      required:
+      - bandwidth_grace_percent
+      - summary
+      - warn_at
     UsageReport:
       type: object
       properties:
@@ -12751,6 +14765,48 @@ components:
       - errors
       - requests
       - throttled
+    UsageWarning:
+      type: object
+      properties:
+        metric:
+          type: string
+        threshold:
+          type: integer
+        level:
+          $ref: '#/components/schemas/UsageWarningLevelEnum'
+        message:
+          type: string
+      required:
+      - level
+      - message
+      - metric
+      - threshold
+    UsageWarningFlag:
+      type: object
+      description: A usage warning raised this month (80 % or 100 %), for the dashboard
+        banner.
+      properties:
+        metric:
+          type: string
+        threshold:
+          type: integer
+        level:
+          type: string
+        message:
+          type: string
+      required:
+      - level
+      - message
+      - metric
+      - threshold
+    UsageWarningLevelEnum:
+      enum:
+      - warning
+      - exceeded
+      type: string
+      description: |-
+        * `warning` - 80 % or more
+        * `exceeded` - 100 % or more
     User:
       type: object
       properties:

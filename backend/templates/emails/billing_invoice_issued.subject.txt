@@ -1,0 +1,2 @@
+{% autoescape off %}Invoice {{ number }} from {{ brand.name }}: {{ total }}
+{% endautoescape %}

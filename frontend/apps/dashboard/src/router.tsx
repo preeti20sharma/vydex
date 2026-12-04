@@ -23,12 +23,6 @@ const LATER: { path: string; title: string; description: string }[] = [
     title: 'Integrations',
     description: 'WordPress, Moodle and LMS setup guides.',
   },
-  { path: 'billing', title: 'Billing', description: 'Plans, usage, top-ups and invoices.' },
-  {
-    path: 'support',
-    title: 'Support',
-    description: 'Tickets, troubleshooting guides and tutorials.',
-  },
 ];
 
 export const routes: RouteObject[] = [
@@ -83,18 +77,6 @@ export const routes: RouteObject[] = [
             }),
           },
           {
-            path: 'live',
-            lazy: async () => ({
-              Component: (await import('./pages/live/LivePage')).LivePage,
-            }),
-          },
-          {
-            path: 'live/:id',
-            lazy: async () => ({
-              Component: (await import('./pages/live/StreamDetailPage')).StreamDetailPage,
-            }),
-          },
-          {
             path: 'developers',
             lazy: async () => ({
               Component: (await import('./pages/DevelopersPage')).DevelopersPage,
@@ -117,6 +99,30 @@ export const routes: RouteObject[] = [
             path: 'security',
             lazy: async () => ({
               Component: (await import('./pages/security/SecurityPage')).SecurityPage,
+            }),
+          },
+          {
+            path: 'live',
+            lazy: async () => ({
+              Component: (await import('./pages/live/LivePage')).LivePage,
+            }),
+          },
+          {
+            path: 'live/:id',
+            lazy: async () => ({
+              Component: (await import('./pages/live/StreamDetailPage')).StreamDetailPage,
+            }),
+          },
+          {
+            path: 'billing',
+            lazy: async () => ({
+              Component: (await import('./pages/billing/BillingPage')).BillingPage,
+            }),
+          },
+          {
+            path: 'support',
+            lazy: async () => ({
+              Component: (await import('./pages/support/SupportPage')).SupportPage,
             }),
           },
           { path: 'team', element: <TeamPage /> },

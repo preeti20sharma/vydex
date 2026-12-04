@@ -1,0 +1,12 @@
+{% autoescape off %}Hello,
+
+Thanks for writing to {{ brand.name }} support. Your ticket #{{ ticket.id }} is open and our team will reply by email and in the dashboard.
+
+Subject: {{ ticket.subject }}
+
+You can follow it and add details here:
+{{ ticket_url }}
+
+The {{ brand.name }} team
+{{ brand.supportEmail }}
+{% endautoescape %}

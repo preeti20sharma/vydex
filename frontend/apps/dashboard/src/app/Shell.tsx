@@ -57,19 +57,19 @@ function UsageCard({ sub, usage }: { sub: Subscription | null | undefined; usage
   });
   return (
     <>
-      {/* Bandwidth metering arrives with analytics and billing; storage is live. */}
+      {/* This month of the plan; the limits include top-up packs in force. */}
       <UsageMeter
         compact
         label="VOD bandwidth"
-        used={0}
-        total={sub.bandwidth_gb * GB}
+        used={usage?.bandwidth_bytes ?? 0}
+        total={usage?.bandwidth_limit_bytes || sub.bandwidth_gb * GB}
         format={formatBytes}
       />
       <UsageMeter
         compact
         label="Storage"
         used={usage?.storage_bytes ?? 0}
-        total={sub.storage_gb * GB}
+        total={usage?.storage_limit_bytes || sub.storage_gb * GB}
         format={formatBytes}
       />
       {sub.max_videos ? (

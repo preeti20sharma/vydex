@@ -1,7 +1,7 @@
 """Periodic maintenance tasks scheduled by Celery Beat (see config/celery.py).
 
-Plan expiry (phase 3), trash purge (phase 4) and webhook retries (phase 6) are live. Usage rollup
-is filled in by phase 9; until then it is a logged no-op so Beat runs cleanly.
+Plan expiry and reminders (phases 3 and 9), trash purge (phase 4), webhook retries (phase 6) and
+the hourly usage rollup with its 80 %/100 % warnings (phase 9).
 """
 
 from __future__ import annotations
@@ -32,17 +32,25 @@ def purge_trash() -> int:
 
 @shared_task(base=BaseTask, name="workers.maintenance.rollup_usage")
 def rollup_usage() -> int:
-    log.info("maintenance.rollup_usage", orgs=0)
-    return 0
+    """Hourly: meter each organization's bandwidth and storage into ``UsageDaily`` (yesterday's
+    final numbers and today's so far) and send 80 %/100 % usage warnings, once each."""
+    from apps.billing.metering import rollup
+
+    orgs = rollup()
+    log.info("maintenance.rollup_usage", orgs=orgs)
+    return orgs
 
 
 @shared_task(base=BaseTask, name="workers.maintenance.expire_plans")
 def expire_plans() -> int:
-    """Daily: trials and plans past their end date become ``expired``."""
+    """Daily: trials and plans past their end date become ``expired`` (playback and live stop),
+    and owners and billing members are reminded 7 days and 1 day before a plan ends."""
+    from apps.billing.metering import expiry_reminders
     from apps.billing.services import expire_lapsed
 
     expired = expire_lapsed()
-    log.info("maintenance.expire_plans", expired=expired)
+    reminded = expiry_reminders()
+    log.info("maintenance.expire_plans", expired=expired, reminded=reminded)
     return expired
 
 

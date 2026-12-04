@@ -1,0 +1,12 @@
+{% autoescape off %}Hello,
+
+We received {{ total }} for invoice {{ number }} ({{ org_name }}). Your order is active.
+{% if summary %}
+{{ summary }}
+{% endif %}
+Invoices and receipts:
+{{ billing_url }}
+
+The {{ brand.name }} team
+{{ brand.domain }}
+{% endautoescape %}

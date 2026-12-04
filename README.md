@@ -44,7 +44,7 @@ cp .env.example .env      # dev defaults match infra/docker-compose.yml
 ```
 
 The backend reads `.env` from the repo root. [.env.example](.env.example) lists every variable, grouped and commented.
-Payment and DRM-vendor keys are placeholders: no paid vendor has been chosen yet.
+DRM-vendor keys are placeholders: no paid vendor has been chosen yet. Payments use the manual provider (bank transfer, marked paid by staff); see [Billing](#billing).
 
 ### 2. Data stores
 
@@ -113,7 +113,7 @@ docker compose -f infra/docker-compose.yml exec web python manage.py seed_demo
 | uploader@vaultstream.dev | Uploader | `vaultstream-demo-2026` |
 | analyst@vaultstream.dev | Analyst | `vaultstream-demo-2026` |
 
-Demo Academy is on the Growth plan for a year and has one pending invitation (`new.editor@vaultstream.dev`, Admin). A second user, `trial@vaultstream.dev` (same password), owns **Tara's account**, which is on the free trial, so you can see the trial banner and limits. All demo addresses are already verified. Demo Academy also has a small library: nested folders, tags and seven videos covering every status, one of them in trash. These are records only, with no media files, so they have no posters and cannot be played. Upload a real file to see the pipeline. For playback, seeding also adds two player profiles, a watermark template, chapters and English captions on *Welcome to Demo Academy*, and an API key named **Demo server** (OTP creator level). The key's secret is printed once, the first time you run `seed_demo`; revoke it and make a new one in **Developers** if you lose it. Demo Academy also gets a Live Growth plan and four sample live streams (see [Live streaming](#live-streaming)); the key of *Studio test stream* is printed once too.
+Demo Academy is on the Growth plan (started 25 days ago, for a year) and has one pending invitation (`new.editor@vaultstream.dev`, Admin). A second user, `trial@vaultstream.dev` (same password), owns **Tara's account**, which is on the free trial, so you can see the trial banner and limits. All demo addresses are already verified. Demo Academy also has a small library: nested folders, tags and seven videos covering every status, one of them in trash. These are records only, with no media files, so they have no posters and cannot be played. Upload a real file to see the pipeline. For playback, seeding also adds two player profiles, a watermark template, chapters and English captions on *Welcome to Demo Academy*, and an API key named **Demo server** (OTP creator level). The key's secret is printed once, the first time you run `seed_demo`; revoke it and make a new one in **Developers** if you lose it. Demo Academy also gets a Live Growth plan and four sample live streams (see [Live streaming](#live-streaming)); the key of *Studio test stream* is printed once too. For billing, Demo Academy has paid invoices (Starter, the upgrade to Growth with a credit, Live Growth and a 100 GB bandwidth top-up), one open storage top-up invoice awaiting payment, and 60 days of metered usage with this month at about 82 % of its bandwidth, so the 80 % warning shows. It also has two support tickets, one answered and one resolved.
 
 The command refuses to run when `DEBUG` is off unless you pass `--allow-production`.
 
@@ -733,6 +733,68 @@ Moderator socket: `ws(s)://{api}/ws/live/{streamId}/moderate/`. It uses the dash
 - **AES-128 only.** Live is AES-128 HLS only; multi-DRM is the Phase 11 adapter.
 - **Dashboard and player.** The dashboard pages and the player's live UI are built in the Phase 8 frontend.
 
+**Dashboard.** The Live page (`/app/live`) lists streams under three tabs:
+- **Active:** streams that are live or waiting for the encoder.
+- **Scheduled.**
+- **Past.**
+
+Without a live plan, the page shows an upgrade card instead, and settings the plan doesn't include are disabled with an upgrade hint.
+
+**Create stream** takes the title, chat mode, DVR and its window, recording, latency and an optional start time. It then shows the stream key and ingest URLs, once only.
+
+A stream's page has these tabs:
+- **Overview:**
+  - A preview in the real player (`preview-otp`).
+  - Health: bitrate, fps, keyframe interval, viewers and peak, issues, and a chart. It updates from `live.health` events, with polling as a fallback.
+  - Ingest settings with **Rotate key**. The new key is shown once.
+  - OBS and vMix steps, and how the stream and its recordings are protected.
+- **Chat:** moderation over the moderator socket. Send as moderator, delete, mute for a while or until lifted, slow mode, clear, and the muted list. The socket reconnects with backoff.
+- **Polls and quizzes:** drafts, open, close, reveal and delete, with live result bars.
+- **Embed:** the server-side `POST /v1/live/{id}/otp` request in six languages, and the iframe.
+- **Settings:** saved with an explicit Save button. Latency, DVR and recording are locked while the stream is live.
+- **Broadcasts:** each broadcast with its recording status and a link to the recorded video.
+
+**Player.** Live sessions load HLS only, with a Shaka live-sync config that depends on `latencyMode`.
+- **Live controls:** a LIVE badge, red at the live edge and grey with **Go to live** when behind. A DVR scrubber appears when `dvrWindow > 0`. There is no duration or end screen.
+- **Chat and polls:** loaded lazily, only for live sessions with chat, so videos don't pay for them.
+- **Heartbeats:** live sessions send `isLive: true`.
+
+The customer guide is in the docs at `/live-streaming`.
+
+## Billing
+
+Billing sells the plans in [plans.json](plans.json) (VOD and live, quarterly or yearly, plus the Lite pass and top-up packs), raises an invoice for every order, meters usage and warns before limits. It never talks to a payment processor directly and never charges anything automatically.
+
+**Payment providers.** `PAYMENT_PROVIDER` picks the implementation of the `PaymentProvider` interface in [backend/apps/billing/providers/](backend/apps/billing/providers/base.py): `create_checkout`, `parse_webhook`, `confirm`, `refund` and `payment_methods`. Two ship, neither a paid vendor:
+- **`manual` (default).** The invoice is issued *awaiting payment* with bank-transfer instructions from `BILLING_BANK_DETAILS`. The owners and billing members get it by email, and staff (`BILLING_NOTIFY_EMAILS`) are told. When the money arrives, staff mark the invoice paid: in the Django admin (Billing → Invoices → action *Mark selected invoices paid*) or with `POST /api/app/billing/staff/invoices/{id}/mark-paid/` (Django staff only, body `{reference, note}`). Payment activates the order and emails a receipt. Customers can cancel an open invoice.
+- **`fake`.** Completes every checkout at once with a test card. For tests and local demos; `check --deploy` refuses it (`billing.E002`), and an unknown provider is `billing.E001`.
+
+**Adding a real provider** (Stripe, Razorpay, Paddle...) is one module in `providers/` that implements the interface, plus an entry in `providers.PROVIDERS`. The module docstring in `base.py` lists what each method must do. In short: `create_checkout` returns a redirect to the processor's hosted checkout with the invoice number in its metadata; `parse_webhook` verifies the signature on `POST /api/billing/webhook/` and returns a `PaymentEvent`; billing applies it idempotently, so redelivered webhooks are harmless. Card data only ever lives at the processor: this backend stores the processor's reference and a display label such as "Visa ending 4242". With `manual`, the webhook URL answers 404 `webhooks_not_supported`.
+
+**Orders and invoices.**
+- **Quote, then order.** `POST /api/app/billing/quote/` prices an order without saving anything; `POST /api/app/billing/orders/` saves it, issues the invoice and starts the provider's checkout.
+- **Invoices** are numbered `{BILLING_INVOICE_PREFIX}-{year}-{00001}` from a per-year counter, and have line items, a tax line, and the statuses draft, open, paid and void. Tax is `BILLING_TAX_RATE` (0 until tax registration) under `BILLING_TAX_LABEL`, or a function named by `BILLING_TAX_HOOK`, called as `(org, subtotal)` and returning `(label, rate, amount)`. `…/invoices/{id}/print/` is a printable HTML page (print or save as PDF from the browser); there is no PDF library.
+- **New plan.** With no paid plan of that kind in force, the plan starts when the invoice is paid.
+- **Renewal.** Buying the plan already in force (in either period) extends it from the current expiry, so no paid time is lost.
+- **Upgrade or change.** A different plan starts at once when paid. The order carries a prorated credit for the unused part of the current plan (amount paid × days left ÷ days in the term, at most the new price), and the old plan ends with reason `changed`. Whether an order is new, a renewal or an upgrade is decided again when it is paid, in case something changed in between.
+- **Lite.** The 60-day pass can only be bought without a paid VOD plan in force, and does not renew.
+- **Top-ups.** Bandwidth packs add to the current month; storage packs add until the plan ends. They need a paid VOD plan in force, and are priced at that plan's overage rate.
+- **Seats.** A plan's `seats` limit counts members plus pending invitations. Invitations and accepts beyond it are refused with 409 `seat_limit_reached`. With both a VOD and a live plan, the larger limit applies.
+
+**Metering.**
+- **Periods.** Bandwidth is metered per month of the plan, starting on the plan's start date (a plan bought on 9 March resets on the 9th). The free trial is one period.
+- **Sources.** The hourly `rollup_usage` Beat task writes `UsageDaily` (bandwidth from `apps.analytics.ingest.bandwidth_bytes`, storage from the library) for every organization with a plan, then checks thresholds. Today's bandwidth is read live, so the meters are never more than a flush behind.
+- **Warnings.** At 80 % and 100 % (`usagePolicy.warnAt`) of bandwidth or storage, the owners and billing members get one email per threshold per period, and the dashboard shows a banner. Crossing several thresholds at once sends only the highest.
+- **Overage.** It is never charged. The Billing page shows an estimate at the plan's overage rates (`overage` in plans.json), so far and projected to the end of the month.
+- **Grace.** Playback keeps working up to `usagePolicy.bandwidthGracePercent` (20 %) over the month's bandwidth. Past that, new playback sessions are refused with `bandwidth_exhausted` until a top-up or the next month; sessions already playing continue. Storage past the limit blocks new uploads only.
+- **Expiry.** The daily `expire_plans` Beat task ends lapsed plans and emails the owners and billing members 7 days and 1 day before a plan ends, once per end date.
+
+**Dashboard API** (`/api/app/billing/`, Manage billing: Owner, Admin and Billing): `catalog/`, `summary/` (plans in force with meters, overage estimate, warnings, seats, open invoices), `usage/` (daily history), `quote/`, `orders/`, `invoices/`, `invoices/{id}/`, `…/cancel/`, `…/confirm/`, `…/print/`, `transactions/` and `payment-methods/`. `/api/app/me/` carries this month's bandwidth, the limits with top-ups, and the banner warnings for every member.
+
+**Support.** The dashboard's Support page opens tickets (`/api/app/support/tickets/`, with `{id}/`, `messages/` and `resolve/`). Each ticket emails `SUPPORT_NOTIFY_EMAILS` and a copy to the requester; staff answer in the Django admin, which emails the requester. The page also has troubleshooting guides, tutorials linking the docs site, and *Book a demo* (`DEMO_CALENDAR_URL`, falling back to `NEXT_PUBLIC_DEMO_CALENDAR_URL`, then the contact form).
+
+**Settings:** `PAYMENT_PROVIDER`, `BILLING_BANK_DETAILS`, `BILLING_SELLER_ADDRESS`, `BILLING_INVOICE_PREFIX`, `BILLING_INVOICE_DUE_DAYS`, `BILLING_TAX_RATE`, `BILLING_TAX_LABEL`, `BILLING_TAX_HOOK`, `BILLING_NOTIFY_EMAILS`, `SUPPORT_NOTIFY_EMAILS` and `DEMO_CALENDAR_URL` (see [.env.example](.env.example)).
+
 ## Marketing site
 
 The site in [frontend/apps/site](frontend/apps/site) is a Next.js static export: `pnpm build` writes plain HTML to `out/`, which any static host or the nginx container can serve. After the build, [scripts/check-links.mjs](frontend/apps/site/scripts/check-links.mjs) fails it if any internal link, sitemap URL or Open Graph image is missing.
@@ -741,7 +803,7 @@ The site in [frontend/apps/site](frontend/apps/site) is a Next.js static export:
 
 | What | Where |
 | --- | --- |
-| Prices, limits, plan features, trial, Lite pass | [plans.json](plans.json) at the repo root. The backend reads the same file for billing in Phase 9. A schema check in `src/lib/pricing.ts` fails the build if a plan is missing a feature or limit. |
+| Prices, limits, plan features, trial, Lite pass | [plans.json](plans.json) at the repo root. The backend reads the same file for billing (prices, limits, overage rates, top-up packs and the usage policy). A schema check in `src/lib/pricing.ts` fails the build if a plan is missing a feature or limit. |
 | Features (12), solutions (8), FAQ, glossary, comparisons, testimonials | Typed files in `src/content/`. Each is validated against `src/content/schema.ts` when the site builds, including cross-references (a solution naming a feature that does not exist fails the build). |
 | Customer stories, privacy policy, terms | MDX in `src/content/stories/` and `src/content/legal/`. Each file exports a `meta` object. |
 | Home, developers, about, affiliate, contact, download challenge copy | `src/content/pages.ts` |
@@ -778,8 +840,8 @@ Testimonials, customer stories, logos, home metrics and the comparison scores ar
 | 5 | OTP API, playback session, player, watermark, captions, embed, `player.js` SDK | Done |
 | 6 | API keys, full REST API, webhooks, policies, docs site | Done |
 | 7 | Analytics ingest (ClickHouse), dashboards, piracy tracker | Done |
-| 8 | Live streaming, chat, polls, recording to VOD | In progress (backend done) |
-| 9 | Billing, usage metering, top-ups, invoices, team seats | Planned |
+| 8 | Live streaming, chat, polls, recording to VOD | Done |
+| 9 | Billing, usage metering, top-ups, invoices, team seats, support | Done |
 | 10 | Free tools | Done |
 | 11 | Multi-DRM adapter, mobile SDK stubs, WordPress plugin | Planned |
 | 12 | Hardening: e2e, load test, accessibility audit, performance budget | Planned |

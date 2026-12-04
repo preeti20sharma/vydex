@@ -1,0 +1,13 @@
+{% autoescape off %}Hello,
+
+Thank you for your order. Invoice {{ number }} for {{ org_name }} is ready: {{ total }}, due {{ due }}.
+
+How to pay:
+{% for line in instructions %}- {{ line }}
+{% endfor %}
+See the invoice and print it:
+{{ billing_url }}
+
+The {{ brand.name }} team
+{{ brand.domain }}
+{% endautoescape %}

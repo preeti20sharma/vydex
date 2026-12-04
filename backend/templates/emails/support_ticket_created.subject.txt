@@ -1,0 +1,2 @@
+{% autoescape off %}[Ticket #{{ ticket.id }}] {{ ticket.subject }} ({{ org_name }}, {{ priority }})
+{% endautoescape %}

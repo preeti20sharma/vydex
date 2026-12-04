@@ -11,6 +11,21 @@
     "limits": { "bandwidthGB": 5, "storageGB": 10, "videos": 4, "seats": 3 },
     "excludes": ["fairplay"]
   },
+  "usagePolicy": {
+    "warnAt": [80, 100],
+    "bandwidthGracePercent": 20,
+    "summary": "We email the owners and billing members at 80% and 100% of a month's bandwidth or of your storage, and never charge overage automatically. Videos keep playing up to 20% past the month's bandwidth; after that, new playback sessions pause until you add a top-up pack or the next month of your plan starts. Sessions already playing are never cut off. When storage is full, uploads pause and existing videos keep playing."
+  },
+  "topups": {
+    "summary": "Bandwidth packs add to the current month of your plan. Storage packs last until your plan's end date. Both are priced at your plan's overage rate and are only ever bought by you.",
+    "packs": [
+      { "id": "bandwidth-100", "kind": "bandwidth", "gb": 100 },
+      { "id": "bandwidth-500", "kind": "bandwidth", "gb": 500 },
+      { "id": "bandwidth-2000", "kind": "bandwidth", "gb": 2000 },
+      { "id": "storage-100", "kind": "storage", "gb": 100 },
+      { "id": "storage-500", "kind": "storage", "gb": 500 }
+    ]
+  },
   "catalogs": {
     "vod": {
       "path": "/pricing/",
@@ -30,7 +45,7 @@
           "key": "bandwidthGB",
           "label": "Bandwidth per month",
           "unit": "GB",
-          "tooltip": "Data delivered to your viewers. Unused bandwidth rolls over within the billing period."
+          "tooltip": "Data delivered to your viewers in each month of your plan. Top-up packs add to the current month."
         },
         {
           "key": "storageGB",
@@ -371,6 +386,7 @@
         "price": 39,
         "days": 60,
         "limits": { "bandwidthGB": 150, "storageGB": 50, "seats": 1 },
+        "overage": { "bandwidthGB": 0.08, "storageGB": 0.05 },
         "note": "Starter features for 60 days. Does not renew."
       }
     },

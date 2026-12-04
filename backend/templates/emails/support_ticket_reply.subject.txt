@@ -1,0 +1,2 @@
+{% autoescape off %}[Ticket #{{ ticket.id }}] New reply: {{ ticket.subject }}
+{% endautoescape %}

@@ -29,6 +29,7 @@ from django.core.cache import cache
 
 from apps.accounts.models import Organization
 from apps.analytics import ingest, piracy, security
+from apps.billing import metering
 from apps.billing.services import current_subscription
 from apps.core.exceptions import ServiceError
 from apps.license.models import ContentKey
@@ -141,6 +142,10 @@ def start(
     org_id = str(video.organization_id)
     if not plan_in_force(org_id):
         raise _refuse("plan_inactive", "This video can't be played right now.", 403)
+    if not metering.bandwidth_allowed(org_id):
+        # Past the month's bandwidth plus the grace in plans.json (usagePolicy). Sessions that
+        # already started keep playing; only new ones wait for a top-up or the next month.
+        raise _refuse("bandwidth_exhausted", "This video can't be played right now.", 403)
 
     ctx = ingest.viewer_context(viewer, claims, video.public_id)
     check_viewer(org_id, claims, viewer, ctx)

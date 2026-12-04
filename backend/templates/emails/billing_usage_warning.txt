@@ -1,0 +1,15 @@
+{% autoescape off %}Hello,
+
+{{ org_name }} has used {{ percent }}% of its {{ what }} on the {{ plan_name }} plan ({{ used_gb }} GB of {{ limit_gb }} GB).
+{% if is_bandwidth %}{% if threshold >= 100 %}
+Videos keep playing{% if grace is not None %} up to {{ grace }}% past the allowance. After that, new playback sessions pause until you add a top-up pack or the next month of your plan starts{% endif %}. Sessions already playing are never cut off.{% else %}
+Nothing changes yet. If you expect more viewers this month, add a bandwidth top-up pack.{% endif %}{% else %}{% if threshold >= 100 %}
+New uploads are paused until you free up space or add a storage pack. Existing videos keep playing.{% else %}
+Uploads stop when storage is full. Delete videos you no longer need, or add a storage pack.{% endif %}{% endif %}
+
+We never charge overage automatically. See your usage and top-up packs:
+{{ billing_url }}
+
+The {{ brand.name }} team
+{{ brand.domain }}
+{% endautoescape %}

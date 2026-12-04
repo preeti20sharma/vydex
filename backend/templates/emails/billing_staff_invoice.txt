@@ -1,0 +1,5 @@
+{% autoescape off %}{{ org_name }} placed an order. Invoice {{ number }} for {{ total }} is due {{ due }}.
+
+When the payment arrives, mark the invoice paid in the admin; that activates the order:
+{{ admin_url }}
+{% endautoescape %}

@@ -94,7 +94,7 @@ describe('Team page', () => {
       'POST /api/app/team/invitations/': {
         status: 409,
         body: {
-          code: 'seat_limit',
+          code: 'seat_limit_reached',
           message: 'Your plan includes 5 team seats and all are in use.',
         },
       },

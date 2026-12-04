@@ -1,0 +1,8 @@
+{% autoescape off %}{{ author }} replied to ticket #{{ ticket.id }} ({{ org_name }}):
+
+{{ body }}
+
+{% if admin_url %}Reply in the admin:
+{{ admin_url }}{% else %}Read and reply in the dashboard:
+{{ ticket_url }}{% endif %}
+{% endautoescape %}

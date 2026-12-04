@@ -4,8 +4,8 @@ import { ButtonLink } from '../components/ButtonLink';
 import type { Me } from '../lib/api';
 import { can } from '../lib/permissions';
 
-/** Trial countdown, an ended trial or plan, or no plan at all on this organization. */
-export function PlanBanner({ me }: { me: Me }) {
+/** Trial countdown, an ended trial or plan, a plan about to end, or no plan at all. */
+function PlanStatus({ me }: { me: Me }) {
   const sub = me.active?.subscription;
   const billing = can(me, 'manage_billing');
   const action = billing ? (
@@ -48,5 +48,41 @@ export function PlanBanner({ me }: { me: Me }) {
       </Alert>
     );
   }
+  if (sub.days_left <= 7) {
+    return (
+      <Alert severity="warning" className="rounded-none" action={action}>
+        Your plan ends in {sub.days_left} {sub.days_left === 1 ? 'day' : 'days'} (on {date}). Videos
+        stop playing when it ends.
+        {billing ? '' : ' Ask an owner or billing member to renew it.'}
+      </Alert>
+    );
+  }
   return null;
+}
+
+/** Usage warnings raised this month (80 % and 100 % of an allowance), then the plan status. */
+export function PlanBanner({ me }: { me: Me }) {
+  const warnings = me.active?.usage?.warnings ?? [];
+  const billing = can(me, 'manage_billing');
+  return (
+    <>
+      {warnings.map((w) => (
+        <Alert
+          key={`${w.metric}-${w.threshold}`}
+          severity={w.level === 'exceeded' ? 'error' : 'warning'}
+          className="rounded-none"
+          action={
+            billing ? (
+              <ButtonLink to="/billing" size="sm" variant="outline">
+                Add a top-up
+              </ButtonLink>
+            ) : undefined
+          }
+        >
+          {w.message}
+        </Alert>
+      ))}
+      <PlanStatus me={me} />
+    </>
+  );
 }
