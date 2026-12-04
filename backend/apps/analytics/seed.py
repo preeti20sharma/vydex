@@ -285,6 +285,9 @@ def _blocks(org: Organization, owner: User, now: datetime) -> None:
             automatic=source != BlockedEntity.Source.MANUAL,
             created_by=user,
         )
+    from .piracy import _bump
+
+    _bump(org.pk)  # session starts cache "no blocks" per blocks version
     if not ViewerAction.unscoped.filter(organization=org, kind=ViewerAction.Kind.WARN).exists():
         ViewerAction.unscoped.create(
             organization=org,

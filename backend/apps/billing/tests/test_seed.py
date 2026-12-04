@@ -29,7 +29,7 @@ def test_seed_has_billing_history_usage_and_tickets() -> None:
     assert TopUp.unscoped.filter(subscription=growth).count() == 1
     assert UsageDaily.unscoped.filter(organization=org).count() == 60
     bandwidth = metering.meters(growth)[0]
-    assert bandwidth.limit == 400 * 1024**3
+    assert bandwidth.limit == 400 * 10**9
     assert 78 <= (bandwidth.percent or 0) < 90
     assert [w["threshold"] for w in metering.warnings(org)] == [80]
     assert Ticket.unscoped.filter(organization=org).count() == 2

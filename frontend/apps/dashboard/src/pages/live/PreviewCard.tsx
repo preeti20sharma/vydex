@@ -8,6 +8,7 @@ import PlayCircleOutlineRounded from '@mui/icons-material/PlayCircleOutlineRound
 import PublicRounded from '@mui/icons-material/PublicRounded';
 import VideoLibraryRounded from '@mui/icons-material/VideoLibraryRounded';
 import Alert from '@mui/material/Alert';
+import type { WatermarkLayer } from '@vaultstream/player-sdk';
 import { Button, Card, CardHeader } from '@vaultstream/ui';
 import type { ReactNode } from 'react';
 
@@ -19,7 +20,37 @@ import {
   type LiveStream,
 } from '../../lib/live';
 
+/**
+ * Sample streams (seed data) look live but no encoder sends them video, so a real session is
+ * refused (`sample_stream`). Show the player in demo mode with the stream's watermark instead,
+ * and say why.
+ */
+function SamplePreview({ stream }: { stream: LiveStream }) {
+  const watermark = Array.isArray(stream.watermark)
+    ? (stream.watermark as WatermarkLayer[])
+    : undefined;
+  return (
+    <Card>
+      <CardHeader
+        title="Preview"
+        description="What viewers see, with your player, watermark and chat."
+      />
+      <PlayerPreview watermark={watermark} title={`Demo preview of ${stream.title}`} />
+      <Alert severity="info" className="mt-3">
+        This is a sample stream, so no encoder is sending video and there is nothing to play. The
+        preview runs the player in demo mode with this stream’s watermark. Connect OBS to a stream
+        of your own to watch a real broadcast here.
+      </Alert>
+    </Card>
+  );
+}
+
 export function PreviewCard({ stream }: { stream: LiveStream }) {
+  if (stream.is_sample) return <SamplePreview stream={stream} />;
+  return <LivePreview stream={stream} />;
+}
+
+function LivePreview({ stream }: { stream: LiveStream }) {
   const preview = useLivePreviewOtp(stream.id);
   const live = stream.status === 'live';
   return (

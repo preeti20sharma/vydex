@@ -11,6 +11,8 @@ htmlcov/
 backend/staticfiles/
 backend/media/
 *.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
 
 # Node
 node_modules/
@@ -24,9 +26,13 @@ storybook-static/
 *.tsbuildinfo
 .pnpm-store/
 coverage/
+.lighthouseci/
+.lighthouseci-mobile/
 
 # Env and secrets
 .env
+loadtest/target.json
+loadtest/results/
 .env.*
 !.env.example
 *.pem

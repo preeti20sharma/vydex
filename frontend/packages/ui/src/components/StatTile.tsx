@@ -49,10 +49,9 @@ export function StatTile({
 
   return (
     <div ref={ref} className={align === 'center' ? 'text-center' : ''}>
-      <div
-        className={`font-heading text-h1 tabular-nums ${onInk ? 'text-white' : 'text-text'}`}
-        aria-label={final}
-      >
+      <div className={`font-heading text-h1 tabular-nums ${onInk ? 'text-white' : 'text-text'}`}>
+        {/* Screen readers get the final figure once, not every frame of the count-up. */}
+        <span className="sr-only">{final}</span>
         <span aria-hidden>
           {prefix}
           {formatStat(shown, { decimals, compact })}

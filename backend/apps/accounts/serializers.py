@@ -7,7 +7,7 @@ from rest_framework import serializers
 from apps.billing.models import Subscription
 from apps.core.roles import ROLE_CAPABILITIES, Role
 
-from .models import Invitation, Membership, Organization, User
+from .models import DataExport, Invitation, Membership, Organization, User
 
 
 class UserSerializer(serializers.ModelSerializer[User]):
@@ -187,3 +187,28 @@ def role_catalog() -> list[dict[str, Any]]:
         {"value": r.value, "label": r.label, "capabilities": sorted(ROLE_CAPABILITIES[r])}
         for r in Role
     ]
+
+
+class DataExportSerializer(serializers.ModelSerializer[DataExport]):
+    requested_by = serializers.SerializerMethodField()
+
+    class Meta:
+        model = DataExport
+        fields = (
+            "id",
+            "status",
+            "size",
+            "error",
+            "requested_by",
+            "created_at",
+            "completed_at",
+            "expires_at",
+        )
+        read_only_fields = fields
+
+    def get_requested_by(self, obj: DataExport) -> str | None:
+        return obj.requested_by.email if obj.requested_by else None
+
+
+class DeleteOrganizationSerializer(serializers.Serializer):
+    confirm = serializers.CharField(help_text="The organization's name, typed again.")

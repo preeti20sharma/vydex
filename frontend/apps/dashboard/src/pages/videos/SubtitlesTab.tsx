@@ -369,7 +369,7 @@ export function SubtitlesTab({ video, canEdit }: { video: VideoDetail; canEdit: 
                     {t.is_default ? ' · Default' : ''}
                   </p>
                   {t.status === 'failed' ? (
-                    <p className="text-xs text-danger">{t.error_message}</p>
+                    <p className="text-xs text-danger-strong">{t.error_message}</p>
                   ) : null}
                 </div>
                 {t.status === 'processing' ? (

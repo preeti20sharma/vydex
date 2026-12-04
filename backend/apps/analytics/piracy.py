@@ -450,8 +450,26 @@ def active_blocks() -> Q:
     )
 
 
+def has_active_blocks(org_id: Any) -> bool:
+    """Whether the organization has any block in force. Cached per blocks version (bumped by every
+    block and unblock), so most session starts, in organizations that block no one, skip the
+    lookup. A block that lapses keeps this true until the cache entry expires, which only costs
+    a query."""
+    version = cache.get(_blocks_key(org_id)) or 0
+    key = f"org-has-blocks:{org_id}:{version}"
+    cached = cache.get(key)
+    if cached is None:
+        cached = (
+            BlockedEntity.unscoped.filter(organization_id=org_id).filter(active_blocks()).exists()
+        )
+        cache.set(key, cached, timeout=BLOCK_CHECK_SECONDS)
+    return bool(cached)
+
+
 def blocked_entity(org_id: Any, user_id: str, ip: str | None) -> BlockedEntity | None:
     """The block that applies to this viewer, if any."""
+    if not has_active_blocks(org_id):
+        return None
     match = Q(type=BlockedEntity.Type.IP, value=ip or "")
     if user_id:
         match |= Q(type=BlockedEntity.Type.USER_ID, value=user_id)

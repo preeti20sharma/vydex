@@ -223,7 +223,7 @@ export function PollResults({ poll }: { poll: Poll }) {
                 {correct ? (
                   <CheckCircleRounded
                     fontSize="small"
-                    className="text-success"
+                    className="text-success-strong"
                     titleAccess="Right answer"
                   />
                 ) : null}

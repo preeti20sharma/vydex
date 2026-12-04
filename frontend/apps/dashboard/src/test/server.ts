@@ -323,7 +323,7 @@ export function overviewData({ empty = false } = {}) {
     date,
     views: empty ? 0 : 10 + i,
     watch_hours: empty ? 0 : 1.5,
-    bandwidth_bytes: empty ? 0 : 50 * 1024 ** 2,
+    bandwidth_bytes: empty ? 0 : 50 * 10 ** 6,
     blocked: empty ? 0 : i % 3,
   }));
   return {
@@ -335,8 +335,8 @@ export function overviewData({ empty = false } = {}) {
           views: 735,
           viewers: 120,
           watch_hours: 45,
-          bandwidth_bytes: 1500 * 1024 ** 2,
-          storage_bytes: 3 * 1024 ** 3,
+          bandwidth_bytes: 1500 * 10 ** 6,
+          storage_bytes: 3 * 10 ** 9,
           blocked: 29,
         },
     series,
@@ -346,11 +346,11 @@ export function overviewData({ empty = false } = {}) {
 export function bandwidthData(rows = 3) {
   return {
     range: RANGE,
-    totals: { bandwidth_bytes: 6 * 1024 ** 3, storage_bytes: 2 * 1024 ** 3, views: 60 },
+    totals: { bandwidth_bytes: 6 * 10 ** 9, storage_bytes: 2 * 10 ** 9, views: 60 },
     rows: days(rows).map((date, i) => ({
       date,
-      bandwidth_bytes: (i + 1) * 1024 ** 3,
-      storage_bytes: 2 * 1024 ** 3,
+      bandwidth_bytes: (i + 1) * 10 ** 9,
+      storage_bytes: 2 * 10 ** 9,
       views: (i + 1) * 10,
     })),
   };
@@ -368,7 +368,7 @@ export function videoUsageRow(id: string, title: string, views: number) {
     avg_watch_seconds: 300,
     completions: Math.floor(views / 4),
     completion_rate: 0.25,
-    bandwidth_bytes: views * 1024 ** 2,
+    bandwidth_bytes: views * 10 ** 6,
   };
 }
 
@@ -383,7 +383,7 @@ export function videoAnalyticsData(id: string) {
       avg_watch_seconds: 22.5,
       completions: 12,
       completion_rate: 0.3,
-      bandwidth_bytes: 200 * 1024 ** 2,
+      bandwidth_bytes: 200 * 10 ** 6,
     },
     series: days(3).map((date) => ({ date, views: 10, watch_seconds: 300, completions: 4 })),
     heatmap: [0, 5, 10, 15, 20, 25].map((start, i) => ({ start, views: 40 - i * 5 })),

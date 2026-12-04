@@ -27,7 +27,7 @@ function Result({ result }: { result: OrderResult }) {
   if (checkout.status === 'paid') {
     return (
       <div className="flex gap-3" role="status">
-        <CheckCircleRounded className="text-success" aria-hidden />
+        <CheckCircleRounded className="text-success-strong" aria-hidden />
         <div>
           <p className="font-semibold text-text">Paid. Your order is active.</p>
           <p className="text-sm text-text-muted">
@@ -41,7 +41,7 @@ function Result({ result }: { result: OrderResult }) {
   return (
     <div className="grid gap-3" role="status">
       <div className="flex gap-3">
-        <ReceiptLongRounded className="text-warning" aria-hidden />
+        <ReceiptLongRounded className="text-warning-strong" aria-hidden />
         <div>
           <p className="font-semibold text-text">
             Invoice {invoice.number} is awaiting payment:{' '}

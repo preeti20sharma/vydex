@@ -31,7 +31,9 @@ const columns: Column<LiveSession>[] = [
     render: (s) => (
       <span className="grid">
         <span className="text-text">{formatDateTime(s.started_at)}</span>
-        {s.status === 'active' ? <span className="text-xs text-danger">On air now</span> : null}
+        {s.status === 'active' ? (
+          <span className="text-xs text-danger-strong">On air now</span>
+        ) : null}
       </span>
     ),
   },

@@ -173,6 +173,8 @@ export function Player({
   const root = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const engineRef = useRef<Engine | null>(null);
+  /** Settles once the last engine has let go of the video element (see the engine effect). */
+  const engineReleased = useRef<Promise<void>>(Promise.resolve());
   const bridgeRef = useRef<Bridge | null>(null);
   const [media, setMedia] = useState<MediaLike | null>(
     source.kind === 'demo' ? source.media : null,
@@ -266,17 +268,29 @@ export function Player({
     let cancelled = false;
     let engine: Engine | null = null;
     setMedia(video);
-    createEngine(video, source.session, {
-      onQualityChange: (height) => {
-        setQuality(height);
-        bridgeRef.current?.send({ type: 'qualitychange', height });
-      },
-      onError: (err) => !cancelled && setError(err),
-    })
-      .then((created) => {
+    // Engines take turns on the one video element: a new engine starts only after the previous
+    // one is destroyed. Otherwise a late destroy (React's double effect run in development, or a
+    // quick source change) detaches the element from the engine that replaced it.
+    const previous = engineReleased.current;
+    let release!: () => void;
+    engineReleased.current = new Promise<void>((resolve) => (release = resolve));
+    previous
+      .then(() =>
+        cancelled
+          ? null
+          : createEngine(video, source.session, {
+              onQualityChange: (height) => {
+                setQuality(height);
+                bridgeRef.current?.send({ type: 'qualitychange', height });
+              },
+              onError: (err) => !cancelled && setError(err),
+            }),
+      )
+      .then(async (created) => {
+        if (!created) return release();
         if (cancelled) {
-          void created.destroy();
-          return;
+          await created.destroy();
+          return release();
         }
         engine = created;
         engineRef.current = created;
@@ -287,6 +301,7 @@ export function Player({
         setReady(true);
       })
       .catch((err: unknown) => {
+        release();
         if (cancelled) return;
         setError(
           err instanceof PlaybackError
@@ -297,7 +312,7 @@ export function Player({
     return () => {
       cancelled = true;
       engineRef.current = null;
-      void engine?.destroy();
+      if (engine) void engine.destroy().finally(release);
     };
   }, [source, params.speed, params.startTime]);
 
@@ -779,6 +794,7 @@ export function Player({
     })),
   ];
   const back = theme.settingsMenu ? () => setMenu('settings') : undefined;
+  const closeMenu = () => setMenu(null);
   const encryptionFooter = session ? (
     <span className="flex items-center gap-1.5">
       <LockIcon /> {session.encryption}
@@ -809,13 +825,48 @@ export function Player({
         value: currentTrack?.label ?? 'Off',
         onSelect: () => setMenu('captions'),
       });
-    openMenu = <Menu label="Settings" items={rows} footer={encryptionFooter} />;
+    openMenu = (
+      <Menu
+        key="settings"
+        label="Settings"
+        items={rows}
+        footer={encryptionFooter}
+        onClose={closeMenu}
+      />
+    );
   } else if (menu === 'speed') {
-    openMenu = <Menu label="Playback speed" title="Speed" onBack={back} items={speedItems} />;
+    openMenu = (
+      <Menu
+        key="speed"
+        label="Playback speed"
+        title="Speed"
+        onBack={back}
+        onClose={closeMenu}
+        items={speedItems}
+      />
+    );
   } else if (menu === 'quality') {
-    openMenu = <Menu label="Quality" title="Quality" onBack={back} items={qualityItems} />;
+    openMenu = (
+      <Menu
+        key="quality"
+        label="Quality"
+        title="Quality"
+        onBack={back}
+        onClose={closeMenu}
+        items={qualityItems}
+      />
+    );
   } else if (menu === 'captions') {
-    openMenu = <Menu label="Captions" title="Captions" onBack={back} items={captionItems} />;
+    openMenu = (
+      <Menu
+        key="captions"
+        label="Captions"
+        title="Captions"
+        onBack={back}
+        onClose={closeMenu}
+        items={captionItems}
+      />
+    );
   }
 
   // ------------------------------------------------------------------ render

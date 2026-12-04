@@ -1,0 +1,9 @@
+Hello,
+
+The data export you asked for, for {{ organization }} on {{ brand.name }}, is ready. Download it under Settings, Organization:
+{{ url }}
+
+The file is a ZIP of JSON files and can be downloaded until {{ expires_at }}. It holds personal data of your team and viewers, so store it safely.
+
+The {{ brand.name }} team
+{{ brand.domain }}

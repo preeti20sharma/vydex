@@ -190,6 +190,50 @@ def test_repeated_failures_lock_the_account_with_api_error_shape() -> None:
     assert locked.json()["code"] == "locked_out"
 
 
+def test_failed_logins_are_rate_limited_per_account_without_axes() -> None:
+    """allauth's own limit (5 failures per 5 minutes per email) backs up the axes lockout."""
+    verified_user()
+    client = APIClient()
+    for _ in range(5):
+        failed = client.post(
+            f"{AUTH}/auth/login", {"email": "bo@example.com", "password": "wrong"}, format="json"
+        )
+        assert failed.json()["errors"][0]["code"] != "too_many_login_attempts"
+    # Now even the right password is refused for this email until the window passes.
+    blocked = client.post(
+        f"{AUTH}/auth/login", {"email": "bo@example.com", "password": PASSWORD}, format="json"
+    )
+    assert blocked.status_code == 400
+    assert blocked.json()["errors"][0]["code"] == "too_many_login_attempts"
+
+
+def test_password_reset_requests_are_rate_limited() -> None:
+    verified_user()
+    client = APIClient()
+    codes = [
+        client.post(
+            f"{AUTH}/auth/password/request", {"email": "bo@example.com"}, format="json"
+        ).status_code
+        for _ in range(6)
+    ]
+    assert codes[:5] == [200] * 5
+    assert codes[5] == 429
+
+
+def test_signups_are_rate_limited_per_ip() -> None:
+    client = APIClient()
+    codes = [
+        client.post(
+            f"{AUTH}/auth/signup",
+            {"email": f"new{i}@example.com", "password": PASSWORD, "name": "N"},
+            format="json",
+        ).status_code
+        for i in range(21)
+    ]
+    assert 429 not in codes[:20]
+    assert codes[20] == 429
+
+
 def test_password_reset_by_email_link() -> None:
     verified_user()
     client = APIClient()
@@ -269,3 +313,45 @@ def test_totp_setup_then_login_asks_for_a_code() -> None:
         )
     assert step2.status_code == 200, step2.content
     assert fresh.get("/api/app/me/").status_code == 200
+
+
+def test_sign_in_password_and_two_factor_changes_are_audit_logged(
+    django_capture_on_commit_callbacks: Any,
+) -> None:
+    from apps.accounts.factories import OrganizationFactory
+
+    user = verified_user()
+    org = OrganizationFactory.create()
+    Membership.objects.create(organization=org, user=user, role=Role.OWNER)
+    client = APIClient()
+    client.post(f"{AUTH}/auth/login", {"email": user.email, "password": PASSWORD}, format="json")
+    changed = client.post(
+        f"{AUTH}/account/password/change",
+        {"current_password": PASSWORD, "new_password": "another-strong-passphrase-7"},
+        format="json",
+    )
+    assert changed.status_code == 200, changed.content
+    setup = client.get(f"{AUTH}/account/authenticators/totp")
+    secret = setup.json()["meta"]["secret"]
+    code = hotp_value(secret, int(timezone.now().timestamp()) // 30)
+    with django_capture_on_commit_callbacks(execute=True):
+        added = client.post(
+            f"{AUTH}/account/authenticators/totp", {"code": f"{code:06d}"}, format="json"
+        )
+    if added.status_code == 401:
+        client.post(
+            f"{AUTH}/auth/reauthenticate",
+            {"password": "another-strong-passphrase-7"},
+            format="json",
+        )
+        with django_capture_on_commit_callbacks(execute=True):  # allauth signals on commit
+            added = client.post(
+                f"{AUTH}/account/authenticators/totp", {"code": f"{code:06d}"}, format="json"
+            )
+    assert added.status_code == 200, added.content
+    actions = set(AuditLog.unscoped.filter(organization=org).values_list("action", flat=True))
+    assert {"auth.signed_in", "auth.password_changed", "auth.mfa_added"} <= actions
+    entry = AuditLog.unscoped.filter(organization=org, action="auth.signed_in").first()
+    assert entry is not None
+    assert entry.actor == user
+    assert entry.ip_address

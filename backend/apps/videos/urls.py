@@ -12,6 +12,11 @@ urlpatterns = [
     path("videos/<str:video_id>/retry/", views.RetryVideoView.as_view(), name="video-retry"),
     path("videos/<str:video_id>/files/", views.VideoFilesView.as_view(), name="video-files"),
     path("videos/<str:video_id>/poster/", views.PosterView.as_view(), name="video-poster"),
+    path(
+        "videos/<str:video_id>/original/",
+        views.OriginalDownloadView.as_view(),
+        name="video-original",
+    ),
     path("uploads/", views.UploadsView.as_view(), name="uploads"),
     path("uploads/<str:video_id>/", views.UploadView.as_view(), name="upload"),
     path("uploads/<str:video_id>/parts/", views.UploadPartsView.as_view(), name="upload-parts"),

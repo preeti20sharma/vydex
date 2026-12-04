@@ -191,6 +191,10 @@ def test_health_sessions_and_preview(
     assert preview["otp"]
     assert preview["playback_info"]
     assert preview["player_url"]
+    LiveStream.unscoped.filter(pk=stream.pk).update(is_sample=True)
+    sample = client.post(f"{APP}streams/{stream.public_id}/preview-otp/")
+    assert sample.status_code == 409
+    assert sample.json()["code"] == "sample_stream"
 
 
 def test_roles_read_vs_manage(

@@ -18,7 +18,7 @@ from django.db import models
 from django.utils import timezone
 from django.utils.text import slugify
 
-from apps.core.models import TimeStampedModel
+from apps.core.models import TenantModel, TimeStampedModel
 from apps.core.roles import Role
 
 
@@ -184,3 +184,32 @@ class Invitation(TimeStampedModel):
         if self.expires_at <= timezone.now():
             return "expired"
         return "pending"
+
+
+class DataExport(TenantModel):
+    """A GDPR export of an organization's data: a ZIP of JSON files in the default storage,
+    built by ``workers.maintenance.build_data_export`` and kept for ``EXPORT_TTL``."""
+
+    EXPORT_TTL = timedelta(days=7)
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Being prepared"
+        READY = "ready", "Ready"
+        FAILED = "failed", "Failed"
+        EXPIRED = "expired", "Expired"
+
+    requested_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    file_name = models.CharField(max_length=300, blank=True)
+    size = models.PositiveBigIntegerField(default=0)
+    error = models.CharField(max_length=300, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def __str__(self) -> str:
+        return f"export {self.pk} ({self.status})"

@@ -32,16 +32,20 @@ export function matchesAccept(file: File, accept: string[] | undefined): boolean
   });
 }
 
+/**
+ * Sizes in decimal (SI) units, 1 GB = 1000 MB = 10^9 bytes: the unit billing meters bandwidth and
+ * storage in, so meters, charts and invoices agree.
+ */
 export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ['KB', 'MB', 'GB', 'TB'];
-  let v = bytes / 1024;
+  if (Math.abs(bytes) < 1000) return `${Math.round(bytes)} B`;
+  const units = ['KB', 'MB', 'GB', 'TB', 'PB'];
+  let v = bytes / 1000;
   let i = 0;
-  while (v >= 1024 && i < units.length - 1) {
-    v /= 1024;
+  while (Math.abs(v) >= 999.5 && i < units.length - 1) {
+    v /= 1000;
     i++;
   }
-  return `${v.toFixed(v >= 10 ? 0 : 1)} ${units[i]}`;
+  return `${v.toFixed(Math.abs(v) >= 10 ? 0 : 1)} ${units[i]}`;
 }
 
 /** Drag-and-drop area that is also a keyboard-operable button opening the file picker. */

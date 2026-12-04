@@ -13,6 +13,19 @@ const TONE_VAR: Record<Tone, string> = {
   danger: 'var(--danger)',
 };
 
+/**
+ * Text on the soft and outline badges: the status fills are too light for 4.5:1 text on their own
+ * tint in light mode, so the label uses the strong shade (and the darker primary for `primary`).
+ */
+const TONE_TEXT: Record<Tone, string> = {
+  neutral: 'var(--text-muted)',
+  primary: 'var(--primary-hover)',
+  accent: 'var(--warning-strong)',
+  success: 'var(--success-strong)',
+  warning: 'var(--warning-strong)',
+  danger: 'var(--danger-strong)',
+};
+
 export interface BadgeProps extends Omit<ChipProps, 'color' | 'variant' | 'size'> {
   tone?: Tone;
   /** `soft` = tinted background (default), `solid` = filled, `outline` = border only. */
@@ -34,6 +47,7 @@ export function Badge({
   ...rest
 }: BadgeProps) {
   const c = TONE_VAR[tone];
+  const text = TONE_TEXT[tone];
   const styles =
     appearance === 'solid'
       ? {
@@ -46,8 +60,8 @@ export function Badge({
                 : 'var(--on-accent)',
         }
       : appearance === 'outline'
-        ? { backgroundColor: 'transparent', color: c, border: `1px solid ${c}` }
-        : { backgroundColor: `color-mix(in srgb, ${c} 14%, transparent)`, color: c };
+        ? { backgroundColor: 'transparent', color: text, border: `1px solid ${c}` }
+        : { backgroundColor: `color-mix(in srgb, ${c} 14%, transparent)`, color: text };
 
   return (
     <Chip

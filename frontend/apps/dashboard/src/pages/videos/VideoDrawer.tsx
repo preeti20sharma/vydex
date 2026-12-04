@@ -47,6 +47,7 @@ import {
   type VideoChanges,
 } from '../../lib/videos';
 import { ChaptersTab } from './ChaptersTab';
+import { OriginalDownload } from './OriginalDownload';
 import { flattenFolders } from './library';
 import { CopyId, Poster, StatusPill } from './parts';
 import { SubtitlesTab } from './SubtitlesTab';
@@ -393,6 +394,8 @@ function SettingsTab({
       </Section>
 
       {!deleted ? <PosterSection video={video} canEdit={canEdit} /> : null}
+
+      {!deleted && canEdit && video.status === 'ready' ? <OriginalDownload video={video} /> : null}
 
       {canDelete ? (
         <Section title="Danger zone">

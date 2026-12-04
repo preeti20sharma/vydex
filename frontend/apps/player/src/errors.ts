@@ -5,6 +5,7 @@ const LIVE_TITLES: Record<string, string> = {
   stream_ended: 'This stream has ended',
   viewer_limit: 'This stream is full',
   stream_unavailable: 'Stream unavailable',
+  sample_stream: 'This is a sample stream',
 };
 
 export function errorTitle(code: string, live = false): string {

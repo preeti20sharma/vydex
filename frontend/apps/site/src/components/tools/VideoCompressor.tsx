@@ -47,7 +47,7 @@ interface Result {
   name: string;
 }
 
-const MAX_SIZE = 4 * 1024 ** 3;
+const MAX_SIZE = 4 * 10 ** 9;
 const HEIGHTS: { value: MaxHeight; label: string }[] = [
   { value: 'original', label: 'Keep original size' },
   { value: 2160, label: 'Up to 2160p (4K)' },

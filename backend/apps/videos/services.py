@@ -32,7 +32,7 @@ from .models import FileKind, Folder, MediaFile, Tag, Video, VideoStatus, new_pu
 
 log = structlog.get_logger(__name__)
 
-GB = 1024**3
+GB = 10**9  # decimal, the same unit billing meters in (apps.billing.metering.GB)
 VIDEO_EXTENSIONS = frozenset(
     {".mp4", ".m4v", ".mov", ".mkv", ".webm", ".avi", ".wmv", ".flv", ".mpg", ".mpeg", ".ts",
      ".mts", ".m2ts", ".3gp", ".mxf", ".ogv"}
@@ -450,14 +450,26 @@ def trash(videos: Iterable[Video], user: User | None, request: HttpRequest | Non
     return count
 
 
-def restore(videos: Iterable[Video]) -> int:
+def restore(
+    videos: Iterable[Video], user: User | None = None, request: HttpRequest | None = None
+) -> int:
     videos = [v for v in videos if v.is_deleted]
     if not videos:
         return 0
     check_can_add(videos[0].organization, count=len(videos))
-    return Video.unscoped.filter(pk__in=[v.pk for v in videos]).update(
+    count = Video.unscoped.filter(pk__in=[v.pk for v in videos]).update(
         deleted_at=None, deleted_by=None
     )
+    for video in videos:
+        audit.record(
+            organization=video.organization,
+            actor=user,
+            action="video.restored",
+            target=video,
+            request=request,
+            title=video.title,
+        )
+    return count
 
 
 def purge(video: Video, user: User | None = None, request: HttpRequest | None = None) -> None:

@@ -44,6 +44,19 @@ export interface DropdownMenuProps {
   align?: 'left' | 'right';
 }
 
+/**
+ * Non-interactive text at the top of a menu. `muiSkipListHighlight` tells MUI's MenuList to skip
+ * it, so opening the menu focuses the first real item (WAI-ARIA menu pattern), not the list.
+ */
+function MenuHeader({ children }: { children: ReactNode }) {
+  return (
+    <li className="px-4 pb-2 pt-1" role="presentation">
+      {children}
+    </li>
+  );
+}
+MenuHeader.muiSkipListHighlight = true;
+
 export function DropdownMenu({ trigger, items, header, align = 'right' }: DropdownMenuProps) {
   const id = useId();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -71,11 +84,7 @@ export function DropdownMenu({ trigger, items, header, align = 'right' }: Dropdo
           paper: { sx: { minWidth: 220, mt: 1 } },
         }}
       >
-        {header ? (
-          <li className="px-4 pb-2 pt-1" role="presentation">
-            {header}
-          </li>
-        ) : null}
+        {header ? <MenuHeader>{header}</MenuHeader> : null}
         {header ? <Divider component="li" /> : null}
         {items.flatMap((item) => {
           const row = (

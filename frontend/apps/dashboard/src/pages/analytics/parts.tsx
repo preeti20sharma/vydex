@@ -74,7 +74,7 @@ export function RangeNote({ range }: { range: Range }) {
     <p className="text-sm text-text-muted">
       {longDate(range.start)} to {longDate(range.end)} (UTC).
       {range.clamped ? (
-        <span className="font-semibold text-warning">
+        <span className="font-semibold text-warning-strong">
           {' '}
           Your plan keeps analytics from {longDate(range.start)}, so earlier days are left out.
         </span>

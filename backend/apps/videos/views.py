@@ -16,7 +16,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.request import Request
@@ -212,7 +212,7 @@ class RestoreVideoView(APIView):
     def post(self, request: Request, video_id: str) -> Response:
         video = get_video(video_id, include_trash=True)
         try:
-            services.restore([video])
+            services.restore([video], _user(request), request)
         except services.VideoError as exc:
             return _error(exc)
         return Response(VideoSerializer(get_video(video_id)).data)
@@ -228,6 +228,63 @@ class RetryVideoView(APIView):
         except services.VideoError as exc:
             return _error(exc)
         return Response(VideoSerializer(get_video(video_id)).data)
+
+
+class OriginalLinkSerializer(serializers.Serializer):
+    url = serializers.URLField()
+    filename = serializers.CharField()
+    expires_in = serializers.IntegerField(help_text="Seconds the link works.")
+
+
+ORIGINAL_LINK_SECONDS = 300
+
+
+class OriginalDownloadView(APIView):
+    """A 5-minute link to the uploaded original, while original-file downloads are switched on
+    (Security, Advanced: 24 hours at a time). Every link is audit-logged."""
+
+    permission_classes = EDIT
+
+    @extend_schema(request=None, responses=OriginalLinkSerializer)
+    def post(self, request: Request, video_id: str) -> Response:
+        from apps.analytics.security import original_download_enabled
+        from apps.core import audit
+
+        from . import storage
+
+        video = get_video(video_id)
+        org = cast(Organization, request.organization)  # type: ignore[attr-defined]
+        if not original_download_enabled(org.pk):
+            return Response(
+                {
+                    "code": "original_download_disabled",
+                    "message": "Turn on original-file downloads under Security, Advanced first.",
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        bucket = storage.source_bucket()
+        if not video.source_key or storage.head(bucket, video.source_key) is None:
+            return Response(
+                {"code": "original_unavailable", "message": "The original file is not stored."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        filename = video.source_filename or f"{video.public_id}.mp4"
+        url = storage.presigned_get(
+            bucket, video.source_key, ORIGINAL_LINK_SECONDS, public=True, filename=filename
+        )
+        audit.record(
+            organization=org,
+            actor=cast(User, request.user),
+            action="video.original_downloaded",
+            target=video,
+            request=request,
+            video=video.public_id,
+        )
+        return Response(
+            OriginalLinkSerializer(
+                {"url": url, "filename": filename, "expires_in": ORIGINAL_LINK_SECONDS}
+            ).data
+        )
 
 
 class VideoFilesView(APIView):
@@ -291,7 +348,7 @@ class BulkVideosView(APIView):
                 case "trash":
                     count = services.trash(alive, _user(request), request)
                 case "restore":
-                    count = services.restore(videos)
+                    count = services.restore(videos, _user(request), request)
                 case "purge":
                     trashed = [v for v in videos if v.is_deleted]
                     for video in trashed:

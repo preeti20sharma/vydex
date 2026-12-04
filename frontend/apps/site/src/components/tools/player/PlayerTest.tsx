@@ -285,7 +285,7 @@ export function PlayerTest({
             </Button>
           </div>
           {inputError ? (
-            <p id={`${id}-err`} className="text-sm text-danger">
+            <p id={`${id}-err`} className="text-sm text-danger-strong">
               {inputError}
             </p>
           ) : null}
@@ -505,9 +505,9 @@ export function PlayerTest({
                     <span
                       className={`shrink-0 font-semibold ${
                         entry.level === 'error'
-                          ? 'text-danger'
+                          ? 'text-danger-strong'
                           : entry.level === 'warn'
-                            ? 'text-warning'
+                            ? 'text-warning-strong'
                             : 'text-text'
                       }`}
                     >

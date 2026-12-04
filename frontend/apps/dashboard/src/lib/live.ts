@@ -118,6 +118,8 @@ export function liveErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Something went wrong. Please try again.';
   if (error.code === 'stream_live')
     return 'You can’t change latency, DVR or recording while the stream is live. Stop the stream first.';
+  if (error.code === 'sample_stream')
+    return 'This is a sample stream with no video behind it, so there is nothing to play. Connect OBS to a stream of your own to watch a real broadcast.';
   if (error.code === 'live_unavailable')
     return 'Live streaming is not in your plan. Pick a live plan in Billing.';
   return error.message;

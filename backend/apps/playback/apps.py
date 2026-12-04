@@ -8,3 +8,6 @@ class PlaybackConfig(AppConfig):
     name = "apps.playback"
     label = "playback"
     verbose_name = "Playback"
+
+    def ready(self) -> None:
+        from . import caching  # noqa: F401  (cache invalidation signals)

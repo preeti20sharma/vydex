@@ -74,9 +74,22 @@ def mint_otp(
     return {"otp": token, "playbackInfo": otp.playback_info(stream.public_id, live=True)}
 
 
+SAMPLE_MESSAGE = (
+    "This is a sample stream: it looks live, but no encoder sends it video, so there is nothing "
+    "to play. Connect OBS to a stream of your own to watch a real broadcast."
+)
+
+
+def _sample(stream: LiveStream) -> ServiceError:
+    """Demo data (``seed_demo``) has health, chat and polls but no broadcast or key."""
+    return _refuse("sample_stream", SAMPLE_MESSAGE, 409)
+
+
 def preview(org: Organization, stream: LiveStream) -> dict[str, str]:
     """A ten-minute OTP for the dashboard's own preview: the stream's watermark, no site rules."""
     gating.require(org)
+    if stream.is_sample:
+        raise _sample(stream)
     claims = claims_for(org, stream, ClaimInput())
     claims["domains"] = []
     claims["ipGeo"] = {}
@@ -115,6 +128,8 @@ def start_session(*, claims: dict[str, Any], viewer: Viewer, player: Any = None)
     access = gating.access(stream.organization)
     if not stream.organization.is_active or not access.allowed:
         raise _refuse("plan_inactive", "This video can't be played right now.", 403)
+    if stream.is_sample:
+        raise _sample(stream)
     if stream.status != LiveStatus.LIVE:
         raise _not_live(stream)
     broadcast = services.active_session(stream)

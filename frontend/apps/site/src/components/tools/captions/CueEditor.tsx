@@ -62,7 +62,7 @@ function TimeField({
         className={`${inputClass} font-mono tabular-nums`}
       />
       {invalid ? (
-        <p id={`${id}-error`} className="mt-1 text-xs text-danger">
+        <p id={`${id}-error`} className="mt-1 text-xs text-danger-strong">
           Use hh:mm:ss.mmm
         </p>
       ) : null}

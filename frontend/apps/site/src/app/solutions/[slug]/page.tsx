@@ -54,7 +54,7 @@ export default async function SolutionPage({ params }: Props) {
               <div className="flex gap-4 border-b border-border p-6 md:border-b-0 md:border-r">
                 <IconBadge name={p.icon} />
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-danger">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-danger-strong">
                     The problem
                   </p>
                   <p className="mt-2 font-heading text-lg font-bold text-text">{p.problem}</p>

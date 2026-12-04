@@ -19,7 +19,10 @@ export function Logo({
   withName?: boolean;
 }) {
   return (
-    <span className="inline-flex items-center gap-2" aria-label={brand.name}>
+    <span
+      className="inline-flex items-center gap-2"
+      {...(withName ? {} : { role: 'img', 'aria-label': brand.name })}
+    >
       <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden focusable="false">
         <path
           d="M16 2.5 4.5 7v8.4c0 7 4.9 12.6 11.5 14.1 6.6-1.5 11.5-7.1 11.5-14.1V7L16 2.5Z"

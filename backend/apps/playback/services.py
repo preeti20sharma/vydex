@@ -23,7 +23,7 @@ from apps.license import drm
 from apps.videos import captions, signals
 from apps.videos.models import Chapter, Subtitle, Video, VideoStatus
 
-from . import otp, rules, theme, watermark
+from . import caching, otp, rules, theme, watermark
 from .models import PlayerProfile, QuickEmbed, WatermarkTemplate
 
 MAX_PROFILES = 50
@@ -316,6 +316,7 @@ def replace_chapters(video: Video, items: list[dict[str, Any]]) -> list[Chapter]
         )
     Chapter.unscoped.filter(video=video).delete()
     Chapter.unscoped.bulk_create(rows)
+    caching.invalidate_video(video.pk)  # bulk_create sends no signals
     return list(Chapter.unscoped.filter(video=video).order_by("start"))
 
 
@@ -344,6 +345,7 @@ def _make_default(subtitle: Subtitle) -> None:
     Subtitle.unscoped.filter(video_id=subtitle.video_id, is_default=True).exclude(
         pk=subtitle.pk
     ).update(is_default=False)
+    caching.invalidate_video(subtitle.video_id)  # update() sends no signals
 
 
 def create_subtitle(

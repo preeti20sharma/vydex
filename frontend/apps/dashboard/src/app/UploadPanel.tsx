@@ -61,17 +61,19 @@ function Row({ item }: { item: UploadItem }) {
           )}
           <span
             className={`block truncate text-xs ${
-              item.phase === 'error' || item.phase === 'failed' ? 'text-danger' : 'text-text-muted'
+              item.phase === 'error' || item.phase === 'failed'
+                ? 'text-danger-strong'
+                : 'text-text-muted'
             }`}
           >
             {describe(item)}
           </span>
         </span>
         {item.phase === 'ready' ? (
-          <CheckCircleRounded fontSize="small" className="text-success" aria-hidden />
+          <CheckCircleRounded fontSize="small" className="text-success-strong" aria-hidden />
         ) : null}
         {item.phase === 'failed' ? (
-          <ErrorRounded fontSize="small" className="text-danger" aria-hidden />
+          <ErrorRounded fontSize="small" className="text-danger-strong" aria-hidden />
         ) : null}
         {item.phase === 'error' ? (
           <Tooltip title="Try again">

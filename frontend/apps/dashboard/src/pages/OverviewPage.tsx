@@ -297,7 +297,8 @@ export function OverviewPage() {
         }
       />
       <Insights enabled={analytics} />
-      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      {/* items-start: the checklist keeps its own height instead of stretching to the uploads list. */}
+      <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <GettingStarted canUpload={canUpload} />
         <Card>
           <CardHeader

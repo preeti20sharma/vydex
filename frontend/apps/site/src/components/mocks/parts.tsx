@@ -50,47 +50,61 @@ export function VideoScene({ animate = true }: { animate?: boolean }) {
   const reduced = usePrefersReducedMotion();
   const drift = animate && !reduced;
   return (
-    <svg
-      viewBox="0 0 640 360"
-      className="absolute inset-0 size-full"
-      aria-hidden
-      preserveAspectRatio="xMidYMid slice"
-    >
-      <defs>
-        <linearGradient id="vs-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0F172A" />
-          <stop offset="0.55" stopColor="#134E4A" />
-          <stop offset="1" stopColor="#F59E0B" stopOpacity="0.55" />
-        </linearGradient>
-        <radialGradient id="vs-sun" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#FDE68A" />
-          <stop offset="1" stopColor="#F59E0B" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <rect width="640" height="360" fill="url(#vs-sky)" />
-      <circle cx="430" cy="235" r="90" fill="url(#vs-sun)" />
-      <g fill="#E2E8F0" opacity="0.18">
-        <ellipse cx="160" cy="80" rx="70" ry="12">
-          {drift ? (
-            <animate attributeName="cx" values="120;220;120" dur="40s" repeatCount="indefinite" />
-          ) : null}
-        </ellipse>
-        <ellipse cx="470" cy="60" rx="90" ry="10">
-          {drift ? (
-            <animate attributeName="cx" values="500;400;500" dur="52s" repeatCount="indefinite" />
-          ) : null}
-        </ellipse>
-      </g>
-      <path
-        d="M0 270 L90 210 L170 250 L260 190 L350 245 L450 200 L540 240 L640 205 V360 H0Z"
-        fill="#0B3B37"
-      />
-      <path
-        d="M0 300 L120 255 L230 290 L330 250 L430 292 L540 262 L640 290 V360 H0Z"
-        fill="#082F2C"
-      />
-      <path d="M0 330 Q160 300 320 326 T640 318 V360 H0Z" fill="#05201E" />
-    </svg>
+    <>
+      <svg
+        viewBox="0 0 640 360"
+        className="absolute inset-0 size-full"
+        aria-hidden
+        preserveAspectRatio="xMidYMid slice"
+      >
+        <defs>
+          <linearGradient id="vs-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#0F172A" />
+            <stop offset="0.55" stopColor="#134E4A" />
+            <stop offset="1" stopColor="#F59E0B" stopOpacity="0.55" />
+          </linearGradient>
+          <radialGradient id="vs-sun" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" stopColor="#FDE68A" />
+            <stop offset="1" stopColor="#F59E0B" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="640" height="360" fill="url(#vs-sky)" />
+        <circle cx="430" cy="235" r="90" fill="url(#vs-sun)" />
+      </svg>
+      {/*
+        The clouds drift on their own layer with a CSS transform, which the compositor animates.
+        SVG SMIL (<animate>) re-rasterized the whole scene on the main thread every frame, which
+        cost about a second of blocking time on the pages that show this scene.
+      */}
+      <div
+        aria-hidden
+        className="vs-clouds absolute inset-0"
+        style={{ animationPlayState: drift ? 'running' : 'paused' }}
+      >
+        <svg viewBox="0 0 640 360" className="size-full" preserveAspectRatio="xMidYMid slice">
+          <g fill="#E2E8F0" opacity="0.18">
+            <ellipse cx="160" cy="80" rx="70" ry="12" />
+            <ellipse cx="470" cy="60" rx="90" ry="10" />
+          </g>
+        </svg>
+      </div>
+      <svg
+        viewBox="0 0 640 360"
+        className="absolute inset-0 size-full"
+        aria-hidden
+        preserveAspectRatio="xMidYMid slice"
+      >
+        <path
+          d="M0 270 L90 210 L170 250 L260 190 L350 245 L450 200 L540 240 L640 205 V360 H0Z"
+          fill="#0B3B37"
+        />
+        <path
+          d="M0 300 L120 255 L230 290 L330 250 L430 292 L540 262 L640 290 V360 H0Z"
+          fill="#082F2C"
+        />
+        <path d="M0 330 Q160 300 320 326 T640 318 V360 H0Z" fill="#05201E" />
+      </svg>
+    </>
   );
 }
 

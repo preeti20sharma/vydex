@@ -1050,6 +1050,67 @@ export interface paths {
         patch: operations["organization_partial_update"];
         trace?: never;
     };
+    "/api/app/organization/delete/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete the active organization
+         * @description Owners only. Type the organization's name in `confirm`. The organization is switched off at once (playback, API keys and webhooks stop) and every video file, event and record is then deleted for good. Export your data first.
+         */
+        post: operations["organization_delete_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/organization/exports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Data exports
+         * @description GDPR data exports of the active organization (owners and admins).
+         */
+        get: operations["organization_exports_list"];
+        put?: never;
+        /**
+         * Request a data export
+         * @description Builds a ZIP of JSON files with the organization's data in the background and emails you when it is ready. Secrets are never included.
+         */
+        post: operations["organization_exports_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/organization/exports/{id}/download/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a data export */
+        get: operations["organization_exports_download_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app/organizations/": {
         parameters: {
             query?: never;
@@ -1712,6 +1773,26 @@ export interface paths {
         get: operations["videos_files_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/videos/{video_id}/original/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description A 5-minute link to the uploaded original, while original-file downloads are switched on
+         *     (Security, Advanced: 24 hours at a time). Every link is audit-logged.
+         */
+        post: operations["videos_original_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3587,6 +3668,31 @@ export interface components {
             end: number;
             text: string;
         };
+        DataExport: {
+            readonly id: number;
+            readonly status: components["schemas"]["DataExportStatusEnum"];
+            readonly size: number;
+            readonly error: string;
+            readonly requested_by: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly completed_at: string | null;
+            /** Format: date-time */
+            readonly expires_at: string | null;
+        };
+        /**
+         * @description * `pending` - Being prepared
+         *     * `ready` - Ready
+         *     * `failed` - Failed
+         *     * `expired` - Expired
+         * @enum {string}
+         */
+        DataExportStatusEnum: "pending" | "ready" | "failed" | "expired";
+        DeleteOrganizationRequest: {
+            /** @description The organization's name, typed again. */
+            confirm: string;
+        };
         Devices: {
             range: components["schemas"]["Range"];
             devices: components["schemas"]["BreakdownRow"][];
@@ -4236,6 +4342,13 @@ export interface components {
             /** Format: date-time */
             expires_at: string | null;
             enabled_by: string | null;
+        };
+        OriginalLink: {
+            /** Format: uri */
+            url: string;
+            filename: string;
+            /** @description Seconds the link works. */
+            expires_in: number;
         };
         /** @description Body of ``POST /v1/videos/{id}/otp``. Field names follow the common OTP API shape. */
         OtpRequestRequest: {
@@ -7594,6 +7707,89 @@ export interface operations {
             };
         };
     };
+    organization_delete_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteOrganizationRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DeleteOrganizationRequest"];
+                "multipart/form-data": components["schemas"]["DeleteOrganizationRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    organization_exports_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataExport"][];
+                };
+            };
+        };
+    };
+    organization_exports_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataExport"];
+                };
+            };
+        };
+    };
+    organization_exports_download_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+        };
+    };
     organizations_create: {
         parameters: {
             query?: never;
@@ -8990,6 +9186,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Files"];
+                };
+            };
+        };
+    };
+    videos_original_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OriginalLink"];
                 };
             };
         };

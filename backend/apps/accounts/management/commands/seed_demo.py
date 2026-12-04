@@ -148,12 +148,12 @@ class Command(BaseCommand):
             )
 
     def _library(self, org: Organization, owner: User) -> None:
-        """Folders, tags and videos in every status. These rows have no media behind them: upload
-        a real file to see processing (see README "Video library")."""
+        """Folders, tags and 12 videos in every status (brief section 12). These rows have no media
+        behind them: upload a real file to see processing (see README "Video library")."""
         from apps.videos.models import Folder, Video, VideoStatus
         from apps.videos.services import resolve_tags
 
-        mb = 1024 * 1024
+        mb = 1000 * 1000  # decimal units, like the meters (apps.billing.metering.GB)
         now = timezone.now()
         with tenant_context(org):
             course, _ = Folder.objects.get_or_create(name="Video security basics", parent=None)
@@ -170,6 +170,13 @@ class Command(BaseCommand):
                 ("Draft recording", module2, VideoStatus.FAILED, 0, [], 85, 1),
                 ("Spring launch teaser", marketing, ready, 48, ["marketing"], 96, 9),
                 ("Old webinar (2024)", None, ready, 2710, ["webinar"], 2300, 40),
+                ("Reading the piracy tracker", module1, ready, 488, ["course", "security"], 940,
+                 12),
+                ("Captions and chapters tour", None, ready, 305, ["welcome"], 520, 7),
+                ("Module 2 recap", module2, ready, 236, ["course"], 410, 5),
+                ("Customer onboarding call", marketing, VideoStatus.QUEUED, 0, ["marketing"],
+                 1650, 0),
+                ("Interview raw footage", None, VideoStatus.UPLOADING, 0, [], 2048, 0),
             ]  # fmt: skip
             for title, folder, status, duration, tags, size_mb, days_ago in rows:
                 created = now - timedelta(days=days_ago, hours=3)
@@ -178,7 +185,11 @@ class Command(BaseCommand):
                     defaults={
                         "folder": folder,
                         "status": status,
-                        "progress": 100 if status == ready else 46 if duration else 0,
+                        "progress": (
+                            100
+                            if status == ready
+                            else 46 if status == VideoStatus.PROCESSING else 0
+                        ),
                         "duration": duration or None,
                         "width": 1920 if duration else None,
                         "height": 1080 if duration else None,
@@ -186,7 +197,7 @@ class Command(BaseCommand):
                         "source_size": size_mb * mb,
                         "storage_bytes": size_mb * mb * 3 if status == ready else 0,
                         "created_by": owner,
-                        "uploaded_at": created,
+                        "uploaded_at": None if status == VideoStatus.UPLOADING else created,
                         "ready_at": created + timedelta(minutes=9) if status == ready else None,
                     },
                 )
@@ -742,7 +753,7 @@ class Command(BaseCommand):
             # 60 days of usage. This month: ~82 % of 300 GB + the 100 GB top-up, spread unevenly.
             from apps.analytics.models import BandwidthDaily
 
-            gb = 1024**3
+            gb = metering.GB
             today = metering.utc_today(now)
             start, end = metering.month_bounds(growth, today)
             allowance = metering.bandwidth_limit_gb(growth, today)

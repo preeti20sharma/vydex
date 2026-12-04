@@ -2,3 +2,41 @@
 @import '@fontsource-variable/inter/index.css';
 @import '@fontsource-variable/plus-jakarta-sans/index.css';
 @import '@fontsource-variable/jetbrains-mono/index.css';
+
+/*
+ * Metric-matched fallbacks for the swap period (font-display: swap): local Arial, scaled to each
+ * web font's average advance width so text that paints before the web font arrives wraps the
+ * same way and nothing shifts on swap. Measured in Chrome on a pangram plus product copy, per
+ * weight band against Arial and Arial Bold. Line heights are set explicitly almost everywhere;
+ * Inter also gets its vertical metrics (ascent 0.969 em, descent 0.242 em, over the scale).
+ */
+@font-face {
+  font-family: 'Plus Jakarta Sans Fallback';
+  src: local('Arial'), local('ArialMT');
+  font-weight: 100 549;
+  size-adjust: 104%;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-weight: 550 900;
+  size-adjust: 100.9%;
+}
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('ArialMT');
+  font-weight: 100 549;
+  size-adjust: 106.8%;
+  ascent-override: 90.7%;
+  descent-override: 22.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-weight: 550 900;
+  size-adjust: 101.7%;
+  ascent-override: 95.3%;
+  descent-override: 23.8%;
+  line-gap-override: 0%;
+}

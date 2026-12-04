@@ -24,6 +24,9 @@ frontend/           pnpm workspace
   packages/mobile-sdk-react-native   React Native SDK (preview): WebView player, typed stubs
 sdks/flutter/       Flutter SDK (preview), outside the pnpm workspace
 integrations/       WordPress plugin (integrations/wordpress/vaultstream)
+frontend/e2e        Playwright end-to-end and axe tests (@vaultstream/e2e)
+loadtest/           Locust load test for the OTP and playback session endpoints
+docs/               Accessibility report and other project notes
 infra/              Docker Compose, nginx, MediaMTX, ClickHouse init, Terraform (AWS)
 .github/workflows/  CI
 ```
@@ -116,7 +119,7 @@ docker compose -f infra/docker-compose.yml exec web python manage.py seed_demo
 | uploader@vaultstream.dev | Uploader | `vaultstream-demo-2026` |
 | analyst@vaultstream.dev | Analyst | `vaultstream-demo-2026` |
 
-Demo Academy is on the Growth plan (started 25 days ago, for a year) and has one pending invitation (`new.editor@vaultstream.dev`, Admin). A second user, `trial@vaultstream.dev` (same password), owns **Tara's account**, which is on the free trial, so you can see the trial banner and limits. All demo addresses are already verified. Demo Academy also has a small library: nested folders, tags and seven videos covering every status, one of them in trash. These are records only, with no media files, so they have no posters and cannot be played. Upload a real file to see the pipeline. For playback, seeding also adds two player profiles, a watermark template, chapters and English captions on *Welcome to Demo Academy*, and an API key named **Demo server** (OTP creator level). The key's secret is printed once, the first time you run `seed_demo`; revoke it and make a new one in **Developers** if you lose it. Demo Academy also gets a Live Growth plan and four sample live streams (see [Live streaming](#live-streaming)); the key of *Studio test stream* is printed once too. For billing, Demo Academy has paid invoices (Starter, the upgrade to Growth with a credit, Live Growth and a 100 GB bandwidth top-up), one open storage top-up invoice awaiting payment, and 60 days of metered usage with this month at about 82 % of its bandwidth, so the 80 % warning shows. It also has two support tickets, one answered and one resolved.
+Demo Academy is on the Growth plan (started 25 days ago, for a year) and has one pending invitation (`new.editor@vaultstream.dev`, Admin). A second user, `trial@vaultstream.dev` (same password), owns **Tara's account**, which is on the free trial, so you can see the trial banner and limits. All demo addresses are already verified. Demo Academy also has a small library: nested folders, tags and 12 videos covering every status (ready, processing, queued, uploading, failed, and one in trash), plus the recording of a past live webinar. These are records only, with no media files, so they have no posters and cannot be played. Upload a real file to see the pipeline. For playback, seeding also adds two player profiles, a watermark template, chapters and English captions on *Welcome to Demo Academy*, and an API key named **Demo server** (OTP creator level). The key's secret is printed once, the first time you run `seed_demo`; revoke it and make a new one in **Developers** if you lose it. Demo Academy also gets a Live Growth plan and four sample live streams (see [Live streaming](#live-streaming)); the key of *Studio test stream* is printed once too. For billing, Demo Academy has paid invoices (Starter, the upgrade to Growth with a credit, Live Growth and a 100 GB bandwidth top-up), one open storage top-up invoice awaiting payment, and 60 days of metered usage with this month at about 82 % of its bandwidth, so the 80 % warning shows. It also has two support tickets, one answered and one resolved.
 
 The command refuses to run when `DEBUG` is off unless you pass `--allow-production`.
 
@@ -153,6 +156,9 @@ The command refuses to run when `DEBUG` is off unless you pass `--allow-producti
 | New migrations | `cd backend && python manage.py makemigrations` |
 | Format everything | `make fmt` |
 | Preview the built site | `cd frontend/apps/site && pnpm build && npx serve out` |
+| End-to-end tests | `cd frontend && pnpm --filter @vaultstream/e2e e2e` (see [Testing](#testing)) |
+| Lighthouse budget for the site | `cd frontend/apps/site && pnpm build && npx -y @lhci/cli@0.15.1 autorun --config=lighthouserc.json` |
+| Load test (smoke) | see [loadtest/README.md](loadtest/README.md) |
 
 ## Checks
 
@@ -169,7 +175,7 @@ cd frontend
 pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm build-storybook
 ```
 
-`make check` runs both. CI also migrates and seeds a real Postgres, runs `check --deploy` against the production settings, verifies that `schema.yml` and `openapi-public.yml` are current (a unit test checks this too), and builds the Docker images.
+`make check` runs both. The dashboard build fails if it goes over its bundle budget (see [Performance budget](#performance-budget)). CI also migrates and seeds a real Postgres, runs `check --deploy` against the production settings, verifies that `schema.yml` and `openapi-public.yml` are current (a unit test checks this too), and builds the Docker images.
 
 ## Architecture notes
 
@@ -188,7 +194,7 @@ Sign-in is [django-allauth](https://docs.allauth.org/) in headless mode. The das
 - **Google and Microsoft** sign-in need your own OAuth apps, which are free. Set `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` and `MICROSOFT_CLIENT_ID`/`MICROSOFT_CLIENT_SECRET` (plus `MICROSOFT_TENANT_ID`, default `common`). Register the redirect URIs `{API origin}/api/auth/accounts/google/login/callback/` and `{API origin}/api/auth/accounts/microsoft/login/callback/`. In local development the dashboard proxies `/api` through Vite, so the origin is `http://localhost:5173`. Buttons for providers without a client id are shown disabled.
 - **Two-factor** is TOTP (any authenticator app) plus single-use recovery codes, from `allauth.mfa`. It is set up under Settings, Sign-in and security. Turning it on or off, regenerating codes and changing the password ask for the password (or a code) again.
 - **Brute force.** django-axes locks an email and IP pair for 30 minutes after 5 failed sign-ins; the API answers 429 `{"code": "locked_out"}`. allauth also rate-limits logins, signups, code requests and resets per IP and per key.
-- **Organizations and the trial.** Each new signup gets an organization named after them ("Ada's account") and a free trial whose terms come from the `trial` block of [plans.json](plans.json): 30 days, 5 GB of bandwidth, 10 GB of storage, up to 4 videos, 3 team seats, and every feature except FairPlay. A person gets one trial: organizations they create later start without a plan. Lapsed trials are marked expired by the `expire_plans` Celery beat task. The sidebar meters show live storage and video counts; bandwidth reads zero until metering arrives with analytics and billing.
+- **Organizations and the trial.** Each new signup gets an organization named after them ("Ada's account") and a free trial whose terms come from the `trial` block of [plans.json](plans.json): 30 days, 5 GB of bandwidth, 10 GB of storage, up to 4 videos, 3 team seats, and every feature except FairPlay. A person gets one trial: organizations they create later start without a plan. Lapsed trials are marked expired by the `expire_plans` Celery beat task. The sidebar meters show storage, video counts and this month's bandwidth (see [Billing](#billing)). Sizes everywhere are decimal: 1 GB is 1,000,000,000 bytes, in the dashboard, the meters and billing.
 - **Team.** Owners and admins invite people by email under Team. An invitation link is valid for 7 days and only the address it was sent to can accept it. Someone without an account who opens the link signs up straight into that organization, without a trial. Members and pending invitations both use a seat. An organization always keeps at least one owner, and only owners can make or change owners. Roles and their capabilities are listed on the Team page and in `apps/core/roles.py`.
 
 ## Video library and processing
@@ -365,7 +371,7 @@ The audit log records changes made with a key and adds the key's prefix to the e
 
 **Errors.** Every error is JSON with a stable `code` and a readable `message`, for example `{"code": "video_not_found", "message": "No video with this id."}`. Validation errors (`code: invalid`) add `details` per field. Plan limits answer 402.
 
-**Usage.** Requests, errors (4xx and 5xx, 429s included) and 429s are counted per key per day. **Developers** charts the last 30 days from `GET /api/app/developers/usage/`.
+**Usage.** Requests, errors (4xx and 5xx, 429s included) and 429s are counted per key per day. **Developers** charts the last 30 days from `GET /api/app/developers/usage/`. With `API_USAGE_BUFFER=true` (the default outside local and test settings; needs Redis) the counters go to a Redis hash instead of the database, and the `flush_api_usage` Beat task writes them every `API_USAGE_FLUSH_SECONDS` (30). The usage report adds counts that are not yet flushed, so the chart is never behind. Without Redis the buffer falls back to process memory.
 
 **Endpoints.** Paths are relative to `/v1`.
 
@@ -561,7 +567,7 @@ Both stores answer the same questions. `apps/analytics/tests/test_store_contract
 
 **Account security** (`/api/app/security/`, needs *Manage security*):
 - `settings/`: an account domain whitelist that applies on top of every OTP's whitelist, or replaces them with `override_whitelists`. Country and IP lists in `block` or `allow` mode. Country rules fail closed when the viewer's country is unknown (see `GEOIP_COUNTRY_HEADER`).
-- `original-download/`: turns original-file downloads on for 24 hours. Owners and admins get an email, the audit log records it, and an hourly task turns it off again.
+- `original-download/`: turns original-file downloads on for 24 hours. Owners and admins get an email, the audit log records it, and an hourly task turns it off again. While it is on, the video drawer shows **Download original**, which calls `POST /api/app/videos/{id}/original/` (needs *Edit content*) for a 5-minute signed link to the uploaded file. Each link is audit-logged (`video.original_downloaded`); with the switch off the answer is `403 original_download_disabled`.
 - `fairplay/`: FairPlay status (`provider_required`, `plan_excluded`, `certificate_required` or `ready`) with the DRM provider's status, and the Apple certificate upload, which is validated and stored encrypted.
 
 **Public API:** `GET /v1/analytics/videos/{id}` and `GET /v1/analytics/users/{userId}`, at the viewer level. The second needs a plan with per-viewer analytics.
@@ -723,7 +729,7 @@ Moderator socket: `ws(s)://{api}/ws/live/{streamId}/moderate/`. It uses the dash
 - **Start it.** `docker compose -f infra/docker-compose.yml up -d` builds the `mediamtx` service from the `live` target and sets `LIVE_HOOK_URL=http://web:8000/internal/live`. Both containers share `LIVE_HOOK_SECRET`.
 - **Publish.** Point OBS at `rtmp://localhost:1935/live`.
 - **Demo data.** `seed_demo` adds a Live Growth plan to Demo Academy and four streams:
-  - **Office hours (sample):** looks live, with health history, chat, an open poll and a draft quiz. It refuses real encoders.
+  - **Office hours (sample):** looks live, with health history, chat, an open poll and a draft quiz. It refuses real encoders. It has no video segments, so playback sessions for it answer `409 sample_stream`, and the dashboard's preview shows the player in demo mode, with the watermark, and a note explaining why.
   - **Studio test stream:** for OBS. Its key is printed once.
   - **Spring launch Q&A:** scheduled.
   - **A past webinar:** its recording is in **Live recordings**.
@@ -878,6 +884,53 @@ DRM key rows are never released by the ClearKey or AES-128 key endpoints. Withou
 
 **Not yet.** Real vendor adapters (no paid vendor chosen), DRM for live streams, the native mobile players, offline downloads in the SDKs, and integrity verdict verification.
 
+## Testing
+
+- **Backend:** `pytest` in `backend/`. Notable suites:
+  - `apps/core/tests/test_tenant_isolation.py` walks every `/api/app/` and `/v1/` route with a second organization's session and API key, in every method, and checks that none of Demo Academy's records can be read, listed or changed.
+  - `apps/playback/tests/test_hot_paths.py` holds the query budgets of the OTP and session endpoints (`django_assert_max_num_queries`).
+- **Unit and component tests:** `cd frontend && pnpm test` (Vitest). The dashboard and player also run axe in jsdom; colour contrast is not checked there.
+- **End-to-end tests** live in `frontend/e2e` (Playwright, `@vaultstream/e2e`).
+  - Run: `cd frontend && pnpm --filter @vaultstream/e2e e2e`. Install a browser first with `pnpm --filter @vaultstream/e2e exec playwright install chromium`, or use an installed Chrome with `E2E_CHANNEL=chrome`.
+  - The suite starts whatever is not already running: the API on :8000 (`config.settings.local`; run `python manage.py seed_demo` first), the dashboard on :5173, the player on :5174 and the site on :3000. Override the URLs with `E2E_API_URL`, `E2E_DASHBOARD_URL`, `E2E_PLAYER_URL` and `E2E_SITE_URL`.
+  - It runs two projects, `desktop-chrome` and `mobile` (Pixel 7). Traces are kept on failure; open the report with `pnpm --filter @vaultstream/e2e e2e:report`.
+  - Flows: sign-in and signup, the video library, player studio, webhooks and the delivery log, a manual billing order, the piracy CSV, the marketing home, pricing and tools, the player (OTP, playback, watermark, heartbeats, a refused embed) and keyboard-only use.
+  - The full upload-to-playback flow (`tests/pipeline.spec.ts`) needs the Docker Compose stack and ffmpeg; enable it with `E2E_PIPELINE=1`. Set `E2E_MAILPIT_URL=http://localhost:8025` to finish the signup email check. CI runs both in the `e2e` job.
+
+## Accessibility
+
+Vaultstream targets WCAG 2.1 AA.
+- `frontend/e2e/tests/a11y.spec.ts` runs axe-core (WCAG 2.0 and 2.1, A and AA) on the site home, pricing and a tool page; the dashboard overview, videos, player studio and billing; and the player. The site and dashboard are checked in light and dark mode, at desktop and phone sizes. A failing check attaches the axe JSON to the Playwright report.
+- `tests/keyboard.spec.ts` and the player tests check keyboard-only use: the skip link, menus, the phone drawer and the player menus.
+- Results, fixes and known issues are in [docs/accessibility.md](docs/accessibility.md).
+- Use the `text-success-strong`, `text-warning-strong` and `text-danger-strong` tokens for status text. The plain `success`, `warning` and `danger` colours are for fills and icons only.
+
+## Performance budget
+
+- **Marketing site.** [apps/site/lighthouserc.json](frontend/apps/site/lighthouserc.json) runs Lighthouse CI (desktop preset, median of 3 runs) on the home, pricing, DRM, a tool and the developers page. It fails below 95 in performance, accessibility, best practices or SEO, at an LCP over 2 s, a CLS over 0.05, more than 330 KB of script or 130 KB of fonts. `lighthouserc.mobile.json` runs the mobile preset with the performance and LCP checks as warnings only (mobile LCP is about 3.2 to 3.7 s today). The `lighthouse` CI job is advisory (`continue-on-error`) because shared runners' CPU varies.
+- **Fonts.** The site build preloads the fonts the first paint uses (`scripts/preload-fonts.mjs`), and `packages/ui/src/styles/fonts.css` has metric-matched fallbacks, so text and prices do not shift when the web fonts arrive.
+- **Dashboard.** `vite build` is followed by `scripts/check-size.mjs`, which fails the build over 475 KB gzip of initial JS, 130 KB for the entry chunk or 150 KB for any lazy route chunk.
+- **Player.** 150 KB gzip, excluding Shaka (checked by its build).
+
+## Load test
+
+[loadtest/](loadtest/README.md) has a Locust test for the OTP and playback session endpoints at a target of 1,000 requests a second, with the request mix, the setup command (`python manage.py loadtest_setup`), the topology it needs and the query budget. Only a local smoke run has been done so far; its numbers are in that README.
+
+## Security hardening
+
+- **Headers.** The production settings send HSTS (2 years, preload) and secure cookies; every environment sends a CSP from django-csp with `frame-ancestors 'none'` and `X-Frame-Options: DENY`. The nginx config ([infra/nginx/nginx.conf](infra/nginx/nginx.conf)) adds HSTS on HTTPS and a CSP for the dashboard under `/app/`. The player is meant to be framed, so its embed rules are enforced per OTP (domain whitelist), not by `frame-ancestors`.
+- **Tenant isolation** is tested route by route (see [Testing](#testing)).
+- **Rate limits on sign-in.** django-axes locks an email and IP pair after 5 failures; allauth limits failed logins (`400 too_many_login_attempts`), password reset requests and signups (429). Tests cover all three.
+- **Audit log.** Sign-ins, password changes and resets, two-factor changes, API keys, webhooks, policies, security settings, restores, original-file downloads, data exports and organization deletion are recorded. Entries are written to every organization the person belongs to for account-level events.
+- **Secrets** come only from the environment. In production, populate it from a secret store (for example AWS Secrets Manager or SSM Parameter Store through the task definition); nothing is read from files in the repo. The production settings do not load without `DJANGO_SECRET_KEY` and `PLAYBACK_INFO_SIGNING_KEY`, and `check --deploy` runs in CI.
+- **Known gaps.** The Terraform skeleton does not yet set response headers on CloudFront, and the nginx CSP has not been checked in a browser.
+
+## Data export and deletion (GDPR)
+
+Under **Settings, Organization**:
+- **Export your data** (owners and admins; `POST /api/app/organization/exports/`) builds a ZIP of JSON files in the background: the organization, members and invitations, and every record it owns (videos, captions, chapters, players, policies, live streams and chat, analytics findings, invoices, tickets, the audit log), with a `manifest.json`. Secrets (key hashes, tokens, certificates, content keys) are left out. The person who asked gets an email; the file can be downloaded for 7 days (`exports/{id}/download/`, audit-logged) and is then deleted by the hourly `purge_trash` task. One export every 10 minutes.
+- **Delete organization** (owners; `POST /api/app/organization/delete/` with `{"confirm": "<name>"}`) stops everything at once: the organization is deactivated, API keys revoked and webhooks disabled. The `purge_organization` task then deletes every video file, live recording, export, analytics event and record. Paid invoices and their payments are kept, because tax law requires it, on an anonymous "Deleted organization" with no members; an organization without invoices is deleted entirely.
+
 ## Build phases
 
 | Phase | Scope | Status |
@@ -893,7 +946,7 @@ DRM key rows are never released by the ClearKey or AES-128 key endpoints. Withou
 | 9 | Billing, usage metering, top-ups, invoices, team seats, support | Done |
 | 10 | Free tools | Done |
 | 11 | Multi-DRM adapter, mobile SDK stubs, WordPress plugin | Done |
-| 12 | Hardening: e2e, load test, accessibility audit, performance budget | Planned |
+| 12 | Hardening: e2e, load test, accessibility audit, performance budget, security review, GDPR export and delete | Done |
 
 ## Version pins
 

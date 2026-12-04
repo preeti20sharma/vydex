@@ -530,6 +530,10 @@ WEBHOOK_TIMEOUT = env.int("WEBHOOK_TIMEOUT", default=10)
 # switched off and the change audit-logged.
 WEBHOOK_AUTO_DISABLE_DAYS = env.int("WEBHOOK_AUTO_DISABLE_DAYS", default=5)
 WEBHOOK_AUTO_DISABLE_MIN_FAILURES = env.int("WEBHOOK_AUTO_DISABLE_MIN_FAILURES", default=15)
+# Public API usage counters (Developers > Usage). On: each request is one Redis HINCRBY and
+# workers.maintenance.flush_api_usage writes the totals every API_USAGE_FLUSH_SECONDS (read by
+# config/celery.py). Off: each request updates its ApiUsageDaily row at once.
+API_USAGE_BUFFER = env.bool("API_USAGE_BUFFER", default=True)
 
 # ----------------------------------------------------------------------------- analytics
 # Event store: clickhouse (Docker, production) or sql (Django models; local runs and tests).
@@ -554,7 +558,7 @@ TRANSCODE_TIMEOUT = env.int("TRANSCODE_TIMEOUT", default=4 * 60 * 60)
 MEDIA_WORK_DIR = env(
     "MEDIA_WORK_DIR", default=str(Path(tempfile.gettempdir()) / "vaultstream-work")
 )
-MAX_UPLOAD_BYTES = env.int("MAX_UPLOAD_BYTES", default=100 * 1024**3)
+MAX_UPLOAD_BYTES = env.int("MAX_UPLOAD_BYTES", default=100 * 10**9)  # decimal, as displayed
 # URL imports refuse private and loopback addresses. Turn this on only for local development.
 IMPORT_ALLOW_PRIVATE_NETWORKS = env.bool("IMPORT_ALLOW_PRIVATE_NETWORKS", default=False)
 # Automatic captions with faster-whisper on our own workers (pip install ".[captions]").

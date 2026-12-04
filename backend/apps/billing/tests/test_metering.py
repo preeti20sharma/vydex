@@ -24,7 +24,7 @@ from workers.maintenance import expire_plans, rollup_usage
 
 pytestmark = pytest.mark.django_db
 
-GB = 1024**3
+GB = 10**9
 
 
 @pytest.fixture(autouse=True)

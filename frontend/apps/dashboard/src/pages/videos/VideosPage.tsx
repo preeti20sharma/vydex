@@ -99,19 +99,24 @@ function VideoCard({
 
   return (
     <Card padding="none" className="flex flex-col overflow-hidden">
-      <button
-        type="button"
-        onClick={onOpen}
-        className="relative block text-left"
-        aria-label={`Open ${video.title}`}
-      >
-        <Poster video={video} />
+      <div className="relative">
+        {/* A larger click target for the title button below, which is the one keyboard and
+            screen-reader users get; one control per card instead of two with the same job. */}
+        <button
+          type="button"
+          onClick={onOpen}
+          className="block w-full text-left"
+          tabIndex={-1}
+          aria-hidden
+        >
+          <Poster video={video} />
+        </button>
         {video.status !== 'ready' ? (
-          <span className="absolute left-2 top-2 rounded-full bg-card/95">
+          <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-card/95">
             <StatusPill status={video.status} progress={video.progress} />
           </span>
         ) : null}
-      </button>
+      </div>
       <div className="flex flex-1 flex-col gap-1 p-3">
         <button
           type="button"

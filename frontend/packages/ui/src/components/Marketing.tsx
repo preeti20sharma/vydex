@@ -76,7 +76,7 @@ export function LogoMarquee({
   return (
     <section
       aria-label={label}
-      className="group relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]"
+      className="group relative w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]"
     >
       <ul
         className="animate-marquee flex w-max group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused] motion-reduce:w-full motion-reduce:flex-wrap motion-reduce:justify-center"
@@ -118,9 +118,12 @@ export function TestimonialRail({
   };
   return (
     <section aria-label={label}>
+      {/* Focusable so keyboard users can scroll the rail with the arrow keys. */}
       <ul
         ref={rail}
-        className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-width:none]"
+        tabIndex={0}
+        aria-label={label}
+        className="flex snap-x snap-mandatory gap-4 overflow-x-auto rounded-card pb-4 outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring"
       >
         {items.map((t) => (
           <li key={`${t.name}-${t.company}`} className="w-[85%] shrink-0 snap-start sm:w-[420px]">

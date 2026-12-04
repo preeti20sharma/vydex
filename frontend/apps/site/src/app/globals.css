@@ -58,3 +58,19 @@
     font-weight: 600;
   }
 }
+
+/* VideoScene's clouds (components/mocks/parts.tsx): a compositor-only transform animation. */
+.vs-clouds {
+  animation: vs-drift 40s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes vs-drift {
+  50% {
+    transform: translateX(8%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vs-clouds {
+    animation: none;
+  }
+}

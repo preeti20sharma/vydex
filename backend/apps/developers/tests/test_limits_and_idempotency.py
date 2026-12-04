@@ -274,3 +274,112 @@ def test_usage_dashboard_endpoint(
     analyst = APIClient()
     analyst.force_login(make_member(org, Role.ANALYST))
     assert analyst.get("/api/app/developers/usage/").status_code == 403
+
+
+# ----------------------------------------------------------------------------- usage buffer
+
+
+@pytest.fixture(params=["memory", "redis"])
+def usage_buffer(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> Any:
+    """The usage buffer with its in-process fallback, and with a (fake) Redis."""
+    if request.param == "redis":
+        import fakeredis
+
+        client = fakeredis.FakeRedis()
+        monkeypatch.setattr(usage, "_redis", lambda: client)
+    usage.clear()
+    with override_settings(API_USAGE_BUFFER=True):
+        yield request.param
+    usage.clear()
+
+
+@override_settings(API_RATE_LIMITS=TIGHT)
+def test_buffered_usage_writes_nothing_until_flushed(
+    usage_buffer: str, viewer: APIClient, plan: Organization, org: Organization
+) -> None:
+    from apps.core.tenancy import tenant_context
+
+    viewer.get("/v1/folders")
+    viewer.get("/v1/folders/999")  # 404
+    viewer.get("/v1/folders")
+    viewer.get("/v1/folders")  # 429
+    assert not ApiUsageDaily.unscoped.exists()
+    # The report already counts what is waiting.
+    with tenant_context(org):
+        assert usage.report()["totals"] == {"requests": 4, "errors": 2, "throttled": 1}
+
+    assert usage.flush() == 1
+    row = ApiUsageDaily.unscoped.get()
+    assert (row.requests, row.errors, row.throttled) == (4, 2, 1)
+    assert usage.pending() == {}
+    assert usage.flush() == 0  # nothing left: no double counting
+
+    viewer.get("/v1/folders")  # still throttled
+    usage.flush()
+    row.refresh_from_db()
+    assert (row.requests, row.errors, row.throttled) == (5, 3, 2)
+    with tenant_context(org):
+        assert usage.report()["totals"]["requests"] == 5
+
+
+def test_buffered_usage_request_path_makes_no_usage_queries(
+    usage_buffer: str, org: Organization, owner: User
+) -> None:
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from apps.developers.services import create_key
+
+    key = create_key(org, "Busy", "viewer", owner).key
+    with CaptureQueriesContext(connection) as queries:
+        for _ in range(50):
+            usage.record(key, 200)
+    assert len(queries) == 0
+    usage.flush()
+    assert ApiUsageDaily.unscoped.get(api_key=key).requests == 50
+
+
+def test_buffered_usage_is_scoped_in_report(
+    usage_buffer: str, org: Organization, other_org: Organization, owner: User
+) -> None:
+    from apps.core.tenancy import tenant_context
+    from apps.developers.services import create_key
+
+    mine = create_key(org, "Mine", "viewer", owner).key
+    theirs = create_key(other_org, "Theirs", "viewer", None).key
+    usage.record(mine, 200)
+    usage.record(theirs, 200)
+    usage.record(theirs, 500)
+    with tenant_context(org):
+        report = usage.report()
+    assert report["totals"]["requests"] == 1
+    assert [k["name"] for k in report["keys"]] == ["Mine"]
+
+
+def test_failed_flush_puts_counts_back(
+    usage_buffer: str, org: Organization, owner: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from apps.developers.services import create_key
+
+    key = create_key(org, "Flaky", "viewer", owner).key
+    usage.record(key, 200)
+    usage.record(key, 429)
+
+    def broken(*args: Any, **kwargs: Any) -> None:
+        raise RuntimeError("database down")
+
+    original = usage._apply
+    monkeypatch.setattr(usage, "_apply", broken)
+    assert usage.flush() == 0
+    assert sum(usage.pending().values()) == 4  # 2 requests, 1 error, 1 throttled
+    monkeypatch.setattr(usage, "_apply", original)
+    assert usage.flush() == 1
+    row = ApiUsageDaily.unscoped.get(api_key=key)
+    assert (row.requests, row.errors, row.throttled) == (2, 1, 1)
+
+
+def test_flush_task_is_scheduled() -> None:
+    from config.celery import app
+
+    tasks = {entry["task"] for entry in app.conf.beat_schedule.values()}
+    assert "workers.maintenance.flush_api_usage" in tasks

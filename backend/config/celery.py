@@ -76,6 +76,11 @@ app.conf.beat_schedule = {
         "task": "workers.live.cleanup_sessions",
         "schedule": crontab(minute=40),
     },
+    "flush-api-usage": {
+        "task": "workers.maintenance.flush_api_usage",
+        "schedule": float(os.environ.get("API_USAGE_FLUSH_SECONDS", "30")),
+        "options": {"expires": 60},
+    },
     "expire-original-downloads": {
         "task": "workers.analytics.expire_original_downloads",
         "schedule": crontab(minute=20),

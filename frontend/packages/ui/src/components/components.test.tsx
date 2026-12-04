@@ -117,8 +117,13 @@ describe('FileDropzone', () => {
     expect(matchesAccept(srt, ['.srt', '.vtt'])).toBe(true);
     expect(matchesAccept(mp4, ['video/*'])).toBe(true);
     expect(matchesAccept(mp4, ['.srt'])).toBe(false);
-    expect(formatBytes(1536)).toBe('1.5 KB');
-    expect(formatBytes(5 * 1024 ** 3)).toBe('5.0 GB');
+    // Decimal units, like billing: 1 GB = 1000 MB.
+    expect(formatBytes(1500)).toBe('1.5 KB');
+    expect(formatBytes(5 * 10 ** 9)).toBe('5.0 GB');
+    expect(formatBytes(10 ** 9)).toBe('1.0 GB');
+    expect(formatBytes(999_600_000)).toBe('1.0 GB');
+    expect(formatBytes(954_000_000)).toBe('954 MB');
+    expect(formatBytes(400 * 10 ** 9)).toBe('400 GB');
   });
 
   it('splits accepted and rejected files', () => {
@@ -261,7 +266,7 @@ describe('ComparisonTable', () => {
 describe('StatTile', () => {
   it('exposes the final value to assistive tech', () => {
     wrap(<StatTile label="Videos" value={2400000} compact suffix="+" countUp={false} />);
-    expect(screen.getByLabelText('2.4M+')).toBeInTheDocument();
+    expect(screen.getByText('2.4M+', { selector: '.sr-only' })).toBeInTheDocument();
     expect(formatStat(1234.5, { decimals: 1 })).toBe('1,234.5');
   });
 });

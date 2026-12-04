@@ -221,6 +221,32 @@ describe('Live: stream detail', () => {
     await waitFor(() => expect(screen.queryByText(STREAM_KEY)).not.toBeInTheDocument());
   });
 
+  it('previews a sample stream in demo mode and says why, without asking for an OTP', async () => {
+    const { calls } = mockServer(
+      detail({ status: 'live', is_sample: true, title: 'Office hours (sample)' }),
+    );
+    renderApp(`/live/${STREAM_ID}`);
+    const frame = await screen.findByTitle('Demo preview of Office hours (sample)');
+    expect(frame.getAttribute('src')).toContain('demo=1');
+    expect(screen.getByText(/no encoder is sending video/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Start preview' })).not.toBeInTheDocument();
+    expect(calls.some((c) => c.path === `${STREAM}preview-otp/`)).toBe(false);
+  });
+
+  it('explains a sample_stream refusal from the preview', async () => {
+    const user = userEvent.setup({ delay: null });
+    mockServer({
+      ...detail({ status: 'live' }),
+      [`POST ${STREAM}preview-otp/`]: {
+        status: 409,
+        body: { code: 'sample_stream', message: 'This is a sample stream.' },
+      },
+    });
+    renderApp(`/live/${STREAM_ID}`);
+    await user.click(await screen.findByRole('button', { name: 'Start preview' }));
+    expect(await screen.findByText(/nothing to play/)).toBeVisible();
+  });
+
   it('asks before stopping a live stream', async () => {
     const user = userEvent.setup({ delay: null });
     let stream = liveStream({ status: 'live', viewers: 12 });

@@ -46,7 +46,7 @@ export const VIDEO_ACCEPT = [
   '.3gp',
 ];
 
-export const MAX_UPLOAD_BYTES = 100 * 1024 ** 3;
+export const MAX_UPLOAD_BYTES = 100 * 10 ** 9;
 
 /** The same checks as the upload dialog, for files dropped anywhere on the page. */
 export function matchesVideo(file: File): boolean {

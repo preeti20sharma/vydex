@@ -47,15 +47,19 @@ export function AppIntegrityMock() {
                   {!ran ? (
                     <span aria-hidden className="size-4 rounded-full border-2 border-border" />
                   ) : bad ? (
-                    <ErrorRounded sx={{ fontSize: 16 }} className="text-danger" aria-hidden />
+                    <ErrorRounded
+                      sx={{ fontSize: 16 }}
+                      className="text-danger-strong"
+                      aria-hidden
+                    />
                   ) : (
                     <CheckCircleRounded
                       sx={{ fontSize: 16 }}
-                      className="text-success"
+                      className="text-success-strong"
                       aria-hidden
                     />
                   )}
-                  <span className={bad && ran ? 'font-semibold text-danger' : 'text-text'}>
+                  <span className={bad && ran ? 'font-semibold text-danger-strong' : 'text-text'}>
                     {c.label}
                   </span>
                   <span className="sr-only">{!ran ? 'pending' : bad ? 'failed' : 'passed'}</span>

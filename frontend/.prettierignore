@@ -7,8 +7,14 @@ out
 storybook-static
 .docusaurus
 coverage
+.lighthouseci
+.lighthouseci-mobile
 pnpm-lock.yaml
 packages/api-client/src/schema.d.ts
 packages/ui/tokens.css
 apps/docs/docs/api
 apps/docs/static/openapi-public.yml
+e2e/test-results
+e2e/playwright-report
+e2e/blob-report
+e2e/.auth

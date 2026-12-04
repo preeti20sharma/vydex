@@ -95,7 +95,7 @@ export function PlayerMock({ compact = false }: { compact?: boolean }) {
               <button
                 type="button"
                 onClick={() => setQuality(cycle(QUALITIES, quality))}
-                aria-label={`Quality ${quality}. Change quality`}
+                aria-label={`Quality ${quality === 'Auto' ? 'HD (Auto)' : quality}. Change quality`}
                 className="rounded-md px-2 py-1 text-xs font-semibold hover:bg-white/15"
               >
                 {quality === 'Auto' ? 'HD' : quality}

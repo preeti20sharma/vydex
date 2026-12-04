@@ -108,7 +108,7 @@ export function SiteForm({
         role="status"
         className="flex flex-col items-start gap-3 rounded-card border border-border bg-card p-8 shadow-card"
       >
-        <CheckCircleRounded className="text-success" fontSize="large" aria-hidden />
+        <CheckCircleRounded className="text-success-strong" fontSize="large" aria-hidden />
         <h2 className="font-heading text-h3 font-bold text-text">{successTitle}</h2>
         <p className="text-text-muted">{successBody}</p>
       </div>

@@ -16,6 +16,7 @@ import TextField from '@mui/material/TextField';
 import { useMutation } from '@tanstack/react-query';
 import {
   Badge,
+  brand,
   DropdownMenu,
   Logo,
   ThemeModeToggle,
@@ -37,7 +38,8 @@ import { CreateOrganizationDialog } from './CreateOrganizationDialog';
 import { PlanBanner } from './PlanBanner';
 import { UploadPanel } from './UploadPanel';
 
-const GB = 1024 ** 3;
+/** Decimal, like billing (apps.billing.metering.GB). */
+const GB = 10 ** 9;
 
 function UsageCard({ sub, usage }: { sub: Subscription | null | undefined; usage?: Usage }) {
   if (!sub) {
@@ -92,7 +94,7 @@ function Sidebar({ me, onNavigate }: { me: Me; onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col">
       <div className="px-5 py-4">
-        <NavLink to="/" onClick={onNavigate} aria-label="Overview">
+        <NavLink to="/" onClick={onNavigate} aria-label={`${brand.name} overview`}>
           <Logo />
         </NavLink>
       </div>
@@ -257,7 +259,8 @@ function ProfileMenu({ me }: { me: Me }) {
   return (
     <DropdownMenu
       trigger={(props) => (
-        <IconButton {...props} aria-label="Account menu" size="small">
+        // The name includes the initials shown, so voice control users can say what they see.
+        <IconButton {...props} aria-label={`Account menu, ${initials}`} size="small">
           <Avatar sx={{ width: 32, height: 32, fontSize: 13, bgcolor: 'var(--primary)' }}>
             {initials}
           </Avatar>

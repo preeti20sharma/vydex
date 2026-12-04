@@ -3,7 +3,7 @@ import type { Schemas } from '@vaultstream/api-client';
 
 import { me } from './server';
 
-const GB = 1024 ** 3;
+const GB = 10 ** 9;
 
 const VOD_LIMITS = [
   { key: 'bandwidthGB', label: 'Bandwidth per month', unit: 'GB', tooltip: '' },

@@ -187,7 +187,7 @@ export function ViewersTab({ canManage }: { canManage: boolean }) {
     <div className="grid gap-6">
       <Kpis summary={summary.data?.data} />
       {summary.isError ? (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-sm text-danger-strong">
           The summary could not be loaded.{' '}
           <button
             type="button"

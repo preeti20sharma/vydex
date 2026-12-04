@@ -28,7 +28,7 @@ interface Support {
   burnIn: boolean;
 }
 
-const MAX_SIZE = 2 * 1024 ** 3;
+const MAX_SIZE = 2 * 10 ** 9;
 const mb = (bytes: number) => `${(bytes / 1e6).toFixed(bytes > 1e8 ? 0 : 1)} MB`;
 
 /**

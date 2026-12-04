@@ -186,15 +186,21 @@ def head(bucket: str, key: str) -> dict[str, Any] | None:
 
 
 def presigned_get(
-    bucket: str, key: str, seconds: int = PRESIGN_READ_SECONDS, *, public: bool = False
+    bucket: str,
+    key: str,
+    seconds: int = PRESIGN_READ_SECONDS,
+    *,
+    public: bool = False,
+    filename: str | None = None,
 ) -> str:
-    """``public=True`` for URLs handed to a browser; workers use the internal endpoint."""
+    """``public=True`` for URLs handed to a browser; workers use the internal endpoint.
+    ``filename`` makes the browser save the object under that name."""
     signing = signer() if public else client()
-    return str(
-        signing.generate_presigned_url(
-            "get_object", Params={"Bucket": bucket, "Key": key}, ExpiresIn=seconds
-        )
-    )
+    params = {"Bucket": bucket, "Key": key}
+    if filename:
+        safe = "".join(c for c in filename if c.isprintable() and c not in '"\\') or "download"
+        params["ResponseContentDisposition"] = f'attachment; filename="{safe}"'
+    return str(signing.generate_presigned_url("get_object", Params=params, ExpiresIn=seconds))
 
 
 def download(bucket: str, key: str, path: Path) -> None:

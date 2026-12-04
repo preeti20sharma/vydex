@@ -181,7 +181,8 @@ The [Live](/api/live) section of the API reference has the details.
 | [`POST /v1/live/{id}/otp`](/api/create-live-otp)     | otpCreator | A viewer OTP                                                |
 
 A player session for a stream that isn't live is refused with `409 stream_not_live`,
-`stream_scheduled` or `stream_ended`.
+`stream_scheduled` or `stream_ended`. Sample streams (demo data) look live but have no video,
+so their sessions and the dashboard preview answer `409 sample_stream`.
 
 ## Webhooks
 

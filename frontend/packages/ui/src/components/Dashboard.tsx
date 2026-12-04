@@ -183,11 +183,11 @@ export function UsageMeter({
       />
       <span className={`${compact ? 'text-[11px]' : 'text-xs'} text-text-muted`}>
         {level === 'exceeded' ? (
-          <span className="font-semibold text-danger">
+          <span className="font-semibold text-danger-strong">
             Limit reached. Top up to avoid interruptions.
           </span>
         ) : level === 'warning' ? (
-          <span className="font-semibold text-warning">{format(remaining)} left</span>
+          <span className="font-semibold text-warning-strong">{format(remaining)} left</span>
         ) : (
           `${format(remaining)} left`
         )}

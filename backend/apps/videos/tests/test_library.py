@@ -295,3 +295,55 @@ def test_other_organizations_videos_are_invisible(
     assert owner_client.post(f"{API}videos/bulk/", bulk, format="json").json() == {"count": 0}
     assert "Rival secret" not in ids(owner_client.get(f"{API}videos/?q=Rival"))
     Video.unscoped.get(pk=theirs.pk)  # untouched
+
+
+# ----------------------------------------------------------------------------- original download
+
+
+def test_original_download_needs_the_security_switch(
+    owner_client: APIClient,
+    plan: Organization,
+    owner: User,
+    other_org: Organization,
+    make_member: Callable[..., User],
+    s3: Any,
+) -> None:
+    from urllib.parse import parse_qs, urlparse
+
+    from apps.analytics.security import set_original_download
+
+    video = make(plan, "Lesson", source_filename="lesson one.mp4")
+    url = f"{API}videos/{video.public_id}/original/"
+
+    off = owner_client.post(url)
+    assert off.status_code == 403
+    assert off.json()["code"] == "original_download_disabled"
+
+    with tenant_context(plan):
+        set_original_download(plan, True, user=owner, request=None)
+    missing = owner_client.post(url)  # the switch is on, but no file was ever stored
+    assert missing.status_code == 404
+    assert missing.json()["code"] == "original_unavailable"
+
+    storage.upload_bytes(b"original", storage.source_bucket(), video.source_key, "video/mp4")
+    response = owner_client.post(url)
+    assert response.status_code == 200, response.content
+    body = response.json()
+    assert body["filename"] == "lesson one.mp4"
+    assert body["expires_in"] == 300
+    query = parse_qs(urlparse(body["url"]).query)
+    assert query["response-content-disposition"] == ['attachment; filename="lesson one.mp4"']
+    assert AuditLog.unscoped.filter(organization=plan, action="video.original_downloaded").exists()
+
+    # Roles without edit rights, and other organizations, can't get a link.
+    analyst = APIClient()
+    analyst.force_login(make_member(plan, Role.ANALYST))
+    assert analyst.post(url).status_code == 403
+    rival = APIClient()
+    rival.force_login(make_member(other_org, Role.OWNER))
+    assert rival.post(url).status_code == 404
+
+    # Switched off again (or expired): refused at once.
+    with tenant_context(plan):
+        set_original_download(plan, False, user=owner, request=None)
+    assert owner_client.post(url).status_code == 403

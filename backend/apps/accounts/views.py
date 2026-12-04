@@ -8,9 +8,11 @@ from __future__ import annotations
 
 from typing import Any, cast
 
+from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -28,10 +30,12 @@ from apps.core.tenancy import tenant_context
 from apps.videos.services import usage as video_usage
 
 from . import services
-from .models import Invitation, Membership, Organization, User
+from .models import DataExport, Invitation, Membership, Organization, User
 from .serializers import (
     CreateInvitationSerializer,
     CreateOrganizationSerializer,
+    DataExportSerializer,
+    DeleteOrganizationSerializer,
     InvitationPreviewSerializer,
     InvitationSerializer,
     MemberSerializer,
@@ -206,6 +210,86 @@ class OrganizationView(APIView):
                 name=org.name,
             )
         return Response(serializer.data)
+
+
+class DeleteOrganizationView(APIView):
+    permission_classes = [IsAuthenticated, HasActiveOrganization, requires(Capability.DELETE_ORG)]
+
+    @extend_schema(
+        tags=["organization"],
+        summary="Delete the active organization",
+        description="Owners only. Type the organization's name in `confirm`. The organization is "
+        "switched off at once (playback, API keys and webhooks stop) and every video file, event "
+        "and record is then deleted for good. Export your data first.",
+        request=DeleteOrganizationSerializer,
+        responses={204: None},
+    )
+    def post(self, request: Request) -> Response:
+        from . import gdpr
+
+        org: Organization = request.organization  # type: ignore[attr-defined]
+        serializer = DeleteOrganizationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        gdpr.delete_organization(org, _user(request), serializer.validated_data["confirm"], request)
+        request.session.pop(ORG_SESSION_KEY, None)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class DataExportsView(APIView):
+    """GDPR data exports of the active organization (owners and admins)."""
+
+    permission_classes = [IsAuthenticated, HasActiveOrganization, requires(Capability.MANAGE_ORG)]
+
+    @extend_schema(
+        tags=["organization"], summary="Data exports", responses=DataExportSerializer(many=True)
+    )
+    def get(self, request: Request) -> Response:
+        rows = DataExport.objects.select_related("requested_by")[:20]
+        return Response(DataExportSerializer(rows, many=True).data)
+
+    @extend_schema(
+        tags=["organization"],
+        summary="Request a data export",
+        description="Builds a ZIP of JSON files with the organization's data in the background "
+        "and emails you when it is ready. Secrets are never included.",
+        request=None,
+        responses={202: DataExportSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        from . import gdpr
+
+        org: Organization = request.organization  # type: ignore[attr-defined]
+        export = gdpr.request_export(org, _user(request), request)
+        return Response(DataExportSerializer(export).data, status=status.HTTP_202_ACCEPTED)
+
+
+class DataExportDownloadView(APIView):
+    permission_classes = [IsAuthenticated, HasActiveOrganization, requires(Capability.MANAGE_ORG)]
+
+    @extend_schema(
+        tags=["organization"],
+        summary="Download a data export",
+        responses={(200, "application/zip"): OpenApiTypes.BINARY},
+    )
+    def get(self, request: Request, pk: int) -> FileResponse:
+        from . import gdpr
+
+        export = get_object_or_404(DataExport.objects.all(), pk=pk)
+        handle = gdpr.open_export(export)
+        org: Organization = request.organization  # type: ignore[attr-defined]
+        audit.record(
+            organization=org,
+            actor=_user(request),
+            action="org.export_downloaded",
+            target=export,
+            request=request,
+        )
+        return FileResponse(
+            handle,
+            as_attachment=True,
+            filename=f"{org.slug}-export-{export.pk}.zip",
+            content_type="application/zip",
+        )
 
 
 # ----------------------------------------------------------------------------- team

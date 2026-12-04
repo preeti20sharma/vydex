@@ -73,6 +73,24 @@ describe('folders', () => {
 });
 
 describe('Videos page', () => {
+  it('says when the folder tree fails to load, with a retry', async () => {
+    const user = userEvent.setup();
+    let fail = true;
+    mockServer({
+      'GET /api/auth/browser/v1/auth/session': SESSION_OK,
+      'GET /api/app/me/': { body: me() },
+      'GET /api/app/videos/': page(INTRO),
+      'GET /api/app/folders/': () =>
+        fail ? { status: 500, body: { code: 'error', message: 'Boom' } } : { body: FOLDERS },
+      'GET /api/app/tags/': { body: [] },
+    });
+    renderApp('/videos');
+    const alert = await screen.findByText(/Folders didn’t load/, undefined, { timeout: 10_000 });
+    fail = false;
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: /^Module 1/ })).toBeInTheDocument();
+  });
+
   it('shows the library with statuses and filters through the API', async () => {
     const user = userEvent.setup();
     const { calls } = mockServer({

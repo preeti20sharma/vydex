@@ -77,15 +77,15 @@ const NOTICE: Record<NoticeTone, { icon: ReactNode; className: string }> = {
     className: 'border-border bg-bg text-text',
   },
   success: {
-    icon: <CheckCircleRounded fontSize="small" className="text-success" />,
+    icon: <CheckCircleRounded fontSize="small" className="text-success-strong" />,
     className: 'border-success/40 bg-success/10 text-text',
   },
   warning: {
-    icon: <WarningAmberRounded fontSize="small" className="text-warning" />,
+    icon: <WarningAmberRounded fontSize="small" className="text-warning-strong" />,
     className: 'border-warning/50 bg-warning/10 text-text',
   },
   danger: {
-    icon: <ErrorOutlineRounded fontSize="small" className="text-danger" />,
+    icon: <ErrorOutlineRounded fontSize="small" className="text-danger-strong" />,
     className: 'border-danger/40 bg-danger/10 text-text',
   },
 };

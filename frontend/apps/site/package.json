@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --port 3000",
-    "build": "next build && node scripts/check-links.mjs",
+    "build": "next build && node scripts/preload-fonts.mjs && node scripts/check-links.mjs",
     "start": "npx serve out -l 3000",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests"

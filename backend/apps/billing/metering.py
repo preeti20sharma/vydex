@@ -47,7 +47,7 @@ if TYPE_CHECKING:
 
 log = structlog.get_logger(__name__)
 
-GB = 1024**3
+GB = 10**9  # decimal, like CDN and cloud bandwidth billing: 1 GB = 1000 MB
 HOUR = 3600
 CACHE_SECONDS = 60
 CENT = Decimal("0.01")

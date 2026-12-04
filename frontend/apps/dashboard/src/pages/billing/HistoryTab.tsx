@@ -14,7 +14,7 @@ import {
   useToast,
   type Column,
 } from '@vaultstream/ui';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { FormAlert } from '../../components/FormAlert';
 import { ExternalButton } from '../../components/ExternalButton';
@@ -37,6 +37,9 @@ function InvoiceDialog({ id, onClose }: { id: number | null; onClose: () => void
   const toast = useToast();
   const invoice = useInvoice(id);
   const cancel = useCancelInvoice();
+  // The cancel button goes away once the invoice is cancelled: keyboard focus moves to the new
+  // status so it is announced and stays inside the dialog (Escape still closes it).
+  const statusRef = useRef<HTMLDivElement>(null);
   const data = invoice.data;
   return (
     <Dialog
@@ -57,7 +60,10 @@ function InvoiceDialog({ id, onClose }: { id: number | null; onClose: () => void
                 loading={cancel.isPending}
                 onClick={() =>
                   cancel.mutate(data.id, {
-                    onSuccess: () => toast.info(`Invoice ${data.number} cancelled.`),
+                    onSuccess: () => {
+                      statusRef.current?.focus();
+                      toast.info(`Invoice ${data.number} cancelled.`);
+                    },
                   })
                 }
               >
@@ -78,7 +84,11 @@ function InvoiceDialog({ id, onClose }: { id: number | null; onClose: () => void
         <ErrorState onRetry={() => void invoice.refetch()} />
       ) : (
         <div className="grid gap-4">
-          <div className="flex flex-wrap items-center gap-2 text-sm text-text-muted">
+          <div
+            ref={statusRef}
+            tabIndex={-1}
+            className="flex flex-wrap items-center gap-2 text-sm text-text-muted outline-none"
+          >
             <Badge
               tone={INVOICE_STATUS[data.status].tone}
               label={INVOICE_STATUS[data.status].label}

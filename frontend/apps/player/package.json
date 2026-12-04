@@ -24,6 +24,7 @@
     "@types/react-dom": "^19.1.0",
     "@vaultstream/ui": "workspace:*",
     "@vitejs/plugin-react": "^4.7.0",
+    "axe-core": "^4.14.1",
     "jsdom": "^26.1.0",
     "tailwindcss": "^4.1.0",
     "typescript": "~5.9.3",

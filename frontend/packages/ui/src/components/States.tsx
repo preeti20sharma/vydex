@@ -62,7 +62,7 @@ export function ErrorState({
     <div role="alert">
       <EmptyState
         compact
-        icon={<ErrorOutlineRounded className="text-danger" />}
+        icon={<ErrorOutlineRounded className="text-danger-strong" />}
         title={title}
         description={description}
         action={

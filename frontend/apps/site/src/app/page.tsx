@@ -155,7 +155,13 @@ export default function HomePage() {
           />
           <SampleLabel />
         </div>
-        <div className="overflow-x-auto rounded-card border border-border bg-card shadow-card">
+        {/* Scrolls sideways on phones, so it takes focus for the arrow keys. */}
+        <div
+          tabIndex={0}
+          role="region"
+          aria-labelledby="score-title"
+          className="overflow-x-auto rounded-card border border-border bg-card shadow-card outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <table className="w-full min-w-[640px] text-left">
             <caption className="sr-only">Scores out of 10 by approach</caption>
             <thead>

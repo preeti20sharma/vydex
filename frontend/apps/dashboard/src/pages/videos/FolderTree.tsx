@@ -224,7 +224,7 @@ export function FolderTree({
   onSelect: (folder: string | undefined) => void;
   onTrash: () => void;
 }) {
-  const { data: folders, isPending } = useFolders();
+  const { data: folders, isPending, isError, refetch } = useFolders();
   const [dialog, setDialog] = useState<FolderDialogState>(null);
   const nodes = flattenFolders(folders ?? []);
 
@@ -297,6 +297,17 @@ export function FolderTree({
           <Skeleton variant="text" />
           <Skeleton variant="text" />
         </div>
+      ) : isError ? (
+        <p role="alert" className="px-3 text-xs text-text-muted">
+          Folders didn’t load.{' '}
+          <button
+            type="button"
+            className="font-semibold text-primary underline-offset-2 hover:underline"
+            onClick={() => void refetch()}
+          >
+            Try again
+          </button>
+        </p>
       ) : nodes.length === 0 ? (
         <p className="px-3 text-xs text-text-muted">
           No folders yet. Folders keep courses and series together.

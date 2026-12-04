@@ -14,7 +14,7 @@ export function sampleOverview(today = utcToday()): Overview {
       date: utcDaysBefore(today, 29 - i),
       views,
       watch_hours: Math.round(views * 0.15 * 10) / 10,
-      bandwidth_bytes: Math.round(views * 42 * 1024 ** 2),
+      bandwidth_bytes: Math.round(views * 42 * 10 ** 6),
       blocked: (i * 7) % 5,
     };
   });
@@ -28,7 +28,7 @@ export function sampleOverview(today = utcToday()): Overview {
       viewers: Math.round(sum((p) => p.views) / 3.4),
       watch_hours: Math.round(sum((p) => p.watch_hours)),
       bandwidth_bytes: sum((p) => p.bandwidth_bytes),
-      storage_bytes: 18.4 * 1024 ** 3,
+      storage_bytes: 18.4 * 10 ** 9,
       blocked: sum((p) => p.blocked),
     },
     series,

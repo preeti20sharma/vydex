@@ -246,7 +246,7 @@ def test_bandwidth_topup_adds_to_this_month(owner_client: APIClient, org: Organi
     summary = owner_client.get(f"{BILLING}summary/").json()
     bandwidth = summary["subscriptions"][0]["meters"][0]
     assert bandwidth["key"] == "bandwidth"
-    assert bandwidth["topup"] == 500 * 1024**3
+    assert bandwidth["topup"] == 500 * 10**9
 
 
 def test_storage_topup_raises_the_upload_limit(owner_client: APIClient, org: Organization) -> None:
@@ -264,7 +264,7 @@ def test_storage_topup_raises_the_upload_limit(owner_client: APIClient, org: Org
         f"{BILLING}orders/", {"type": "topup", "pack_id": "storage-100"}, format="json"
     ).json()
     pay(data["invoice"]["id"])
-    assert remaining_storage(org) == before + 100 * 1024**3
+    assert remaining_storage(org) == before + 100 * 10**9
     topup = TopUp.unscoped.get(order_id=data["order"]["id"])
     assert topup.valid_until == sub.expires_at.date() + timedelta(days=1)
 

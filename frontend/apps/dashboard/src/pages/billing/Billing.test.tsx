@@ -181,7 +181,7 @@ describe('Usage in the shell', () => {
       'GET /api/auth/browser/v1/auth/session': SESSION_OK,
       'GET /api/app/me/': {
         body: meWithUsage({
-          bandwidth_bytes: 4.2 * 1024 ** 3,
+          bandwidth_bytes: 4.2 * 10 ** 9,
           warnings: [
             {
               metric: 'bandwidth',

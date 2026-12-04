@@ -371,7 +371,7 @@ function TwoFactorCard() {
             <Button
               variant="ghost"
               size="sm"
-              className="text-danger"
+              className="text-danger-strong"
               disabled={busy}
               onClick={() => setConfirmOff(true)}
             >

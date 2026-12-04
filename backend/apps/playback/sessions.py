@@ -38,13 +38,11 @@ from apps.billing import metering
 from apps.billing.services import current_subscription
 from apps.core.exceptions import ServiceError
 from apps.license import drm
-from apps.license.models import ContentKey
 from apps.license.providers import DRM_WRAPPING
 from apps.videos import storage
-from apps.videos.models import Chapter, FileKind, MediaFile, Subtitle, Video, VideoStatus
+from apps.videos.models import Video, VideoStatus
 
-from . import delivery, otp, rules, theme, watermark
-from .models import PlayerProfile
+from . import caching, delivery, otp, rules, theme, watermark
 
 ENCRYPTION_LABEL = drm.ENCRYPTED_LABEL
 PLAN_CACHE_SECONDS = 60
@@ -109,16 +107,16 @@ def _refuse(code: str, message: str, status: int = 403) -> ServiceError:
 
 
 def _profile(org_id: str, wanted: Any) -> dict[str, Any]:
-    profiles = PlayerProfile.unscoped.filter(organization_id=org_id)
-    chosen = None
+    found = caching.profiles(org_id)
+    options = None
     if wanted not in (None, ""):
         try:
-            chosen = profiles.filter(pk=int(wanted)).first()
+            options = found["options"].get(int(wanted))
         except (TypeError, ValueError):
-            chosen = None
-    if chosen is None:
-        chosen = profiles.filter(is_default=True).first()
-    return theme.normalize(chosen.options if chosen else {})
+            options = None
+    if options is None and found["default"] is not None:
+        options = found["options"].get(found["default"])
+    return theme.normalize(options or {})
 
 
 def start(
@@ -157,11 +155,7 @@ def start(
     ctx = ingest.viewer_context(viewer, claims, video.public_id)
     check_viewer(org_id, claims, viewer, ctx)
 
-    rows = list(
-        ContentKey.unscoped.filter(video=video, version=video.version).only(
-            "package", "kid", "wrapping", "version", "video_id"
-        )
-    )
+    rows = caching.content_keys(video.pk, video.version)
     if not rows:
         raise _refuse("video_unavailable", "This video is no longer available.", 404)
     session_drm = drm.for_video(org_id, video, rows)
@@ -255,10 +249,8 @@ def _response(
     license_base = delivery.license_base()
 
     sources = delivery.sources(token, prefix, packages, expires_at)
-    has_sprites = MediaFile.unscoped.filter(
-        video=video, version=video.version, kind=FileKind.SPRITE_VTT
-    ).exists()
-    if not has_sprites:
+    extras = caching.video_extras(video.pk, video.version)
+    if not extras["sprites"]:
         sources["thumbnails"] = None
 
     poster = None
@@ -268,21 +260,10 @@ def _response(
         )
 
     captions = [
-        {
-            "id": s.pk,
-            "language": s.language,
-            "label": s.label,
-            "default": s.is_default,
-            "url": f"{base}/v1/playback/captions/{token}/{s.pk}.vtt",
-        }
-        for s in Subtitle.unscoped.filter(
-            video=video, enabled=True, status=Subtitle.Status.READY
-        ).order_by("-is_default", "label")
+        {**track, "url": f"{base}/v1/playback/captions/{token}/{track['id']}.vtt"}
+        for track in extras["captions"]
     ]
-    chapters = [
-        {"start": c.start, "title": c.title}
-        for c in Chapter.unscoped.filter(video=video).order_by("start")
-    ]
+    chapters = extras["chapters"]
     layers = watermark.resolve(
         claims.get("watermark") or [],
         {

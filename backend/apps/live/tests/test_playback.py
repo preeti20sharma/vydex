@@ -151,6 +151,17 @@ def test_refusals_before_and_after_the_broadcast(
     assert ended.json()["code"] == "stream_ended"
 
 
+def test_a_sample_stream_says_it_is_a_sample(
+    s3: Any, server: APIClient, player: APIClient, stream: LiveStream, broadcast: LiveSession
+) -> None:
+    """Seeded sample streams look live but have nothing to play: say so, not "not started"."""
+    LiveStream.unscoped.filter(pk=stream.pk).update(is_sample=True)
+    refused = start(player, mint(server, stream))
+    assert refused.status_code == 409
+    assert refused.json()["code"] == "sample_stream"
+    assert "sample stream" in refused.json()["message"]
+
+
 def test_key_requests_stop_when_segments_are_deleted(
     s3: Any, server: APIClient, player: APIClient, stream: LiveStream, broadcast: LiveSession
 ) -> None:

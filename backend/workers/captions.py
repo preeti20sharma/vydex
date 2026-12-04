@@ -108,6 +108,9 @@ def transcribe(subtitle_pk: int, language: str = "auto") -> None:
         error_message="",
         language=subtitle.language if taken else final_language,
     )
+    from apps.playback.caching import invalidate_video
+
+    invalidate_video(subtitle.video_id)  # update() sends no signals
     log.info("captions.ready", subtitle=subtitle_pk, cues=len(clean), language=final_language)
     subtitle.refresh_from_db()
     signals.caption_generated.send(sender=Video, video=video, subtitle=subtitle)

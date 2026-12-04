@@ -3,7 +3,7 @@
 import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded';
 import MenuRounded from '@mui/icons-material/MenuRounded';
 import IconButton from '@mui/material/IconButton';
-import { Logo, MegaMenu, Sheet, ThemeModeToggle } from '@vaultstream/ui';
+import { brand, Logo, MegaMenu, Sheet, ThemeModeToggle } from '@vaultstream/ui';
 import NextLink from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -49,7 +49,7 @@ export function HeaderClient({
       }`}
     >
       <div className="content-width flex h-16 items-center gap-4">
-        <NextLink href="/" className="mr-2 rounded-lg" aria-label="Home">
+        <NextLink href="/" className="mr-2 rounded-lg" aria-label={`${brand.name} home`}>
           <Logo />
         </NextLink>
 

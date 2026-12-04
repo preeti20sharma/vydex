@@ -12,6 +12,17 @@ urlpatterns = [
     ),
     path("organizations/", views.OrganizationsView.as_view(), name="organizations"),
     path("organization/", views.OrganizationView.as_view(), name="organization"),
+    path(
+        "organization/delete/",
+        views.DeleteOrganizationView.as_view(),
+        name="organization-delete",
+    ),
+    path("organization/exports/", views.DataExportsView.as_view(), name="organization-exports"),
+    path(
+        "organization/exports/<int:pk>/download/",
+        views.DataExportDownloadView.as_view(),
+        name="organization-export-download",
+    ),
     path("team/", views.TeamView.as_view(), name="team"),
     path("team/members/<int:pk>/", views.MemberView.as_view(), name="team-member"),
     path("team/invitations/", views.InvitationsView.as_view(), name="team-invitations"),

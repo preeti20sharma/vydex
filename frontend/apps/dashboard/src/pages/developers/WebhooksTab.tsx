@@ -117,7 +117,7 @@ function EventPicker({
         </Button>
       </div>
       {error ? (
-        <p role="alert" className="text-xs font-semibold text-danger">
+        <p role="alert" className="text-xs font-semibold text-danger-strong">
           {error}
         </p>
       ) : null}

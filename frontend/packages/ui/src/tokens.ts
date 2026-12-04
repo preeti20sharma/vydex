@@ -27,6 +27,14 @@ export interface ColorTokens {
   success: string;
   warning: string;
   danger: string;
+  /**
+   * Status colours for text and icons: 4.5:1 on the card, the page and the 14 % tinted badge
+   * background in light mode (the fills above are too light for text there). Same as the fills in
+   * dark mode, where those already pass.
+   */
+  successStrong: string;
+  warningStrong: string;
+  dangerStrong: string;
   /** Focus ring colour. */
   ring: string;
 }
@@ -48,6 +56,9 @@ export const colors: Record<ColorMode, ColorTokens> = {
     success: '#10B981',
     warning: '#F59E0B',
     danger: '#E11D48',
+    successStrong: '#047857',
+    warningStrong: '#92400E',
+    dangerStrong: '#BE123C',
     ring: '#0F766E',
   },
   dark: {
@@ -66,14 +77,21 @@ export const colors: Record<ColorMode, ColorTokens> = {
     success: '#34D399',
     warning: '#FBBF24',
     danger: '#FB7185',
+    successStrong: '#34D399',
+    warningStrong: '#FBBF24',
+    dangerStrong: '#FB7185',
     ring: '#2DD4BF',
   },
 };
 
+/**
+ * The "Fallback" faces (styles/fonts.css) are local Arial resized to the web font's width, so
+ * text that paints before the web font arrives wraps the same way and nothing shifts on swap.
+ */
 export const fonts = {
   heading:
-    "'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif",
-  body: "'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif",
+    "'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', ui-sans-serif, system-ui, sans-serif",
+  body: "'Inter Variable', 'Inter', 'Inter Fallback', ui-sans-serif, system-ui, sans-serif",
   mono: "'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
 } as const;
 
