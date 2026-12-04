@@ -154,3 +154,120 @@ export function me(
     },
   };
 }
+
+// ----------------------------------------------------------------------------- developers
+
+export const WEBHOOK_EVENTS = [
+  { name: 'video:ready', description: 'The video can be played.' },
+  { name: 'video:error', description: 'Processing failed.' },
+  { name: 'video:deleted', description: 'The video was moved to the trash or deleted.' },
+];
+
+export function webhook(id: number, overrides: Record<string, unknown> = {}) {
+  return {
+    id,
+    url: `https://hooks.example.com/${id}`,
+    events: ['video:ready'],
+    description: '',
+    active: true,
+    created_by: 'Ada Lovelace',
+    created_at: '2026-12-01T10:00:00Z',
+    updated_at: '2026-12-01T10:00:00Z',
+    consecutive_failures: 0,
+    failing_since: null,
+    last_success_at: null,
+    last_failure_at: null,
+    disabled_at: null,
+    disabled_reason: '',
+    previous_secret_expires_at: null,
+    ...overrides,
+  };
+}
+
+export function delivery(id: number, overrides: Record<string, unknown> = {}) {
+  return {
+    id,
+    webhook: 1,
+    webhook_url: 'https://hooks.example.com/1',
+    message_id: `msg_${id}`,
+    event: 'video:ready',
+    status: 'failed',
+    attempts: 3,
+    response_code: 500,
+    error: 'HTTP 500',
+    duration_ms: 120,
+    last_attempt_at: '2026-12-02T10:00:00Z',
+    next_attempt_at: null,
+    is_test: false,
+    replay_of: null,
+    created_at: '2026-12-02T09:00:00Z',
+    payload: { hookId: 1, event: 'video:ready', time: 1764666000, payload: { id: 'abc' } },
+    response_body: 'Internal Server Error',
+    ...overrides,
+  };
+}
+
+export function deliveryPage(results: unknown[], count = results.length) {
+  return { count, next: null, previous: null, results };
+}
+
+export function policy(id: number, overrides: Record<string, unknown> = {}) {
+  return {
+    id,
+    name: `Policy ${id}`,
+    description: '',
+    ttl: null,
+    domains: [],
+    ip_geo: {},
+    watermark: [],
+    watermark_template: null,
+    player: null,
+    offline: { allowed: false },
+    created_at: '2026-12-01T10:00:00Z',
+    updated_at: '2026-12-01T10:00:00Z',
+    ...overrides,
+  };
+}
+
+/** A 30-day usage report; `perDay` requests a day for one key (0 for a quiet account). */
+export function usageReport(perDay = 10) {
+  const day = (i: number) => new Date(Date.UTC(2026, 10, 4 + i)).toISOString().slice(0, 10);
+  const series = Array.from({ length: 30 }, (_, i) => ({
+    date: day(i),
+    requests: perDay,
+    errors: perDay ? 1 : 0,
+    throttled: 0,
+  }));
+  const totals = { requests: perDay * 30, errors: perDay ? 30 : 0, throttled: 0 };
+  return {
+    start: day(0),
+    end: day(29),
+    total: series,
+    totals,
+    keys: perDay
+      ? [
+          {
+            id: 1,
+            name: 'Website',
+            prefix: 'ab1cd',
+            level: 'otpCreator',
+            is_active: true,
+            series,
+            totals,
+          },
+        ]
+      : [],
+  };
+}
+
+/** The lookups the Developers tabs make, empty, so each test registers only what it is about. */
+export const EMPTY_DEVELOPERS = {
+  'GET /api/app/developers/keys/': { body: [] },
+  'GET /api/app/developers/webhooks/': { body: [] },
+  'GET /api/app/developers/webhook-events/': { body: WEBHOOK_EVENTS },
+  'GET /api/app/developers/webhook-deliveries/': { body: deliveryPage([]) },
+  'GET /api/app/policies/': { body: [] },
+  'GET /api/app/player-profiles/': { body: [] },
+  'GET /api/app/watermark-templates/': { body: [] },
+  'GET /api/app/developers/usage/': { body: usageReport(0) },
+} satisfies Handlers;

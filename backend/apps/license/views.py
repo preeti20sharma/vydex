@@ -20,6 +20,7 @@ from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
+from apps.analytics import ingest
 from apps.playback import sessions
 
 from .providers import ProviderNotConfigured, get_provider
@@ -67,12 +68,15 @@ def hls_key(request: HttpRequest, kid: str) -> HttpResponse:
         return error
     assert session is not None  # noqa: S101
     if kid not in session["kids"]:
+        ingest.license_refused(session, "key_not_allowed")
         return _error("key_not_allowed", "This key is not part of the session's video.", 403)
     found = _keys([kid])
     if isinstance(found, JsonResponse):
         return found
     if kid not in found:
+        ingest.license_refused(session, "key_not_found")
         return _error("key_not_found", "Unknown key.", 404)
+    ingest.license_issued(session)
     return HttpResponse(found[kid], content_type="application/octet-stream", headers=NO_STORE)
 
 
@@ -100,13 +104,16 @@ def clearkey(request: HttpRequest) -> HttpResponse:
     try:
         body = json.loads(request.body or b"{}")
     except (ValueError, UnicodeDecodeError):
+        ingest.license_refused(session, "invalid_request")
         return _error("invalid_request", "Send a ClearKey license request.", 400)
     raw_kids = body.get("kids") if isinstance(body, dict) else None
     if not isinstance(raw_kids, list) or not 1 <= len(raw_kids) <= 16:
+        ingest.license_refused(session, "invalid_request")
         return _error("invalid_request", "Send a ClearKey license request.", 400)
     kids = [k for k in (_kid_hex(v) for v in raw_kids) if k]
     allowed = [k for k in kids if k in session["kids"]]
     if not allowed:
+        ingest.license_refused(session, "key_not_allowed")
         return _error("key_not_allowed", "These keys are not part of the session's video.", 403)
     found = _keys(allowed)
     if isinstance(found, JsonResponse):
@@ -115,4 +122,5 @@ def clearkey(request: HttpRequest) -> HttpResponse:
         {"kty": "oct", "kid": _b64url(bytes.fromhex(kid)), "k": _b64url(key)}
         for kid, key in found.items()
     ]
+    ingest.license_issued(session)
     return JsonResponse({"keys": keys, "type": "temporary"}, headers=NO_STORE)

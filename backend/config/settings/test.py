@@ -31,6 +31,9 @@ STORAGES = {
 STATIC_ROOT = None  # type: ignore[assignment]  # WhiteNoise skips the root in tests
 
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+
+ANALYTICS_STORE = "sql"
+ANALYTICS_BUFFER = False  # events are written at once; buffer tests turn it on
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # fast tests only
 AXES_ENABLED = False
 

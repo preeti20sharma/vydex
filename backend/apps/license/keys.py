@@ -71,3 +71,14 @@ def unwrap(encrypted_key: str, wrapping: str) -> bytes:
         blob = base64.b64decode(encrypted_key)
         return bytes(_kms().decrypt(CiphertextBlob=blob)["Plaintext"])
     return _fernet().decrypt(encrypted_key.encode())
+
+
+def encrypt_text(text: str) -> str:
+    """Fernet-encrypt a short secret for a database column (webhook signing secrets).
+
+    Always the local Fernet key, never KMS: these are read on every webhook delivery."""
+    return _fernet().encrypt(text.encode()).decode()
+
+
+def decrypt_text(token: str) -> str:
+    return _fernet().decrypt(token.encode()).decode()

@@ -1,3 +1,4 @@
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -51,3 +52,41 @@ def test_security_headers(client: Client) -> None:
     assert response["X-Frame-Options"] == "DENY"
     assert response["X-Content-Type-Options"] == "nosniff"
     assert "frame-ancestors 'none'" in response["Content-Security-Policy"]
+
+
+SCHEMA_FILES = {
+    "schema.yml": None,
+    "openapi-public.yml": "config.openapi.PUBLIC_SCHEMA_SETTINGS",
+}
+
+
+@pytest.mark.parametrize(("name", "custom_settings"), list(SCHEMA_FILES.items()))
+def test_committed_schemas_are_current(
+    name: str, custom_settings: str | None, tmp_path: Any
+) -> None:
+    """Regenerate with the commands in config/openapi.py when this fails."""
+    from django.conf import settings
+    from django.core.management import call_command
+
+    out = tmp_path / name
+    options: dict[str, Any] = {"file": str(out), "validate": True}
+    if custom_settings:
+        options["custom_settings"] = custom_settings
+    call_command("spectacular", **options)
+    committed = (settings.BASE_DIR / name).read_text(encoding="utf-8").replace("\r\n", "\n")
+    generated = out.read_text(encoding="utf-8").replace("\r\n", "\n")
+    assert generated == committed, f"{name} is stale: regenerate it (see config/openapi.py)"
+
+
+def test_public_openapi_document(client: Client) -> None:
+    response = client.get("/v1/openapi.json")
+    assert response.status_code == 200
+    schema = response.json()
+    assert schema["info"]["title"] == "Vaultstream public API"
+    paths = set(schema["paths"])
+    assert "/v1/videos" in paths
+    assert "/v1/hooks" in paths
+    assert "/v1/policy" in paths
+    assert all(p.startswith("/v1/") for p in paths)
+    assert not [p for p in paths if p.startswith("/v1/playback/")]
+    assert "Apisecret" in schema["components"]["securitySchemes"]

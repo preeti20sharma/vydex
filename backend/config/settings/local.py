@@ -21,6 +21,10 @@ CELERY_RESULT_BACKEND = "cache+memory://"
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
+# Analytics events in SQLite, written as they arrive (no ClickHouse, no Beat to flush a buffer).
+ANALYTICS_STORE = env("ANALYTICS_STORE", default="sql")
+ANALYTICS_BUFFER = env.bool("ANALYTICS_BUFFER", default=False)
+
 # No separate license service: the API answers key requests under /license/.
 LICENSE_IN_API = env.bool("LICENSE_IN_API", default=True)
 LICENSE_URL = env("LICENSE_URL", default=f"{API_URL}/license")

@@ -1,9 +1,15 @@
 """Playback sessions: the player trades an OTP for one.
 
 ``start`` runs every check the brief lists, in order: the OTP is valid and matches
-``playbackInfo``, the video is ready, the organization's plan is in force, the embedding site,
-IP and country are allowed, and a dynamic OTP is not being reused by a second viewer. It then
-stores the session in the cache and builds everything the player needs.
+``playbackInfo``, the video is ready, the organization's plan is in force, the viewer's userId
+or IP is not blocked, the embedding site, IP and country pass the OTP's rules and then the
+account-wide ones (``apps.analytics.security``), a dynamic OTP is not being reused by a second
+viewer, and the userId is under the account's concurrent-session limit. It then stores the
+session in the cache and builds everything the player needs.
+
+Refusals after the OTP is identified are recorded as security events, and the piracy-relevant
+ones as findings (``apps.analytics.piracy``); a started session is recorded as a ``session``
+event, and its heartbeats keep it live for the concurrent-session checks.
 
 A session token is 32 random bytes, kept only as a SHA-256 hash. The license service and the media
 proxy accept it until it expires (``PLAYBACK_SESSION_TTL``).
@@ -22,6 +28,7 @@ from django.conf import settings
 from django.core.cache import cache
 
 from apps.accounts.models import Organization
+from apps.analytics import ingest, piracy, security
 from apps.billing.services import current_subscription
 from apps.core.exceptions import ServiceError
 from apps.license.models import ContentKey
@@ -42,10 +49,16 @@ class Viewer:
     country: str | None
     ancestor_origins: list[str]
     referrer: str
+    accept_language: str = ""
 
 
 def _key(token: str) -> str:
     return f"ps:{hashlib.sha256(token.encode()).hexdigest()}"
+
+
+def revoke(token: str) -> None:
+    """End a session at once (a viewer was blocked mid-playback)."""
+    cache.delete(_key(token))
 
 
 def lookup(token: str) -> dict[str, Any] | None:
@@ -125,19 +138,32 @@ def start(
     if not plan_in_force(org_id):
         raise _refuse("plan_inactive", "This video can't be played right now.", 403)
 
+    ctx = ingest.viewer_context(viewer, claims, video.public_id)
+
+    def refuse(code: str, message: str) -> ServiceError:
+        piracy.record_refusal(org_id, code, ctx)
+        return _refuse(code, message)
+
+    if piracy.blocked_entity(org_id, ctx["userId"], viewer.ip) is not None:
+        raise refuse("blocked", "Playback is blocked for this viewer. Contact the site owner.")
     host = rules.embedding_host(viewer.ancestor_origins, viewer.referrer)
+    account = security.config_for(org_id)
     refusal = rules.check(
-        domains=claims.get("domains") or [],
+        domains=security.domains_for(account, claims.get("domains") or []),
         ip_geo=claims.get("ipGeo") or {},
         host=host,
         ip=viewer.ip,
         country=viewer.country,
-    )
+    ) or security.check(account, host=host, ip=viewer.ip, country=viewer.country)
     if refusal:
-        raise _refuse(refusal.code, refusal.message)
+        raise refuse(refusal.code, refusal.message)
     if not otp.bind(claims, viewer.ip, viewer.user_agent):
-        raise _refuse(
-            "otp_reused", "This video link was opened somewhere else. Reload the page.", 403
+        raise refuse("otp_reused", "This video link was opened somewhere else. Reload the page.")
+    if piracy.concurrent_refusal(org_id, ctx):
+        raise refuse(
+            "concurrent_limit",
+            "This account is already watching on the maximum number of devices. "
+            "Close another player and try again.",
         )
 
     keys = {
@@ -163,8 +189,11 @@ def start(
         "ip": viewer.ip,
         "userId": claims.get("userId") or "",
         "exp": exp,
+        **ctx,
+        "sid": ingest.session_id(token),
     }
     cache.set(_key(token), session, timeout=ttl)
+    ingest.session_started(session)
     return _response(video, claims, session, token, viewer, player, set(keys))
 
 

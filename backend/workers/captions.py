@@ -13,9 +13,9 @@ import structlog
 from celery import shared_task
 from django.conf import settings
 
-from apps.videos import storage
+from apps.videos import signals, storage
 from apps.videos.captions import CaptionError, Cue, validate
-from apps.videos.models import Subtitle
+from apps.videos.models import Subtitle, Video
 from apps.videos.pipeline import run, workdir
 
 log = structlog.get_logger(__name__)
@@ -109,3 +109,5 @@ def transcribe(subtitle_pk: int, language: str = "auto") -> None:
         language=subtitle.language if taken else final_language,
     )
     log.info("captions.ready", subtitle=subtitle_pk, cues=len(clean), language=final_language)
+    subtitle.refresh_from_db()
+    signals.caption_generated.send(sender=Video, video=video, subtitle=subtitle)

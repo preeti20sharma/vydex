@@ -142,6 +142,9 @@ class Video(TenantModel):
         "videos.MediaFile", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
     storage_bytes = models.BigIntegerField(default=0, help_text="Source plus every output")
+    params = models.JSONField(
+        default=dict, blank=True, help_text="Custom key/value metadata (public API /params)"
+    )
 
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"

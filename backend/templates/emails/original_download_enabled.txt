@@ -1,0 +1,11 @@
+Hello,
+
+{{ enabled_by }} ({{ enabled_by_email }}) turned on original-file downloads for {{ org_name }} on {{ brand.name }}.
+
+While this is on, the original upload of a video can be downloaded without encryption or a watermark. It switches itself off at {{ expires_at }}.
+
+If you did not expect this, turn it off now under Security, Advanced:
+{{ settings_url }}
+
+The {{ brand.name }} team
+{{ brand.domain }}

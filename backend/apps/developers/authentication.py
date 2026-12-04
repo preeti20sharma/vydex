@@ -10,7 +10,6 @@ from rest_framework.authentication import BaseAuthentication, get_authorization_
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import BasePermission
 from rest_framework.request import Request
-from rest_framework.throttling import SimpleRateThrottle
 
 from apps.core.tenancy import set_current_organization
 from apps.developers.models import ApiKey, level_allows
@@ -65,18 +64,6 @@ def requires_level(level: str) -> type[BasePermission]:
 
     _RequiresLevel.__name__ = f"RequiresLevel_{level}"
     return _RequiresLevel
-
-
-class ApiKeyRateThrottle(SimpleRateThrottle):
-    """Requests per key (``DEFAULT_THROTTLE_RATES['apikey']``)."""
-
-    scope = "apikey"
-
-    def get_cache_key(self, request: Request, view: Any) -> str | None:
-        key = request.auth
-        if not isinstance(key, ApiKey):
-            return None
-        return self.cache_format % {"scope": self.scope, "ident": key.pk}
 
 
 class ApiKeyScheme(OpenApiAuthenticationExtension):

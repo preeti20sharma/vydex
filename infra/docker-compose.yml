@@ -15,6 +15,8 @@ x-backend-env: &backend-env
   CELERY_RESULT_BACKEND: redis://redis:6379/2
   CHANNELS_REDIS_URL: redis://redis:6379/3
   CLICKHOUSE_HOST: clickhouse
+  CLICKHOUSE_USER: vaultstream
+  CLICKHOUSE_PASSWORD: vaultstream
   AWS_S3_ENDPOINT_URL: http://minio:9000
   # Presigned upload URLs are opened by the browser, which reaches MinIO on localhost.
   AWS_S3_PUBLIC_ENDPOINT_URL: http://localhost:9000
@@ -36,6 +38,7 @@ x-backend: &backend
   depends_on:
     postgres: { condition: service_healthy }
     redis: { condition: service_healthy }
+    clickhouse: { condition: service_healthy }
   restart: unless-stopped
 
 services:
@@ -76,6 +79,10 @@ services:
       - ./clickhouse/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     ulimits:
       nofile: { soft: 262144, hard: 262144 }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8123/ping"]
+      interval: 5s
+      retries: 20
 
   minio:
     image: minio/minio:latest
@@ -124,6 +131,7 @@ services:
     <<: *backend
     command: >
       sh -c "python manage.py migrate --noinput &&
+             python manage.py analytics_migrate &&
              uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --reload --reload-dir /app"
     ports: ["8000:8000"]
     healthcheck:

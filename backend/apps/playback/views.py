@@ -19,7 +19,7 @@ from django.core.cache import cache
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_GET
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiExample, extend_schema
 from rest_framework import status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
@@ -29,19 +29,15 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.models import Organization, User
+from apps.analytics import ingest
 from apps.core.audit import client_ip
 from apps.core.permissions import HasActiveOrganization, requires
 from apps.core.roles import Capability
-from apps.developers.authentication import (
-    ApiKeyAuthentication,
-    ApiKeyRateThrottle,
-    requires_level,
-)
-from apps.developers.models import ApiKeyLevel
+from apps.developers.public import OTP_CREATOR, PublicApiView, public_schema
 from apps.videos import captions, storage
 from apps.videos.models import Chapter, Subtitle, Video
 
-from . import delivery, otp, services, sessions, theme
+from . import delivery, otp, policies, services, sessions, theme
 from .models import PlayerProfile, QuickEmbed, WatermarkTemplate
 from .serializers import (
     ChaptersSerializer,
@@ -98,18 +94,43 @@ def _write_perms(view: APIView, read: Perms, write: Perms) -> list[BasePermissio
 # ============================================================================= public API
 
 
-class OtpView(APIView):
+class OtpView(PublicApiView):
     """Mint a one-viewer OTP. Call it from your server for each page view; never from a browser."""
 
-    authentication_classes = [ApiKeyAuthentication]
-    permission_classes = [requires_level(ApiKeyLevel.OTP_CREATOR)]
-    throttle_classes = [ApiKeyRateThrottle]
+    levels = {"POST": OTP_CREATOR}
+    rate_scope = "otp"
 
-    @extend_schema(
+    @public_schema(
+        tag="Playback",
+        summary="Create an OTP",
+        level=OTP_CREATOR,
         operation_id="create_otp",
         request=OtpRequestSerializer,
         responses={200: OtpResponseSerializer},
-        tags=["Playback"],
+        errors=[400, 404, 409],
+        description=(
+            "Mint a one-time password for one viewer and one page view. Embed the player with "
+            "`otp` and `playbackInfo`. With `policyId`, the policy fills in every field the "
+            "request leaves out; fields you send win."
+        ),
+        examples=[
+            OpenApiExample(
+                "With a policy and a viewer watermark",
+                value={
+                    "policyId": "3",
+                    "userId": "learner-123",
+                    "email": "ada@example.com",
+                    "annotate": '[{"type":"rtext","text":"{email}","alpha":"0.6",'
+                    '"color":"0xFFFFFF","size":"15","interval":"5000"}]',
+                },
+                request_only=True,
+            ),
+            OpenApiExample(
+                "OTP",
+                value={"otp": "20160313versASE323...", "playbackInfo": "eyJ2aWRlb0lkIjoi..."},
+                response_only=True,
+            ),
+        ],
     )
     def post(self, request: Request, video_id: str) -> Response:
         serializer = OtpRequestSerializer(data=request.data)
@@ -118,9 +139,11 @@ class OtpView(APIView):
         video = Video.objects.filter(public_id=video_id).first()
         if video is None:
             return Response({"code": "video_not_found", "message": "No video with this id."}, 404)
-        claims = services.build_claims(org, video, serializer.claim_input())
-        ttl = serializer.validated_data.get("ttl", settings.OTP_DEFAULT_TTL)
-        token = otp.issue(claims, ttl)
+        given, ttl = policies.apply(
+            org, serializer.claim_input(), serializer.validated_data.get("ttl")
+        )
+        claims = services.build_claims(org, video, given)
+        token = otp.issue(claims, ttl or settings.OTP_DEFAULT_TTL)
         return Response({"otp": token, "playbackInfo": otp.playback_info(video.public_id)})
 
 
@@ -152,6 +175,7 @@ class PlaybackSessionView(APIView):
             country=country if len(country) == 2 and country.isalpha() else None,
             ancestor_origins=d.get("ancestorOrigins") or [],
             referrer=d.get("referrer", ""),
+            accept_language=request.headers.get("Accept-Language", "")[:200],
         )
         body = sessions.start(
             otp_token=d["otp"],
@@ -188,6 +212,7 @@ def media(request: HttpRequest, token: str, path: str) -> HttpResponse:
             return _json_error("not_found", "Not found.", 404)
         text = data.decode("utf-8")
         cache.set(cache_key, text, timeout=MANIFEST_CACHE_SECONDS)
+    ingest.manifest_fetched(session)
     if path.endswith(".m3u8"):
         text = delivery.rewrite_hls(text, token)
     return HttpResponse(

@@ -1,7 +1,9 @@
 """Create a demo organization with sign-in-ready users.
 
 Idempotent: running it twice leaves one copy of everything. Each build phase extends it (a sample
-library in phase 4, player profiles, watermarks, captions and an API key in phase 5, analytics and piracy events in phase 7, a live stream in phase 8).
+library in phase 4, player profiles, watermarks, captions and an API key in phase 5, a security
+policy, an inactive webhook with delivery history and API usage in phase 6, analytics events,
+piracy findings, blocks and a watch-time rule in phase 7, a live stream in phase 8).
 
     python manage.py seed_demo
 """
@@ -82,6 +84,8 @@ class Command(BaseCommand):
             audit.record(organization=org, actor=owner, action="demo.seeded")
         self._library(org, owner)
         api_secret = self._playback(org, owner)
+        self._developers(org, owner)
+        analytics = self._analytics(org, owner)
 
         trial_email = f"trial@{domain}"
         self._trial_user(trial_email)
@@ -92,6 +96,7 @@ class Command(BaseCommand):
         self.stdout.write(f"  {'trial':<9} {trial_email}  password: {DEMO_PASSWORD}  (own org)")
         if api_secret:
             self.stdout.write(f"  API key (OTP creator, shown once): {api_secret}")
+        self.stdout.write(f"  Analytics: {analytics}")
 
     def _trial_user(self, email: str) -> None:
         """A user who signed up on their own: own organization, free trial running."""
@@ -179,6 +184,107 @@ class Command(BaseCommand):
                 video.save()
                 Video.unscoped.filter(pk=video.pk).update(created_at=created)
                 video.tags.set(resolve_tags(org, tags))
+
+    def _developers(self, org: Organization, owner: User) -> None:
+        """A security policy, an inactive webhook to a placeholder URL with a few past
+        deliveries, and 30 days of API usage for the demo key."""
+        from apps.developers.models import (
+            ApiKey,
+            ApiUsageDaily,
+            DeliveryStatus,
+            Webhook,
+            WebhookDelivery,
+        )
+        from apps.developers.webhooks import SAMPLE_VIDEO, new_message_id, new_secret
+        from apps.license.keys import encrypt_text
+        from apps.playback.models import Policy, WatermarkTemplate
+
+        now = timezone.now()
+        with tenant_context(org):
+            template = WatermarkTemplate.objects.filter(name="Viewer email (moving)").first()
+            Policy.objects.get_or_create(
+                name="Course pages",
+                defaults={
+                    "description": "Demo Academy's LMS only, 10-minute OTPs, viewer watermark",
+                    "ttl": 600,
+                    "domains": ["academy.example.com", "*.academy.example.com"],
+                    "ip_geo": {},
+                    "watermark_template": template,
+                },
+            )
+            hook_url = "https://example.com/webhooks/vaultstream"
+            if not Webhook.objects.filter(url=hook_url).exists():
+                hook = Webhook.objects.create(
+                    url=hook_url,
+                    events=["video:ready", "video:error", "video:deleted", "caption:generated"],
+                    description="Demo endpoint (placeholder URL, switched off)",
+                    active=False,
+                    secret_encrypted=encrypt_text(new_secret()),
+                    created_by=owner,
+                    last_success_at=now - timedelta(days=2),
+                    last_failure_at=now - timedelta(days=1),
+                )
+                history = [
+                    ("video:ready", DeliveryStatus.SUCCEEDED, 1, 200, '{"received":true}', 3),
+                    ("video:error", DeliveryStatus.FAILED, 13, 503, "Service Unavailable", 2),
+                    ("video:ready", DeliveryStatus.SUCCEEDED, 2, 204, "", 2),
+                    ("video:deleted", DeliveryStatus.SUCCEEDED, 1, 200, "ok", 1),
+                ]
+                for event, status, attempts, code, body, days_ago in history:
+                    payload = {
+                        **SAMPLE_VIDEO,
+                        "status": "failed" if event == "video:error" else "ready",
+                    }
+                    delivery = WebhookDelivery.objects.create(
+                        webhook=hook,
+                        message_id=new_message_id(),
+                        event=event,
+                        payload={
+                            "hookId": hook.pk,
+                            "event": event,
+                            "time": int((now - timedelta(days=days_ago)).timestamp()),
+                            "payload": payload,
+                        },
+                        status=status,
+                        attempts=attempts,
+                        response_code=code,
+                        response_body=body,
+                        duration_ms=180 + 40 * attempts,
+                        last_attempt_at=now - timedelta(days=days_ago),
+                    )
+                    WebhookDelivery.objects.filter(pk=delivery.pk).update(
+                        created_at=now - timedelta(days=days_ago, hours=1)
+                    )
+            key = ApiKey.objects.filter(name="Demo server", revoked_at=None).first()
+            if key is not None and not ApiUsageDaily.objects.filter(api_key=key).exists():
+                today = now.date()
+                for i in range(30):
+                    day = today - timedelta(days=29 - i)
+                    weekday = day.weekday() < 5
+                    requests = (900 if weekday else 300) + 37 * (i % 7) + 11 * i
+                    ApiUsageDaily.objects.create(
+                        api_key=key,
+                        date=day,
+                        requests=requests,
+                        errors=requests // 60 + (i % 3),
+                        throttled=4 if i in {9, 23} else 0,
+                    )
+
+    def _analytics(self, org: Organization, owner: User) -> str:
+        """30 days of playback and security events, piracy findings at every priority, a few
+        blocks and a watch-time rule (``apps.analytics.seed``)."""
+        from apps.analytics.seed import seed
+
+        try:
+            with transaction.atomic():
+                return seed(org, owner)
+        except Exception as exc:  # ClickHouse down or not migrated: the rest still seeds
+            if getattr(settings, "ANALYTICS_STORE", "sql") != "clickhouse":
+                raise
+            return (
+                f"skipped ({exc.__class__.__name__}): start ClickHouse and run "
+                "`manage.py analytics_migrate`, then seed again"
+            )
 
     def _playback(self, org: Organization, owner: User) -> str | None:
         """A default player, a watermark template, chapters and captions on the welcome video, and

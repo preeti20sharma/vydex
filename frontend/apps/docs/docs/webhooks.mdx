@@ -1,0 +1,218 @@
+---
+slug: /webhooks
+title: Webhooks
+sidebar_label: Webhooks
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Webhooks
+
+Webhooks tell your server when something happens to your videos, so you never have to poll. Each
+endpoint is an https URL that subscribes to some events; every event is sent as a signed JSON
+`POST`.
+
+## Registering an endpoint
+
+In the dashboard, open **Developers**, then **Webhooks**, and add an endpoint with the events it
+wants. Or use the API with an `editor` key:
+
+```bash
+curl -X POST "%API_URL%/v1/hooks" \
+  -H "Authorization: Apisecret $API_SECRET" \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://example.com/webhooks/video", "events": ["video:ready", "video:error"], "description": "LMS sync"}'
+```
+
+The answer includes the endpoint's signing `secret` (`whsec_...`). It is shown **only once**:
+store it next to your API key. `GET /v1/hooks` lists endpoints and `DELETE /v1/hooks?id=7`
+removes one, which also stops any retries still pending.
+
+- The URL must use `https` (`400 https_required`) and resolve to a public address. Addresses on
+  private, loopback or link-local networks are refused when you save them
+  (`400 private_address`), and checked again on every delivery. A host name that doesn't resolve
+  answers `400 unresolvable_host`.
+- `events` needs at least one known event name (`400 invalid_events`).
+- Redirects are not followed.
+- An organization can have up to 20 endpoints (`409 webhook_limit`).
+
+## Events
+
+| Event                  | Sent when                                                                  |
+| ---------------------- | -------------------------------------------------------------------------- |
+| `video:uploaded`       | The upload or import is complete and the video is queued for processing    |
+| `video:processing`     | Processing started                                                         |
+| `video:ready`          | The video can be played                                                    |
+| `video:error`          | Processing failed; the payload's `error` has a `code` and `message`        |
+| `video:updated`        | Title, description, folder, tags, chapters, params or the video id changed |
+| `video:deleted`        | The video was moved to the trash or deleted; it no longer plays            |
+| `poster:uploaded`      | A poster was uploaded or picked from a frame                               |
+| `caption:uploaded`     | A caption track was uploaded or written by hand                            |
+| `caption:generated`    | An automatic caption track finished generating                             |
+| `live:started`         | A live stream started receiving video                                      |
+| `live:ended`           | A live stream ended                                                        |
+| `live:recording_ready` | A live stream's recording is ready to play as a video                      |
+| `security:blocked`     | A viewer or session was blocked by a security rule                         |
+
+The live and security events can be subscribed to today; they are sent once those features ship.
+
+## Payload
+
+```json
+{
+  "hookId": 7,
+  "event": "video:ready",
+  "time": 1767225600,
+  "payload": {
+    "id": "0123456789abcdef0123456789abcdef",
+    "title": "Lesson 1",
+    "description": "",
+    "status": "ready",
+    "progress": 100,
+    "upload_time": 1767225600,
+    "length": 754.2,
+    "tags": ["course-a"],
+    "totalSizeMb": 61.5,
+    "originalSizeMb": 24.2,
+    "posters": [{ "url": "https://...", "width": 1280, "height": 720 }],
+    "folderId": 4,
+    "folderPath": [{ "id": 4, "name": "Course A" }],
+    "error": null
+  }
+}
+```
+
+- `hookId` is the endpoint's id and `time` is when the event happened, in Unix seconds.
+- Video events carry the same object as `GET /v1/videos/{id}`, as it is when the event is sent.
+  They go out only after the change is saved.
+- Caption events add `caption`: `{"id": "subtitle_4", "language": "en", "label": "English", "source": "upload", "status": "ready"}`.
+- Test events from the dashboard carry a sample video and `"test": true`.
+
+## Verifying signatures
+
+Deliveries are signed with the open [Standard Webhooks](https://www.standardwebhooks.com) scheme,
+so you can also use one of its libraries. Every request has three headers:
+
+| Header              | Holds                                                                    |
+| ------------------- | ------------------------------------------------------------------------ |
+| `webhook-id`        | A message id like `msg_2f6c...`. The same across retries of one delivery |
+| `webhook-timestamp` | Unix seconds when this attempt was sent                                  |
+| `webhook-signature` | One or more space-separated `v1,<base64>` signatures                     |
+
+Each signature is the base64 HMAC-SHA256 of `{webhook-id}.{webhook-timestamp}.{raw body}`, keyed
+with the base64-decoded part of the secret after `whsec_`. Your endpoint should:
+
+1. compute the signature over the **raw** request body, before any JSON parsing;
+2. accept the request if any `v1` signature in the header matches, compared in constant time;
+3. reject timestamps more than 5 minutes away from now, which stops replayed requests;
+4. remember the `webhook-id`s it has handled and ignore repeats, since a retry can arrive after a
+   success your server did not acknowledge in time.
+
+<Tabs groupId="lang">
+<TabItem value="python" label="Python">
+
+```python
+import base64, hashlib, hmac, time
+
+def verify(secret: str, headers, body: bytes) -> bool:
+    msg_id, timestamp = headers["webhook-id"], headers["webhook-timestamp"]
+    if abs(time.time() - int(timestamp)) > 5 * 60:
+        return False  # too old, or from the future: a possible replay
+    key = base64.b64decode(secret.removeprefix("whsec_"))
+    signed = f"{msg_id}.{timestamp}.".encode() + body
+    expected = base64.b64encode(hmac.new(key, signed, hashlib.sha256).digest()).decode()
+    return any(
+        hmac.compare_digest(expected, part.split(",", 1)[1])
+        for part in headers["webhook-signature"].split()
+        if part.startswith("v1,")
+    )
+```
+
+</TabItem>
+<TabItem value="node" label="Node.js">
+
+Pass the raw request body, not re-serialized JSON (in Express, use `express.raw({ type: 'application/json' })` on this route).
+
+<!-- prettier-ignore -->
+```js
+import crypto from 'node:crypto';
+
+export function verify(secret, headers, rawBody) {
+  const id = headers['webhook-id'];
+  const timestamp = headers['webhook-timestamp'];
+  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 5 * 60) return false;
+  const key = Buffer.from(secret.replace(/^whsec_/, ''), 'base64');
+  const expected = crypto.createHmac('sha256', key).update(`${id}.${timestamp}.`).update(rawBody).digest();
+  return headers['webhook-signature'].split(' ').some((part) => {
+    const [version, signature] = part.split(',');
+    if (version !== 'v1' || !signature) return false;
+    const given = Buffer.from(signature, 'base64');
+    return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+  });
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+function verify(string $secret, array $headers, string $body): bool
+{
+    // $headers with lower-case names: array_change_key_case(getallheaders(), CASE_LOWER)
+    $id = $headers['webhook-id'] ?? '';
+    $timestamp = $headers['webhook-timestamp'] ?? '';
+    if (!ctype_digit($timestamp) || abs(time() - (int) $timestamp) > 5 * 60) {
+        return false; // too old, or from the future: a possible replay
+    }
+    $key = base64_decode(preg_replace('/^whsec_/', '', $secret));
+    $expected = base64_encode(hash_hmac('sha256', $id . '.' . $timestamp . '.' . $body, $key, true));
+    foreach (explode(' ', $headers['webhook-signature'] ?? '') as $part) {
+        $pieces = explode(',', $part, 2);
+        if (count($pieces) === 2 && $pieces[0] === 'v1' && hash_equals($expected, $pieces[1])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// $body = file_get_contents('php://input');  // the raw body, before json_decode
+```
+
+</TabItem>
+</Tabs>
+
+Answer with any `2xx` status within 10 seconds. Do slow work after answering, in a queue of your
+own.
+
+## Retries
+
+A delivery that times out, can't connect, or gets any status other than `2xx` is retried with
+exponential backoff: after about 30 seconds, then doubling each time up to at most 6 hours apart,
+until the delivery is 24 hours old. Every retry keeps the same `webhook-id` and body, with a new
+`webhook-timestamp` and signature.
+
+**Auto-disable.** An endpoint that has failed every delivery for 5 days, with at least 15 failures
+in a row, is switched off. The dashboard shows it as disabled with the reason, and the change is
+recorded in the audit log. Fix the endpoint, then turn it back on in the dashboard.
+
+## Delivery log, retry and replay
+
+The dashboard's **Developers** page keeps a log of every delivery: the event, the endpoint, the
+status (`pending`, `succeeded` or `failed`), the number of attempts, the next attempt, the request
+payload, and the response's status code, time taken and first 2 KB of its body. From there you
+can:
+
+- **Retry** a failed or pending delivery now. It is sent with the same `webhook-id`, so a receiver
+  that already handled it can ignore it. A delivery that already succeeded can't be retried.
+- **Replay** any delivery: the same body is sent again as a new message with a new `webhook-id`,
+  for example after you fixed a bug in your handler.
+- **Send a test event** to an endpoint and see the response at once.
+
+## Rotating the secret
+
+Rotate an endpoint's secret in the dashboard whenever it may have leaked. The new secret is shown
+once. For the next 24 hours every delivery carries **two** signatures, one with the new secret
+and one with the old, so you can deploy the new secret at your own pace: the verification code
+above accepts a request when any signature matches. After 24 hours only the new secret signs.

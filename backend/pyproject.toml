@@ -85,6 +85,8 @@ ignore = ["E501", "RUF012"]
 "**/tests/**" = ["S101", "S105", "S106"]
 "conftest.py" = ["S101"]
 "config/settings/*" = ["F405", "F403", "S105"]
+# Only table and column names from fixed lists are formatted in; values are bound server-side.
+"apps/analytics/store/clickhouse.py" = ["S608"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["config", "apps", "workers"]
@@ -113,6 +115,9 @@ django_settings_module = "config.settings.test"
 DJANGO_SETTINGS_MODULE = "config.settings.test"
 python_files = ["test_*.py"]
 addopts = "-ra --strict-markers --no-migrations"
+markers = [
+  "clickhouse: needs a reachable ClickHouse server (CLICKHOUSE_HOST); skipped otherwise",
+]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 filterwarnings = ["ignore::DeprecationWarning:celery.*"]

@@ -577,3 +577,42 @@ def files_summary(video: Video) -> dict[str, Any]:
         "sprites": [f for f in files if f.kind in {FileKind.SPRITE, FileKind.SPRITE_VTT}],
         "download_enabled": False,
     }
+
+
+# ----------------------------------------------------------------------------- public API helpers
+
+
+def set_params(video: Video, params: dict[str, str]) -> Video:
+    """Replace the video's custom key/value metadata (validated by the caller)."""
+    Video.unscoped.filter(pk=video.pk).update(params=params)
+    video.params = params
+    signals.video_updated.send(sender=Video, video=video)
+    return video
+
+
+def set_tags(videos: Iterable[Video], names: Iterable[str], *, replace: bool) -> int:
+    """Add ``names`` to each video, or (``replace``) make them its only tags."""
+    videos = list(videos)
+    if not videos:
+        return 0
+    names = list(names)
+    if replace:
+        tags = resolve_tags(videos[0].organization, names)
+        for video in videos:
+            video.tags.set(tags)
+    else:
+        add_tags(videos, names)
+    for video in videos:
+        signals.video_updated.send(sender=Video, video=video)
+    return len(videos)
+
+
+def delete_poster_file(video: Video, media: MediaFile) -> None:
+    """Delete one stored poster image. The poster in use (any of its widths) stays."""
+    current = video.poster
+    if current is not None and media.key.rsplit("_", 1)[0] == current.key.rsplit("_", 1)[0]:
+        raise VideoError(
+            "poster_in_use", "This is the video's current poster. Set another one first.", 409
+        )
+    storage.delete_keys(media.bucket, [media.key])
+    media.delete()

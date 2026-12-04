@@ -44,6 +44,10 @@ def record(
     request: HttpRequest | None = None,
     **metadata: Any,
 ) -> AuditLog:
+    # Actions taken through the public API name the key that made them.
+    prefix = getattr(getattr(request, "auth", None), "prefix", None) if request else None
+    if isinstance(prefix, str) and "api_key" not in metadata:
+        metadata["api_key"] = prefix
     entry = AuditLog(
         organization=organization,
         actor=actor,

@@ -1,0 +1,4564 @@
+openapi: 3.0.3
+info:
+  title: Vaultstream public API
+  version: 1.0.0
+  description: |-
+    The Vaultstream REST API manages your video library, mints playback OTPs, and configures
+    security policies and webhooks. Call it from your server, never from a browser.
+
+    ## Authentication
+
+    Send an API key in the `Authorization` header:
+
+    ```
+    Authorization: Apisecret vsk_1a2b3c4d5e6f_...
+    ```
+
+    Create keys in the dashboard under **Developers**. A key is shown once and belongs to one
+    organization: it can never see another organization's videos (they answer 404). Each key has a
+    level, and each level includes the ones before it:
+
+    | Level | Can |
+    | --- | --- |
+    | `viewer` | read videos, folders, tags, files, params, policies, webhooks and analytics |
+    | `otpCreator` | also mint playback OTPs |
+    | `uploader` | also upload and import videos |
+    | `editor` | also edit and delete videos, folders, files, policies and webhooks |
+
+    ## Rate limits
+
+    Each key has a token bucket per scope: by default 120 requests at once, refilled at 600 a
+    minute (OTPs have their own bucket: 1,000 at once, 6,000 a minute). Every response carries
+    `X-RateLimit-Limit` (bucket size), `X-RateLimit-Remaining` and `X-RateLimit-Reset` (seconds
+    until the bucket is full). Over the limit you get `429` with `Retry-After` in seconds.
+
+    ## Idempotency
+
+    `PUT /videos`, `PUT /videos/importUrl`, `POST /videos/{id}/files`, `POST /folders`,
+    `POST /policy` and `POST /hooks` accept an `Idempotency-Key` header (up to 255 characters, a
+    UUID works). A retry with the same key within 24 hours returns the first response with
+    `Idempotent-Replayed: true` instead of creating a second object. The same key with a different
+    body or path answers `422 idempotency_mismatch`; while the first request is still running,
+    `409 idempotency_in_progress`. Server errors (5xx) are not stored, so you can retry them.
+
+    ## Errors
+
+    Every error is JSON with a stable `code` and a readable `message`; validation errors add
+    `details` per field:
+
+    ```json
+    {"code": "video_not_found", "message": "No video with this id."}
+    ```
+
+    ## Analytics
+
+    `GET /analytics/videos/{id}` and `GET /analytics/users/{userId}` report views, watch time,
+    completion and estimated bandwidth for a date range (`start`, `end`, UTC days). `userId` is the
+    value you pass when minting OTPs, so pass a stable id per viewer to get per-viewer reports.
+
+    ## Webhooks
+
+    Register endpoints with `POST /hooks`. Each delivery is a JSON `POST`:
+
+    ```json
+    {"hookId": 7, "event": "video:ready", "time": 1767225600, "payload": {"id": "...", "title": "..."}}
+    ```
+
+    Video events carry the same video object as `GET /videos/{id}`. Deliveries are signed with the
+    [Standard Webhooks](https://www.standardwebhooks.com) scheme: verify `webhook-signature`
+    (`v1,` + base64 HMAC-SHA256 of `{webhook-id}.{webhook-timestamp}.{body}`, keyed with the
+    base64-decoded secret after `whsec_`), reject timestamps more than 5 minutes old, and drop
+    repeated `webhook-id`s. Answer 2xx within 10 seconds; failures are retried with exponential
+    backoff for 24 hours. Events: `video:uploaded`, `video:processing`, `video:ready`,
+    `video:error`, `video:updated`, `video:deleted`, `poster:uploaded`, `caption:uploaded`,
+    `caption:generated`, `live:started`, `live:ended`, `live:recording_ready`, `security:blocked`.
+    `security:blocked` carries `{kind: "session" | "entity", reason, rule, userId, ip, country,
+    videoId, entity}`: a playback refused by a piracy rule, or a userId or IP that was blocked.
+paths:
+  /v1/analytics/users/{user_id}:
+    get:
+      operationId: get_user_analytics
+      description: |-
+        **Key level:** `viewer` or higher.
+
+        Watch time per video for one viewer: the `userId` you passed when minting their OTPs. Answers 404 when that userId has no playback in the range. Needs a plan with per-viewer watch time (402 `plan_feature_unavailable` otherwise). Days are UTC. The range is at most 400 days, and starts no earlier than your plan's analytics history allows. A **view** is a playback the viewer started; watch time is time actually played. Bandwidth is estimated from the bitrate played.
+      summary: Viewer analytics
+      parameters:
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+        description: 'Last day, UTC, included (default: today)'
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+        description: 'First day, UTC (default: 29 days before `end`)'
+      - in: path
+        name: user_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Analytics
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiUserAnalytics'
+              examples:
+                ViewerAnalytics:
+                  value:
+                    userId: learner-123
+                    start: '2026-11-05'
+                    end: '2026-12-04'
+                    views: 14
+                    watchSeconds: 8630
+                    lastSeen: '2026-12-03T18:22:41Z'
+                    blocked: false
+                    videos:
+                    - videoId: 5f1c0a9e2b7d4c3a8e6f1b2d
+                      title: Why videos leak
+                      views: 3
+                      watchSeconds: 2140
+                      lastSeen: '2026-12-03T18:22:41Z'
+                  summary: Viewer analytics
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '402':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                StorageLimit:
+                  value:
+                    code: storage_limit
+                    message: This file is larger than your remaining storage. Free
+                      up space or upgrade.
+                  summary: storage_limit
+          description: Plan limit reached
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/analytics/videos/{video_id}:
+    get:
+      operationId: get_video_analytics
+      description: |-
+        **Key level:** `viewer` or higher.
+
+        Views, viewers, watch time, completion rate, estimated bandwidth, a daily series and a 5-second engagement heatmap for one video. Days are UTC. The range is at most 400 days, and starts no earlier than your plan's analytics history allows. A **view** is a playback the viewer started; watch time is time actually played. Bandwidth is estimated from the bitrate played.
+      summary: Video analytics
+      parameters:
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+        description: 'Last day, UTC, included (default: today)'
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+        description: 'First day, UTC (default: 29 days before `end`)'
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Analytics
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiVideoAnalytics'
+              examples:
+                VideoAnalytics:
+                  value:
+                    videoId: 5f1c0a9e2b7d4c3a8e6f1b2d
+                    title: Why videos leak
+                    start: '2026-11-05'
+                    end: '2026-12-04'
+                    views: 412
+                    viewers: 188
+                    watchSeconds: 190440
+                    avgWatchSeconds: 462.2
+                    completionRate: 0.41
+                    bandwidthBytes: 52800000000
+                    daily:
+                    - date: '2026-12-04'
+                      views: 17
+                      watchSeconds: 7710
+                    heatmap:
+                    - start: 0
+                      views: 412
+                    - start: 5
+                      views: 405
+                  summary: Video analytics
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/folders:
+    get:
+      operationId: list_folders
+      description: |-
+        **Key level:** `viewer` or higher.
+
+        Every folder, or one level with `parentId`. Folders nest up to 8 deep.
+      summary: List folders
+      parameters:
+      - in: query
+        name: parentId
+        schema:
+          type: string
+        description: Only children of this folder, or `root`
+      tags:
+      - Folders
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApiFolder'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+    post:
+      operationId: create_folder
+      description: '**Key level:** `editor` or higher.'
+      summary: Create a folder
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: 'Any unique string up to 255 characters (a UUID works). Retrying
+          with the same key within 24 hours returns the first response with `Idempotent-Replayed:
+          true` instead of creating a second object.'
+      tags:
+      - Folders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiSaveFolderRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApiSaveFolderRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApiSaveFolderRequest'
+        required: true
+      security:
+      - Apisecret: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiFolder'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyInProgress:
+                  value:
+                    code: idempotency_in_progress
+                    message: A request with this Idempotency-Key is still being processed.
+                  summary: idempotency_in_progress
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyMismatch:
+                  value:
+                    code: idempotency_mismatch
+                    message: This Idempotency-Key was already used with a different
+                      request.
+                  summary: idempotency_mismatch
+          description: Idempotency-Key reused with a different request
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/folders/{folder_id}:
+    get:
+      operationId: get_folder
+      description: '**Key level:** `viewer` or higher.'
+      summary: Get a folder
+      parameters:
+      - in: path
+        name: folder_id
+        schema:
+          type: integer
+        description: Folder id
+        required: true
+      tags:
+      - Folders
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiFolder'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+    put:
+      operationId: update_folder
+      description: |-
+        **Key level:** `editor` or higher.
+
+        Send `name`, `parentId` (null moves it to the root), or both.
+      summary: Rename or move a folder
+      parameters:
+      - in: path
+        name: folder_id
+        schema:
+          type: integer
+        description: Folder id
+        required: true
+      tags:
+      - Folders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiUpdateFolderRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApiUpdateFolderRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApiUpdateFolderRequest'
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiFolder'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyInProgress:
+                  value:
+                    code: idempotency_in_progress
+                    message: A request with this Idempotency-Key is still being processed.
+                  summary: idempotency_in_progress
+          description: Conflict
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+    delete:
+      operationId: delete_folder
+      description: |-
+        **Key level:** `editor` or higher.
+
+        Only empty folders (no subfolders, no videos outside the trash).
+      summary: Delete a folder
+      parameters:
+      - in: path
+        name: folder_id
+        schema:
+          type: integer
+        description: Folder id
+        required: true
+      tags:
+      - Folders
+      security:
+      - Apisecret: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyInProgress:
+                  value:
+                    code: idempotency_in_progress
+                    message: A request with this Idempotency-Key is still being processed.
+                  summary: idempotency_in_progress
+          description: Conflict
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/hooks:
+    get:
+      operationId: list_hooks
+      description: '**Key level:** `viewer` or higher.'
+      summary: List webhooks
+      tags:
+      - Webhooks
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApiWebhook'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+    post:
+      operationId: create_hook
+      description: |-
+        **Key level:** `editor` or higher.
+
+        The URL must be https and reach a public address. The response carries the signing secret, shown only once. Each delivery is a JSON `POST` of `{hookId, event, time, payload}` signed with the Standard Webhooks scheme: headers `webhook-id`, `webhook-timestamp` and `webhook-signature: v1,<base64 HMAC-SHA256 of "{id}.{timestamp}.{body}">`, keyed with the base64-decoded part of the secret after `whsec_`. Answer 2xx within 10 seconds; anything else is retried with exponential backoff for 24 hours. Redirects are not followed.
+      summary: Create a webhook
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: 'Any unique string up to 255 characters (a UUID works). Retrying
+          with the same key within 24 hours returns the first response with `Idempotent-Replayed:
+          true` instead of creating a second object.'
+      tags:
+      - Webhooks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiCreateWebhookRequest'
+            examples:
+              Request:
+                value:
+                  url: https://example.com/webhooks/video
+                  events:
+                  - video:ready
+                  - video:error
+                  description: LMS sync
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApiCreateWebhookRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApiCreateWebhookRequest'
+        required: true
+      security:
+      - Apisecret: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiCreatedWebhook'
+              examples:
+                DeliveryBody(video:ready):
+                  value:
+                    hookId: 7
+                    event: video:ready
+                    time: 1767225600
+                    payload:
+                      id: 0123456789abcdef0123456789abcdef
+                      title: Sample video
+                      description: ''
+                      status: ready
+                      progress: 100
+                      upload_time: 1767225600
+                      length: 42.0
+                      tags:
+                      - sample
+                      totalSizeMb: 61.5
+                      originalSizeMb: 24.2
+                      posters: []
+                      folderId: null
+                      folderPath: []
+                      error: null
+                  summary: Delivery body (video:ready)
+                  description: What your endpoint receives, not what this call returns.
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyInProgress:
+                  value:
+                    code: idempotency_in_progress
+                    message: A request with this Idempotency-Key is still being processed.
+                  summary: idempotency_in_progress
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyMismatch:
+                  value:
+                    code: idempotency_mismatch
+                    message: This Idempotency-Key was already used with a different
+                      request.
+                  summary: idempotency_mismatch
+          description: Idempotency-Key reused with a different request
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+    delete:
+      operationId: delete_hook
+      description: |-
+        **Key level:** `editor` or higher.
+
+        Stops deliveries at once, including retries still pending.
+      summary: Delete a webhook
+      parameters:
+      - in: query
+        name: id
+        schema:
+          type: integer
+        description: Webhook id
+        required: true
+      tags:
+      - Webhooks
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiDeleted'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/policy:
+    get:
+      operationId: list_policies
+      description: '**Key level:** `viewer` or higher.'
+      summary: List policies
+      tags:
+      - Policies
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApiPolicy'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+    post:
+      operationId: create_policy
+      description: |-
+        **Key level:** `editor` or higher.
+
+        A reusable set of OTP rules. `name` is required. Pass the id as `policyId` in `POST /v1/videos/{id}/otp`. The policy fills in what the OTP request leaves out; every field the request sends (`ttl`, `whitelisthref`, `ipGeo`, `annotate` or `watermarkTemplateId`, `player`) replaces the policy's value for that field. `offline.allowed` must be false until offline playback is available.
+      summary: Create a policy
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: 'Any unique string up to 255 characters (a UUID works). Retrying
+          with the same key within 24 hours returns the first response with `Idempotent-Replayed:
+          true` instead of creating a second object.'
+      tags:
+      - Policies
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiSavePolicyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApiSavePolicyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApiSavePolicyRequest'
+      security:
+      - Apisecret: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiPolicy'
+              examples:
+                Policy:
+                  value:
+                    id: 3
+                    name: Course pages
+                    description: Our LMS, India and US only
+                    ttl: 300
+                    whitelisthref:
+                    - '*.example-lms.com'
+                    - example-lms.com
+                    ipGeo:
+                      allow:
+                      - IN
+                      - US
+                    annotate:
+                    - type: moving
+                      text: '{email}'
+                      color: '#FFFFFF'
+                      opacity: 0.6
+                      size: 15
+                      interval: 5000
+                      skip: 0
+                    watermarkTemplateId: null
+                    player: null
+                    offline:
+                      allowed: false
+                    createdAt: '2026-01-01T00:00:00Z'
+                    updatedAt: '2026-01-01T00:00:00Z'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyInProgress:
+                  value:
+                    code: idempotency_in_progress
+                    message: A request with this Idempotency-Key is still being processed.
+                  summary: idempotency_in_progress
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyMismatch:
+                  value:
+                    code: idempotency_mismatch
+                    message: This Idempotency-Key was already used with a different
+                      request.
+                  summary: idempotency_mismatch
+          description: Idempotency-Key reused with a different request
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/policy/{policy_id}:
+    get:
+      operationId: get_policy
+      description: '**Key level:** `viewer` or higher.'
+      summary: Get a policy
+      parameters:
+      - in: path
+        name: policy_id
+        schema:
+          type: integer
+        description: Policy id
+        required: true
+      tags:
+      - Policies
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiPolicy'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+    put:
+      operationId: update_policy
+      description: |-
+        **Key level:** `editor` or higher.
+
+        Changes only the fields you send; send null to clear `ttl`, `watermarkTemplateId` or `player`.
+      summary: Update a policy
+      parameters:
+      - in: path
+        name: policy_id
+        schema:
+          type: integer
+        description: Policy id
+        required: true
+      tags:
+      - Policies
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiSavePolicyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApiSavePolicyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApiSavePolicyRequest'
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiPolicy'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyInProgress:
+                  value:
+                    code: idempotency_in_progress
+                    message: A request with this Idempotency-Key is still being processed.
+                  summary: idempotency_in_progress
+          description: Conflict
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+    delete:
+      operationId: delete_policy
+      description: |-
+        **Key level:** `editor` or higher.
+
+        OTPs already minted with it keep their rules until they expire.
+      summary: Delete a policy
+      parameters:
+      - in: path
+        name: policy_id
+        schema:
+          type: integer
+        description: Policy id
+        required: true
+      tags:
+      - Policies
+      security:
+      - Apisecret: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/videos:
+    get:
+      operationId: list_videos
+      description: |-
+        **Key level:** `viewer` or higher.
+
+        Newest first. Videos in the trash are not listed.
+      summary: List videos
+      parameters:
+      - in: query
+        name: folderId
+        schema:
+          type: string
+        description: A folder id, or `root`
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        description: 1 to 100, default 20
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: From 1
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Title contains this, or an exact video id
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: 'Comma-separated: uploading, queued, processing, ready, failed'
+      - in: query
+        name: tag
+        schema:
+          type: string
+        description: Has this tag (case-insensitive)
+      tags:
+      - Videos
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiVideoPage'
+              examples:
+                APage:
+                  value:
+                    count: 1
+                    page: 1
+                    limit: 20
+                    rows:
+                    - id: 6f1c2a9e4b7d4e0f9a3c5b8d2e1f0a7c
+                      title: 'Lesson 1: Getting started'
+                      description: ''
+                      status: ready
+                      progress: 100
+                      upload_time: 1767225600
+                      length: 612.4
+                      tags:
+                      - course
+                      - module-1
+                      totalSizeMb: 512.37
+                      originalSizeMb: 201.9
+                      posters:
+                      - url: https://media.example.com/...poster_1280.jpg
+                        width: 1280
+                        height: 720
+                      folderId: 4
+                      folderPath:
+                      - id: 3
+                        name: Courses
+                      - id: 4
+                        name: Module 1
+                      error: null
+                  summary: A page
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+    put:
+      operationId: create_upload
+      description: |-
+        **Key level:** `uploader` or higher.
+
+        Creates the video (status `uploading`) and an S3 multipart upload. Split the file into `partSize` pieces, `PUT` each to its URL in order, keep each response's `ETag` header, then call `POST /v1/videos/{id}/uploaded`. Part URLs last `expiresIn` seconds. Plan limits answer 402 (`plan_inactive`, `video_limit`, `storage_limit`).
+      summary: Create a video and its upload policy
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: 'Any unique string up to 255 characters (a UUID works). Retrying
+          with the same key within 24 hours returns the first response with `Idempotent-Replayed:
+          true` instead of creating a second object.'
+      tags:
+      - Videos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiCreateUploadRequest'
+            examples:
+              Request:
+                value:
+                  title: Lesson 1
+                  folderId: 4
+                  filename: lesson-1.mp4
+                  size: 52428800
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApiCreateUploadRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApiCreateUploadRequest'
+        required: true
+      security:
+      - Apisecret: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiCreatedUpload'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '402':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                StorageLimit:
+                  value:
+                    code: storage_limit
+                    message: This file is larger than your remaining storage. Free
+                      up space or upgrade.
+                  summary: storage_limit
+          description: Plan limit reached
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyInProgress:
+                  value:
+                    code: idempotency_in_progress
+                    message: A request with this Idempotency-Key is still being processed.
+                  summary: idempotency_in_progress
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyMismatch:
+                  value:
+                    code: idempotency_mismatch
+                    message: This Idempotency-Key was already used with a different
+                      request.
+                  summary: idempotency_mismatch
+          description: Idempotency-Key reused with a different request
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+    delete:
+      operationId: delete_videos
+      description: |-
+        **Key level:** `editor` or higher.
+
+        Trashed videos stop playing at once and are deleted for good after 7 days; restore them from the dashboard. If any id is unknown nothing is deleted (404).
+      summary: Move videos to the trash
+      parameters:
+      - in: query
+        name: ids
+        schema:
+          type: string
+        description: Comma-separated video ids, up to 100
+        required: true
+      tags:
+      - Videos
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiDeleteResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/videos/{video_id}:
+    get:
+      operationId: get_video
+      description: '**Key level:** `viewer` or higher.'
+      summary: Get a video
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        description: Video id
+        required: true
+      tags:
+      - Videos
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiVideo'
+              examples:
+                Video:
+                  value:
+                    id: 6f1c2a9e4b7d4e0f9a3c5b8d2e1f0a7c
+                    title: 'Lesson 1: Getting started'
+                    description: ''
+                    status: ready
+                    progress: 100
+                    upload_time: 1767225600
+                    length: 612.4
+                    tags:
+                    - course
+                    - module-1
+                    totalSizeMb: 512.37
+                    originalSizeMb: 201.9
+                    posters:
+                    - url: https://media.example.com/...poster_1280.jpg
+                      width: 1280
+                      height: 720
+                    folderId: 4
+                    folderPath:
+                    - id: 3
+                      name: Courses
+                    - id: 4
+                      name: Module 1
+                    error: null
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+    post:
+      operationId: update_video
+      description: |-
+        **Key level:** `editor` or higher.
+
+        Changes only the fields you send. `tags` replaces the video's tags.
+      summary: Update a video
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        description: Video id
+        required: true
+      tags:
+      - Videos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiUpdateVideoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApiUpdateVideoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApiUpdateVideoRequest'
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiVideo'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+    put:
+      operationId: replace_video
+      description: |-
+        **Key level:** `editor` or higher.
+
+        Sets every editable field: `title` is required, and fields left out are reset (empty description, root folder, no tags).
+      summary: Replace a video's details
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        description: Video id
+        required: true
+      tags:
+      - Videos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiReplaceVideoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApiReplaceVideoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApiReplaceVideoRequest'
+        required: true
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiVideo'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/videos/{video_id}/chapters:
+    get:
+      operationId: get_chapters
+      description: '**Key level:** `viewer` or higher.'
+      summary: Get chapters
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        description: Video id
+        required: true
+      tags:
+      - Videos
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiChapters'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+    put:
+      operationId: replace_chapters
+      description: |-
+        **Key level:** `editor` or higher.
+
+        Up to 200 chapters, each starting inside the video. An empty list clears them.
+      summary: Replace chapters
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        description: Video id
+        required: true
+      tags:
+      - Videos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiChaptersRequest'
+            examples:
+              Chapters:
+                value:
+                  chapters:
+                  - start: 0
+                    title: Intro
+                  - start: 95.5
+                    title: Setup
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApiChaptersRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApiChaptersRequest'
+        required: true
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiChapters'
+              examples:
+                Chapters:
+                  value:
+                    chapters:
+                    - start: 0
+                      title: Intro
+                    - start: 95.5
+                      title: Setup
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/videos/{video_id}/files:
+    get:
+      operationId: list_video_files
+      description: '**Key level:** `viewer` or higher.'
+      summary: List posters and caption tracks
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        description: Video id
+        required: true
+      tags:
+      - Files
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApiFile'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+    post:
+      operationId: add_video_file
+      description: |-
+        **Key level:** `editor` or higher.
+
+        Multipart with `kind=poster` and a JPG or PNG `file` (up to 5 MB) sets the poster. `kind=subtitle` with an SRT or WebVTT `file` (up to 2 MB), `language` and optional `label` adds a caption track. JSON `{"kind": "poster", "time": 12.5}` picks the poster from a frame; that runs in the background (202) and ends with a `poster:uploaded` webhook.
+      summary: Add a poster or caption track
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: 'Any unique string up to 255 characters (a UUID works). Retrying
+          with the same key within 24 hours returns the first response with `Idempotent-Replayed:
+          true` instead of creating a second object.'
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        description: Video id
+        required: true
+      tags:
+      - Files
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApiAddFileRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiAddFileRequest'
+        required: true
+      security:
+      - Apisecret: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiFile'
+          description: ''
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiVideo'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyInProgress:
+                  value:
+                    code: idempotency_in_progress
+                    message: A request with this Idempotency-Key is still being processed.
+                  summary: idempotency_in_progress
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyMismatch:
+                  value:
+                    code: idempotency_mismatch
+                    message: This Idempotency-Key was already used with a different
+                      request.
+                  summary: idempotency_mismatch
+          description: Idempotency-Key reused with a different request
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/videos/{video_id}/files/{file_id}:
+    get:
+      operationId: get_video_file
+      description: |-
+        **Key level:** `viewer` or higher.
+
+        Caption tracks include their cues.
+      summary: Get a poster or caption track
+      parameters:
+      - in: path
+        name: file_id
+        schema:
+          type: string
+        description: '`poster_<n>` or `subtitle_<n>`'
+        required: true
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        description: Video id
+        required: true
+      tags:
+      - Files
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiFileDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+    delete:
+      operationId: delete_video_file
+      description: |-
+        **Key level:** `editor` or higher.
+
+        The poster in use can't be deleted (409 `poster_in_use`); set another first.
+      summary: Delete a poster or caption track
+      parameters:
+      - in: path
+        name: file_id
+        schema:
+          type: string
+        description: '`poster_<n>` or `subtitle_<n>`'
+        required: true
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        description: Video id
+        required: true
+      tags:
+      - Files
+      security:
+      - Apisecret: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyInProgress:
+                  value:
+                    code: idempotency_in_progress
+                    message: A request with this Idempotency-Key is still being processed.
+                  summary: idempotency_in_progress
+          description: Conflict
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/videos/{video_id}/otp:
+    post:
+      operationId: create_otp
+      description: |-
+        **Key level:** `otpCreator` or higher.
+
+        Mint a one-time password for one viewer and one page view. Embed the player with `otp` and `playbackInfo`. With `policyId`, the policy fills in every field the request leaves out; fields you send win.
+      summary: Create an OTP
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Playback
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OtpRequestRequest'
+            examples:
+              WithAPolicyAndAViewerWatermark:
+                value:
+                  policyId: '3'
+                  userId: learner-123
+                  email: ada@example.com
+                  annotate: '[{"type":"rtext","text":"{email}","alpha":"0.6","color":"0xFFFFFF","size":"15","interval":"5000"}]'
+                summary: With a policy and a viewer watermark
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OtpRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OtpRequestRequest'
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtpResponse'
+              examples:
+                OTP:
+                  value:
+                    otp: 20160313versASE323...
+                    playbackInfo: eyJ2aWRlb0lkIjoi...
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyInProgress:
+                  value:
+                    code: idempotency_in_progress
+                    message: A request with this Idempotency-Key is still being processed.
+                  summary: idempotency_in_progress
+          description: Conflict
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/videos/{video_id}/params:
+    get:
+      operationId: get_video_params
+      description: '**Key level:** `viewer` or higher.'
+      summary: Get custom params
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        description: Video id
+        required: true
+      tags:
+      - Videos
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiParams'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+    post:
+      operationId: set_video_params
+      description: |-
+        **Key level:** `editor` or higher.
+
+        Your own key/value metadata, such as a course or product id. Merges into the existing params: a string sets a key, null removes it. Up to 50 keys of 1 to 64 characters (letters, digits, `_ . : -`); values up to 1024 characters.
+      summary: Set custom params
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        description: Video id
+        required: true
+      tags:
+      - Videos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiParamsRequest'
+            examples:
+              SetOne,RemoveOne:
+                value:
+                  params:
+                    courseId: c-101
+                    legacyId: null
+                summary: Set one, remove one
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApiParamsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApiParamsRequest'
+        required: true
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiParams'
+              examples:
+                SetOne,RemoveOne:
+                  value:
+                    params:
+                      courseId: c-101
+                      legacyId: null
+                  summary: Set one, remove one
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/videos/{video_id}/uploaded:
+    post:
+      operationId: complete_upload
+      description: |-
+        **Key level:** `uploader` or higher.
+
+        Call when every part is uploaded. Send the parts' ETags, or no body to use the parts already stored. Processing starts; the video becomes `queued`.
+      summary: Complete an upload
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        description: Video id
+        required: true
+      tags:
+      - Videos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiCompleteUploadRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApiCompleteUploadRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApiCompleteUploadRequest'
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiVideo'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '402':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                StorageLimit:
+                  value:
+                    code: storage_limit
+                    message: This file is larger than your remaining storage. Free
+                      up space or upgrade.
+                  summary: storage_limit
+          description: Plan limit reached
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyInProgress:
+                  value:
+                    code: idempotency_in_progress
+                    message: A request with this Idempotency-Key is still being processed.
+                  summary: idempotency_in_progress
+          description: Conflict
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/videos/importUrl:
+    put:
+      operationId: import_video_url
+      description: |-
+        **Key level:** `uploader` or higher.
+
+        A worker downloads the file (public http/https addresses only, up to 5 redirects), then processes it like an upload. Watch for the `video:ready` webhook.
+      summary: Import a video from a URL
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: 'Any unique string up to 255 characters (a UUID works). Retrying
+          with the same key within 24 hours returns the first response with `Idempotent-Replayed:
+          true` instead of creating a second object.'
+      tags:
+      - Videos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiImportUrlRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApiImportUrlRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApiImportUrlRequest'
+        required: true
+      security:
+      - Apisecret: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiVideo'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '402':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                StorageLimit:
+                  value:
+                    code: storage_limit
+                    message: This file is larger than your remaining storage. Free
+                      up space or upgrade.
+                  summary: storage_limit
+          description: Plan limit reached
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyInProgress:
+                  value:
+                    code: idempotency_in_progress
+                    message: A request with this Idempotency-Key is still being processed.
+                  summary: idempotency_in_progress
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyMismatch:
+                  value:
+                    code: idempotency_mismatch
+                    message: This Idempotency-Key was already used with a different
+                      request.
+                  summary: idempotency_mismatch
+          description: Idempotency-Key reused with a different request
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/videos/tags:
+    get:
+      operationId: list_tags
+      description: '**Key level:** `viewer` or higher.'
+      summary: List tags
+      tags:
+      - Videos
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApiTag'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+    post:
+      operationId: add_tags
+      description: |-
+        **Key level:** `editor` or higher.
+
+        Adds the tags to each video, keeping its other tags (up to 20 per video).
+      summary: Add tags to videos
+      tags:
+      - Videos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiTagVideosRequest'
+            examples:
+              TagTwoVideos:
+                value:
+                  videos:
+                  - 6f1c2a9e4b7d4e0f9a3c5b8d2e1f0a7c
+                  - 0a9b...
+                  tags:
+                  - course
+                summary: Tag two videos
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApiTagVideosRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApiTagVideosRequest'
+        required: true
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiTagResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+    put:
+      operationId: replace_tags
+      description: |-
+        **Key level:** `editor` or higher.
+
+        Makes `tags` the only tags of each video. An empty list removes all tags.
+      summary: Replace videos' tags
+      tags:
+      - Videos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiTagVideosRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApiTagVideosRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApiTagVideosRequest'
+        required: true
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiTagResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+components:
+  schemas:
+    ApiAddFileRequest:
+      type: object
+      description: 'Multipart: ``kind`` plus ``file``. JSON: ``{"kind": "poster",
+        "time": 12.5}`` picks a frame.'
+      properties:
+        kind:
+          $ref: '#/components/schemas/ApiFileKindEnum'
+        file:
+          type: string
+          format: binary
+          description: JPG/PNG poster, or SRT/WebVTT
+        time:
+          type: number
+          format: double
+          minimum: 0
+          description: Poster from the frame at this second
+        language:
+          type: string
+          minLength: 1
+          description: 'Subtitles: en'
+          maxLength: 35
+        label:
+          type: string
+          maxLength: 60
+      required:
+      - kind
+    ApiChapter:
+      type: object
+      properties:
+        start:
+          type: number
+          format: double
+          minimum: 0
+          description: Seconds from the start
+        title:
+          type: string
+          maxLength: 100
+      required:
+      - start
+      - title
+    ApiChapterRequest:
+      type: object
+      properties:
+        start:
+          type: number
+          format: double
+          minimum: 0
+          description: Seconds from the start
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+      - start
+      - title
+    ApiChapters:
+      type: object
+      properties:
+        chapters:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiChapter'
+      required:
+      - chapters
+    ApiChaptersRequest:
+      type: object
+      properties:
+        chapters:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiChapterRequest'
+      required:
+      - chapters
+    ApiCompleteUploadRequest:
+      type: object
+      properties:
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiCompletedPartRequest'
+          description: Optional. Without it the parts already stored are used.
+    ApiCompletedPartRequest:
+      type: object
+      properties:
+        partNumber:
+          type: integer
+          maximum: 10000
+          minimum: 1
+        etag:
+          type: string
+          minLength: 1
+          description: The ETag header S3 returned
+          maxLength: 200
+      required:
+      - etag
+      - partNumber
+    ApiCreateUploadRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 255
+        folderId:
+          type: integer
+          nullable: true
+        filename:
+          type: string
+          minLength: 1
+          description: Original file name; its extension must be a video type
+          maxLength: 255
+        size:
+          type: integer
+          minimum: 1
+          description: File size in bytes
+        contentType:
+          type: string
+          maxLength: 100
+      required:
+      - filename
+      - size
+    ApiCreateWebhookRequest:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+          minLength: 1
+          maxLength: 2000
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookEventEnum'
+          minItems: 1
+        description:
+          type: string
+          maxLength: 255
+      required:
+      - events
+      - url
+    ApiCreatedUpload:
+      type: object
+      properties:
+        video:
+          $ref: '#/components/schemas/ApiVideo'
+        upload:
+          $ref: '#/components/schemas/ApiUploadPolicy'
+      required:
+      - upload
+      - video
+    ApiCreatedWebhook:
+      type: object
+      properties:
+        id:
+          type: integer
+        url:
+          type: string
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookEventEnum'
+        description:
+          type: string
+        active:
+          type: boolean
+          description: False when switched off or auto-disabled
+        createdAt:
+          type: string
+          format: date-time
+        secret:
+          type: string
+          description: whsec_... Shown once. Verify signatures with it.
+      required:
+      - active
+      - createdAt
+      - description
+      - events
+      - id
+      - secret
+      - url
+    ApiCue:
+      type: object
+      properties:
+        start:
+          type: number
+          format: double
+        end:
+          type: number
+          format: double
+        text:
+          type: string
+      required:
+      - end
+      - start
+      - text
+    ApiDailyPoint:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        views:
+          type: integer
+        watchSeconds:
+          type: integer
+      required:
+      - date
+      - views
+      - watchSeconds
+    ApiDeleteResult:
+      type: object
+      properties:
+        count:
+          type: integer
+          description: Videos moved to the trash
+      required:
+      - count
+    ApiDeleted:
+      type: object
+      properties:
+        count:
+          type: integer
+      required:
+      - count
+    ApiError:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Stable, machine-readable reason, e.g. `not_found`.
+        message:
+          type: string
+          description: A sentence you can show to a person.
+        details:
+          description: 'Per-field problems, for `code: invalid` only.'
+      required:
+      - code
+      - message
+    ApiFile:
+      type: object
+      description: A poster image or a caption track. Ids look like ``poster_12``
+        or ``subtitle_4``.
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: '#/components/schemas/ApiFileKindEnum'
+        name:
+          type: string
+        size:
+          type: integer
+          nullable: true
+          description: Bytes (posters)
+        contentType:
+          type: string
+          nullable: true
+        width:
+          type: integer
+          nullable: true
+        height:
+          type: integer
+          nullable: true
+        url:
+          type: string
+          nullable: true
+          description: Signed URL (posters)
+        current:
+          type: boolean
+          description: The poster in use, or the default captions
+        language:
+          type: string
+          nullable: true
+        source:
+          type: string
+          nullable: true
+          description: upload, manual or ai (subtitles)
+        status:
+          type: string
+          nullable: true
+          description: ready, processing or failed
+        enabled:
+          type: boolean
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - contentType
+      - createdAt
+      - current
+      - enabled
+      - height
+      - id
+      - kind
+      - language
+      - name
+      - size
+      - source
+      - status
+      - url
+      - width
+    ApiFileDetail:
+      type: object
+      description: A poster image or a caption track. Ids look like ``poster_12``
+        or ``subtitle_4``.
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: '#/components/schemas/ApiFileKindEnum'
+        name:
+          type: string
+        size:
+          type: integer
+          nullable: true
+          description: Bytes (posters)
+        contentType:
+          type: string
+          nullable: true
+        width:
+          type: integer
+          nullable: true
+        height:
+          type: integer
+          nullable: true
+        url:
+          type: string
+          nullable: true
+          description: Signed URL (posters)
+        current:
+          type: boolean
+          description: The poster in use, or the default captions
+        language:
+          type: string
+          nullable: true
+        source:
+          type: string
+          nullable: true
+          description: upload, manual or ai (subtitles)
+        status:
+          type: string
+          nullable: true
+          description: ready, processing or failed
+        enabled:
+          type: boolean
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        cues:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiCue'
+          nullable: true
+          description: Caption cues (subtitles)
+      required:
+      - contentType
+      - createdAt
+      - cues
+      - current
+      - enabled
+      - height
+      - id
+      - kind
+      - language
+      - name
+      - size
+      - source
+      - status
+      - url
+      - width
+    ApiFileKindEnum:
+      enum:
+      - poster
+      - subtitle
+      type: string
+      description: |-
+        * `poster` - poster
+        * `subtitle` - subtitle
+    ApiFolder:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        parentId:
+          type: integer
+          nullable: true
+        videoCount:
+          type: integer
+          default: 0
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - createdAt
+      - id
+      - name
+      - parentId
+    ApiFolderRef:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
+    ApiImportUrlRequest:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+          minLength: 1
+          maxLength: 2000
+        title:
+          type: string
+          maxLength: 255
+        folderId:
+          type: integer
+          nullable: true
+      required:
+      - url
+    ApiParams:
+      type: object
+      properties:
+        params:
+          type: object
+          additionalProperties:
+            type: string
+            nullable: true
+          description: Key/value strings. On POST, null removes a key; keys you leave
+            out are kept.
+      required:
+      - params
+    ApiParamsRequest:
+      type: object
+      properties:
+        params:
+          type: object
+          additionalProperties:
+            type: string
+            nullable: true
+            minLength: 1
+          description: Key/value strings. On POST, null removes a key; keys you leave
+            out are kept.
+      required:
+      - params
+    ApiPolicy:
+      type: object
+      description: 'Public API shape: the OTP API''s field names, so a policy reads
+        like an OTP request.'
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        ttl:
+          type: integer
+          nullable: true
+        whitelisthref:
+          type: array
+          items:
+            type: string
+        ipGeo:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        annotate:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: Watermark layers
+        watermarkTemplateId:
+          type: integer
+          nullable: true
+        player:
+          type: integer
+          nullable: true
+        offline:
+          $ref: '#/components/schemas/Offline'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - annotate
+      - createdAt
+      - description
+      - id
+      - ipGeo
+      - name
+      - offline
+      - player
+      - ttl
+      - updatedAt
+      - watermarkTemplateId
+      - whitelisthref
+    ApiPoster:
+      type: object
+      properties:
+        url:
+          type: string
+          description: Signed URL, valid for an hour
+        width:
+          type: integer
+          nullable: true
+        height:
+          type: integer
+          nullable: true
+      required:
+      - height
+      - url
+      - width
+    ApiReplaceVideoRequest:
+      type: object
+      description: 'PUT: fields left out are reset (no description, root folder, no
+        tags).'
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 5000
+        folderId:
+          type: integer
+          nullable: true
+          description: null = root
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+          maxItems: 20
+      required:
+      - title
+    ApiSaveFolderRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        parentId:
+          type: integer
+          nullable: true
+          description: null = root
+      required:
+      - name
+    ApiSavePolicyRequest:
+      type: object
+      description: Create needs ``name``; update changes only the fields sent.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
+          maxLength: 300
+        ttl:
+          type: integer
+          maximum: 604800
+          minimum: 30
+          nullable: true
+        whitelisthref:
+          description: 'Domains: ''a.com,*.b.com'' or a list'
+        ipGeo: {}
+        annotate:
+          description: Watermark layers, as a JSON string or a list
+        watermarkTemplateId:
+          type: integer
+          nullable: true
+        player:
+          type: integer
+          nullable: true
+        offline: {}
+    ApiTag:
+      type: object
+      properties:
+        name:
+          type: string
+        videoCount:
+          type: integer
+      required:
+      - name
+      - videoCount
+    ApiTagResult:
+      type: object
+      properties:
+        count:
+          type: integer
+          description: Videos changed
+      required:
+      - count
+    ApiTagVideosRequest:
+      type: object
+      properties:
+        videos:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+          maxItems: 500
+          minItems: 1
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+          maxItems: 20
+      required:
+      - tags
+      - videos
+    ApiUpdateFolderRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        parentId:
+          type: integer
+          nullable: true
+          description: null = root
+    ApiUpdateVideoRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 5000
+        folderId:
+          type: integer
+          nullable: true
+          description: null = root
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+          maxItems: 20
+    ApiUploadPart:
+      type: object
+      properties:
+        partNumber:
+          type: integer
+        url:
+          type: string
+          description: PUT this part's bytes here
+      required:
+      - partNumber
+      - url
+    ApiUploadPolicy:
+      type: object
+      properties:
+        uploadId:
+          type: string
+        partSize:
+          type: integer
+          description: Bytes per part; the last part may be smaller
+        partCount:
+          type: integer
+        expiresIn:
+          type: integer
+          description: Seconds the part URLs stay valid
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiUploadPart'
+        completeUrl:
+          type: string
+          description: POST here when every part is uploaded
+      required:
+      - completeUrl
+      - expiresIn
+      - partCount
+      - partSize
+      - parts
+      - uploadId
+    ApiUserAnalytics:
+      type: object
+      properties:
+        userId:
+          type: string
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+        views:
+          type: integer
+        watchSeconds:
+          type: integer
+        lastSeen:
+          type: string
+          format: date-time
+        blocked:
+          type: boolean
+          description: Playback is blocked for this userId
+        videos:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiUserVideo'
+      required:
+      - blocked
+      - end
+      - lastSeen
+      - start
+      - userId
+      - videos
+      - views
+      - watchSeconds
+    ApiUserVideo:
+      type: object
+      properties:
+        videoId:
+          type: string
+        title:
+          type: string
+        views:
+          type: integer
+        watchSeconds:
+          type: integer
+        lastSeen:
+          type: string
+          format: date-time
+      required:
+      - lastSeen
+      - title
+      - videoId
+      - views
+      - watchSeconds
+    ApiVideo:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 32-character video id
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/VideoStatusEnum'
+        progress:
+          type: integer
+          description: Processing progress, 0 to 100
+        upload_time:
+          type: integer
+          readOnly: true
+          description: Unix seconds, when created
+        length:
+          type: number
+          format: double
+          nullable: true
+          description: Duration in seconds
+        tags:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        totalSizeMb:
+          type: number
+          format: double
+          readOnly: true
+          description: Source plus every rendition
+        originalSizeMb:
+          type: number
+          format: double
+          readOnly: true
+        posters:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiPoster'
+          readOnly: true
+        folderId:
+          type: integer
+          nullable: true
+        folderPath:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiFolderRef'
+          readOnly: true
+          description: Root first
+        error:
+          allOf:
+          - $ref: '#/components/schemas/ApiVideoError'
+          nullable: true
+          readOnly: true
+          description: Set when status is failed
+      required:
+      - description
+      - error
+      - folderId
+      - folderPath
+      - id
+      - length
+      - originalSizeMb
+      - posters
+      - progress
+      - status
+      - tags
+      - title
+      - totalSizeMb
+      - upload_time
+    ApiVideoAnalytics:
+      type: object
+      properties:
+        videoId:
+          type: string
+        title:
+          type: string
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+        views:
+          type: integer
+          description: Playbacks started
+        viewers:
+          type: integer
+          description: Distinct userIds (or IPs without one)
+        watchSeconds:
+          type: integer
+        avgWatchSeconds:
+          type: number
+          format: double
+        completionRate:
+          type: number
+          format: double
+          description: 0 to 1
+        bandwidthBytes:
+          type: integer
+          description: Estimated
+        daily:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiDailyPoint'
+        heatmap:
+          type: array
+          items:
+            $ref: '#/components/schemas/HeatmapBucket'
+      required:
+      - avgWatchSeconds
+      - bandwidthBytes
+      - completionRate
+      - daily
+      - end
+      - heatmap
+      - start
+      - title
+      - videoId
+      - viewers
+      - views
+      - watchSeconds
+    ApiVideoError:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+      - code
+      - message
+    ApiVideoPage:
+      type: object
+      properties:
+        count:
+          type: integer
+          description: Videos matching the filters
+        page:
+          type: integer
+        limit:
+          type: integer
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiVideo'
+      required:
+      - count
+      - limit
+      - page
+      - rows
+    ApiWebhook:
+      type: object
+      properties:
+        id:
+          type: integer
+        url:
+          type: string
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookEventEnum'
+        description:
+          type: string
+        active:
+          type: boolean
+          description: False when switched off or auto-disabled
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - active
+      - createdAt
+      - description
+      - events
+      - id
+      - url
+    HeatmapBucket:
+      type: object
+      properties:
+        start:
+          type: integer
+          description: First second of the 5-second bucket
+        views:
+          type: integer
+          description: Heartbeats played in the bucket
+      required:
+      - start
+      - views
+    Offline:
+      type: object
+      properties:
+        allowed:
+          type: boolean
+          description: Always false until offline playback arrives
+      required:
+      - allowed
+    OtpRequestRequest:
+      type: object
+      description: Body of ``POST /v1/videos/{id}/otp``. Field names follow the common
+        OTP API shape.
+      properties:
+        ttl:
+          type: integer
+          maximum: 604800
+          minimum: 30
+          description: Seconds the OTP can start playback for. Default 300.
+        annotate:
+          description: Watermark layers, as a JSON string or a list.
+        watermarkTemplateId:
+          type: integer
+        whitelisthref:
+          description: 'Domains that may embed the video: ''a.com,*.b.com'' or a list.'
+        ipGeo:
+          description: '{"allow": ["IN"], "block": [], "except": [IPs], "ips": [IPs]}'
+        userId:
+          type: string
+          maxLength: 128
+        name:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          maxLength: 254
+        player:
+          type: string
+          description: Player profile id.
+          maxLength: 20
+        policyId:
+          type: string
+          maxLength: 64
+        offline: {}
+    OtpResponse:
+      type: object
+      properties:
+        otp:
+          type: string
+        playbackInfo:
+          type: string
+      required:
+      - otp
+      - playbackInfo
+    VideoStatusEnum:
+      enum:
+      - uploading
+      - queued
+      - processing
+      - ready
+      - failed
+      type: string
+      description: |-
+        * `uploading` - Uploading
+        * `queued` - Queued
+        * `processing` - Processing
+        * `ready` - Ready
+        * `failed` - Failed
+    WebhookEventEnum:
+      enum:
+      - video:uploaded
+      - video:processing
+      - video:ready
+      - video:error
+      - video:updated
+      - video:deleted
+      - poster:uploaded
+      - caption:uploaded
+      - caption:generated
+      - live:started
+      - live:ended
+      - live:recording_ready
+      - security:blocked
+      type: string
+      description: |-
+        * `video:uploaded` - video:uploaded
+        * `video:processing` - video:processing
+        * `video:ready` - video:ready
+        * `video:error` - video:error
+        * `video:updated` - video:updated
+        * `video:deleted` - video:deleted
+        * `poster:uploaded` - poster:uploaded
+        * `caption:uploaded` - caption:uploaded
+        * `caption:generated` - caption:generated
+        * `live:started` - live:started
+        * `live:ended` - live:ended
+        * `live:recording_ready` - live:recording_ready
+        * `security:blocked` - security:blocked
+  securitySchemes:
+    Apisecret:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: '`Apisecret <key>`. Create keys under Developers in the dashboard.'
+servers:
+- url: https://api.vaultstream.dev
+  description: Production
+tags:
+- name: Videos
+  description: Upload, import, list, edit and trash videos.
+- name: Files
+  description: Posters and caption tracks of a video.
+- name: Folders
+  description: Organize videos in nested folders.
+- name: Playback
+  description: Mint OTPs that let one viewer play one video.
+- name: Policies
+  description: Reusable OTP rules, referenced as `policyId`.
+- name: Webhooks
+  description: Signed event notifications to your server.
+- name: Analytics
+  description: Views and watch time per video and per viewer.

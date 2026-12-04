@@ -4,7 +4,7 @@ Queues
   media      FFmpeg probe/transcode/thumbnails (CPU or GPU heavy, concurrency 1-2 per box)
   packaging  Shaka Packager + encryption
   captions   faster-whisper transcription
-  default    emails, webhooks, maintenance
+  default    emails, webhooks, analytics flushes and piracy rules, maintenance
 
 Run a worker per queue group, e.g.
   celery -A config worker -Q media,packaging -c 2
@@ -35,6 +35,7 @@ app.conf.task_routes = {
     "workers.webhooks.*": {"queue": "default"},
     "workers.emails.*": {"queue": "default"},
     "workers.maintenance.*": {"queue": "default"},
+    "workers.analytics.*": {"queue": "default"},
 }
 
 app.conf.beat_schedule = {
@@ -54,6 +55,19 @@ app.conf.beat_schedule = {
         "task": "workers.maintenance.retry_failed_webhooks",
         "schedule": 60.0,
     },
+    "flush-analytics": {
+        "task": "workers.analytics.flush_events",
+        "schedule": float(os.environ.get("ANALYTICS_FLUSH_SECONDS", "5")),
+        "options": {"expires": 30},
+    },
+    "piracy-rules": {
+        "task": "workers.analytics.run_piracy_rules",
+        "schedule": crontab(minute=f"*/{int(os.environ.get('PIRACY_RULES_MINUTES', '5'))}"),
+    },
+    "expire-original-downloads": {
+        "task": "workers.analytics.expire_original_downloads",
+        "schedule": crontab(minute=20),
+    },
 }
 
 app.conf.imports = (
@@ -63,4 +77,5 @@ app.conf.imports = (
     "workers.webhooks",
     "workers.emails",
     "workers.maintenance",
+    "workers.analytics",
 )

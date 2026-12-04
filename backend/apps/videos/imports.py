@@ -36,7 +36,8 @@ class ImportRefused(SourceError):
     code = "import_refused"
 
 
-def _public(ip: str) -> bool:
+def is_public_ip(ip: str) -> bool:
+    """True for globally routable unicast addresses (also used for webhook URLs)."""
     addr = ipaddress.ip_address(ip)
     if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped:
         addr = addr.ipv4_mapped
@@ -62,7 +63,7 @@ def validate_url(url: str) -> tuple[str, str, int, str]:
             infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
         except socket.gaierror as exc:
             raise ImportRefused(f"Could not find the server {host}.") from exc
-        if not infos or not all(_public(str(info[4][0])) for info in infos):
+        if not infos or not all(is_public_ip(str(info[4][0])) for info in infos):
             raise ImportRefused("This link points to a private network address.")
     path = parts.path or "/"
     if parts.query:
@@ -81,7 +82,7 @@ def _connect(scheme: str, host: str, port: int) -> http.client.HTTPConnection:
     conn.connect()
     if not settings.IMPORT_ALLOW_PRIVATE_NETWORKS:
         peer = conn.sock.getpeername()[0] if conn.sock else ""
-        if not peer or not _public(peer):
+        if not peer or not is_public_ip(peer):
             conn.close()
             raise ImportRefused("This link points to a private network address.")
     return conn

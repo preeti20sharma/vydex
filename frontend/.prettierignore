@@ -10,3 +10,5 @@ coverage
 pnpm-lock.yaml
 packages/api-client/src/schema.d.ts
 packages/ui/tokens.css
+apps/docs/docs/api
+apps/docs/static/openapi-public.yml

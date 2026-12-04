@@ -1,8 +1,7 @@
 """Periodic maintenance tasks scheduled by Celery Beat (see config/celery.py).
 
-Plan expiry (phase 3) and trash purge (phase 4) are live. The others are filled in by the phase that
-owns their data: webhook retries (6), usage rollup (9). Until then each is a logged no-op so Beat
-runs cleanly.
+Plan expiry (phase 3), trash purge (phase 4) and webhook retries (phase 6) are live. Usage rollup
+is filled in by phase 9; until then it is a logged no-op so Beat runs cleanly.
 """
 
 from __future__ import annotations
@@ -49,5 +48,10 @@ def expire_plans() -> int:
 
 @shared_task(base=BaseTask, name="workers.maintenance.retry_failed_webhooks")
 def retry_failed_webhooks() -> int:
-    log.info("maintenance.retry_failed_webhooks", retried=0)
-    return 0
+    """Every minute: queue webhook deliveries whose next retry is due."""
+    from apps.developers.webhooks import queue_due
+
+    retried = queue_due()
+    if retried:
+        log.info("maintenance.retry_failed_webhooks", retried=retried)
+    return retried

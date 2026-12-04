@@ -18,6 +18,7 @@ export default tseslint.config(
       '**/coverage/**',
       'packages/api-client/src/schema.d.ts',
       '**/next-env.d.ts',
+      'apps/docs/docs/api/**',
     ],
   },
   js.configs.recommended,

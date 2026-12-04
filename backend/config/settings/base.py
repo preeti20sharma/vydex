@@ -350,8 +350,6 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "anon": "60/min",
         "user": "600/min",
-        "apikey": "1200/min",
-        "otp": "6000/min",
         # Players starting a session, per viewer IP. A page with several players makes one each.
         "playback": env("PLAYBACK_THROTTLE", default="120/min"),
         # Public site forms (contact, affiliate): per IP, on top of the anon rate.
@@ -379,6 +377,11 @@ SPECTACULAR_SETTINGS = {
         "SubscriptionStatusEnum": "apps.billing.models.Subscription.Status",
         "SubtitleStatusEnum": "apps.videos.models.Subtitle.Status",
         "SubtitleSourceEnum": "apps.videos.models.Subtitle.Source",
+        "WebhookDeliveryStatusEnum": "apps.developers.models.DeliveryStatus",
+        "WebhookEventEnum": "apps.developers.serializers.EVENT_CHOICES",
+        "ApiFileKindEnum": "apps.videos.public_serializers.FILE_KINDS",
+        "ListModeEnum": "apps.analytics.models.ListMode",
+        "BlockedEntityTypeEnum": "apps.analytics.models.BlockedEntity.Type",
     },
 }
 
@@ -441,6 +444,44 @@ PLAYBACK_SESSION_TTL = env.int("PLAYBACK_SESSION_TTL", default=6 * 60 * 60)
 DRM_PROVIDER = env("DRM_PROVIDER", default="none")
 DRM_PROVIDER_API_KEY = env("DRM_PROVIDER_API_KEY", default="")
 TRASH_RETENTION_DAYS = 7
+
+# ----------------------------------------------------------------------------- public API
+# Token bucket per API key and scope: ``rate`` tokens a minute refill a bucket of ``burst``.
+API_RATE_LIMITS = {
+    "default": {
+        "rate": env.int("API_RATE_PER_MINUTE", default=600),
+        "burst": env.int("API_RATE_BURST", default=120),
+    },
+    # Minting OTPs happens once per page view, so it has its own, larger bucket.
+    "otp": {
+        "rate": env.int("API_OTP_RATE_PER_MINUTE", default=6000),
+        "burst": env.int("API_OTP_RATE_BURST", default=1000),
+    },
+    # Player heartbeats, per playback session (not per key): one every 10 s plus pause and seek.
+    "heartbeat": {
+        "rate": env.int("HEARTBEAT_RATE_PER_MINUTE", default=30),
+        "burst": env.int("HEARTBEAT_RATE_BURST", default=20),
+    },
+}
+IDEMPOTENCY_TTL = 24 * 60 * 60  # stored responses to Idempotency-Key requests, seconds
+WEBHOOK_TIMEOUT = env.int("WEBHOOK_TIMEOUT", default=10)
+# An endpoint whose every attempt failed for this many days (and at least this many times) is
+# switched off and the change audit-logged.
+WEBHOOK_AUTO_DISABLE_DAYS = env.int("WEBHOOK_AUTO_DISABLE_DAYS", default=5)
+WEBHOOK_AUTO_DISABLE_MIN_FAILURES = env.int("WEBHOOK_AUTO_DISABLE_MIN_FAILURES", default=15)
+
+# ----------------------------------------------------------------------------- analytics
+# Event store: clickhouse (Docker, production) or sql (Django models; local runs and tests).
+ANALYTICS_STORE = env("ANALYTICS_STORE", default="clickhouse")
+# Buffer events in Redis and write them in batches (workers.analytics.flush_events, every
+# ANALYTICS_FLUSH_SECONDS, read by config/celery.py). Off = write each event at once (fine for the
+# sql store, slow for ClickHouse). Piracy rules run every PIRACY_RULES_MINUTES (default 5).
+ANALYTICS_BUFFER = env.bool("ANALYTICS_BUFFER", default=True)
+# Flush early when this many rows wait; rows per insert.
+ANALYTICS_FLUSH_SIZE = env.int("ANALYTICS_FLUSH_SIZE", default=2000)
+ANALYTICS_FLUSH_BATCH = env.int("ANALYTICS_FLUSH_BATCH", default=5000)
+# Seconds between player heartbeats (sent to the player in each heartbeat response).
+ANALYTICS_HEARTBEAT_INTERVAL = env.int("ANALYTICS_HEARTBEAT_INTERVAL", default=10)
 
 # ----------------------------------------------------------------------------- media and live
 FFMPEG_BIN = env("FFMPEG_BIN", default="ffmpeg")

@@ -19,7 +19,7 @@ from django.utils import timezone
 from apps.accounts.models import Organization, User
 from apps.core import audit
 from apps.core.exceptions import ServiceError
-from apps.videos import captions
+from apps.videos import captions, signals
 from apps.videos.models import Chapter, Subtitle, Video, VideoStatus
 
 from . import otp, rules, theme, watermark
@@ -56,11 +56,8 @@ class ClaimInput:
 
 
 def build_claims(org: Organization, video: Video, given: ClaimInput) -> dict[str, Any]:
-    if given.policy_id not in (None, ""):
-        raise bad(
-            "policy_unavailable",
-            "Security policies are not available yet. Send whitelisthref and ipGeo instead.",
-        )
+    """Validate the input and turn it into OTP claims. A ``policy_id`` must already be merged in
+    (``apps.playback.policies.apply``); it is recorded in the claims for reference."""
     if isinstance(given.offline, dict) and given.offline.get("allowed") is True:
         raise bad("offline_unavailable", "Offline playback is not available on this plan yet.")
     if video.deleted_at is not None:
@@ -106,6 +103,7 @@ def build_claims(org: Organization, video: Video, given: ClaimInput) -> dict[str
         "email": str(given.email or "")[:254],
         "watermark": layers,
         "player": player,
+        "policy": str(given.policy_id) if given.policy_id not in (None, "") else None,
     }
 
 
@@ -337,7 +335,7 @@ def create_subtitle(
         raise bad("invalid_captions", str(exc)) from exc
     first = not Subtitle.unscoped.filter(video=video).exists()
     try:
-        return Subtitle.unscoped.create(
+        subtitle = Subtitle.unscoped.create(
             organization_id=video.organization_id,
             video=video,
             language=lang,
@@ -351,6 +349,8 @@ def create_subtitle(
         raise bad(
             "language_taken", "This video already has captions in that language.", 409
         ) from exc
+    signals.caption_uploaded.send(sender=Video, video=video, subtitle=subtitle)
+    return subtitle
 
 
 def update_subtitle(subtitle: Subtitle, changes: dict[str, Any]) -> Subtitle:

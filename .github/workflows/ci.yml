@@ -36,6 +36,22 @@ jobs:
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 5s --health-retries 10
+      # Analytics event store: the ClickHouse half of the store contract tests and the seed.
+      clickhouse:
+        image: clickhouse/clickhouse-server:24.8-alpine
+        env:
+          CLICKHOUSE_USER: vaultstream
+          CLICKHOUSE_PASSWORD: vaultstream
+          CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+        ports: ['8123:8123']
+        options: >-
+          --ulimit nofile=262144:262144
+          --health-cmd "wget -q --spider http://localhost:8123/ping"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      CLICKHOUSE_HOST: localhost
+      CLICKHOUSE_USER: vaultstream
+      CLICKHOUSE_PASSWORD: vaultstream
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -59,6 +75,9 @@ jobs:
       - name: Typecheck
         run: mypy .
       - name: Unit tests
+        env:
+          # The ClickHouse store contract tests must run here, not skip.
+          CLICKHOUSE_REQUIRED: '1'
         run: pytest --cov --cov-report=term-missing:skip-covered
       - name: Migrations are up to date
         run: python manage.py makemigrations --check --dry-run --settings=config.settings.test
@@ -69,6 +88,8 @@ jobs:
           REDIS_URL: redis://localhost:6379/0
         run: |
           python manage.py migrate --noinput
+          python manage.py analytics_migrate
+          python manage.py analytics_migrate --list
           python manage.py seed_demo
           python manage.py check
       - name: Production settings pass deploy checks
@@ -86,10 +107,13 @@ jobs:
           export FIELD_ENCRYPTION_KEY="$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')"
           python manage.py check --deploy --fail-level WARNING
           python manage.py check --settings=config.settings.license
-      - name: OpenAPI schema is current
+      - name: OpenAPI schemas are current (full and public)
         run: |
           python manage.py spectacular --settings=config.settings.test --validate --file /tmp/schema.yml
           diff -u schema.yml /tmp/schema.yml
+          python manage.py spectacular --settings=config.settings.test --validate \
+            --custom-settings config.openapi.PUBLIC_SCHEMA_SETTINGS --file /tmp/openapi-public.yml
+          diff -u openapi-public.yml /tmp/openapi-public.yml
 
   frontend:
     name: Frontend

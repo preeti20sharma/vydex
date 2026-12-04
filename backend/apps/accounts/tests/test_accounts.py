@@ -49,6 +49,15 @@ def test_seed_demo_is_idempotent() -> None:
     owner = User.objects.get(email="demo@vaultstream.dev")
     assert owner.check_password("vaultstream-demo-2026")
     assert AuditLog.unscoped.filter(organization=org, action="demo.seeded").count() == 2
+    from apps.developers.models import ApiUsageDaily, Webhook, WebhookDelivery
+    from apps.playback.models import Policy
+
+    assert Policy.unscoped.filter(organization=org).count() == 1
+    hook = Webhook.unscoped.get(organization=org)
+    assert not hook.active
+    assert hook.url.startswith("https://example.com/")
+    assert WebhookDelivery.unscoped.filter(webhook=hook).count() == 4
+    assert ApiUsageDaily.unscoped.filter(organization=org).count() == 30
 
 
 def test_seed_demo_refuses_without_debug() -> None:

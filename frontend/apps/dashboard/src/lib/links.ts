@@ -3,6 +3,25 @@ export const SITE_URL =
   (import.meta.env.VITE_SITE_URL as string | undefined) ?? 'http://localhost:3000';
 export const DOCS_URL =
   (import.meta.env.VITE_DOCS_URL as string | undefined) ?? 'http://localhost:3001';
+/** Pages on the docs site the dashboard links to (routes in apps/docs/docs). */
+export const DOCS = {
+  quickstart: '/quickstart',
+  authentication: '/authentication',
+  uploading: '/uploading',
+  policies: '/otp-and-policies',
+  webhooks: '/webhooks',
+  rateLimits: '/rate-limits-and-idempotency',
+  errors: '/errors',
+  playerParameters: '/player-parameters',
+  playerSdk: '/player-sdk',
+  captions: '/captions-and-chapters',
+  apiReference: '/api',
+} as const;
+
+export function docsUrl(page: keyof typeof DOCS, hash = ''): string {
+  return `${DOCS_URL.replace(/\/$/, '')}${DOCS[page]}${hash ? `#${hash}` : ''}`;
+}
+
 /** The public API customers' servers call (OTP requests). */
 export const API_URL = (
   (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? 'http://localhost:8000'

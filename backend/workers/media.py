@@ -12,7 +12,7 @@ from celery import chord, shared_task
 from django.conf import settings
 from django.utils import timezone
 
-from apps.videos import encoding, storage
+from apps.videos import encoding, signals, storage
 from apps.videos.models import FileKind, MediaFile, Video, VideoStatus
 from apps.videos.pipeline import (
     Reporter,
@@ -70,7 +70,10 @@ def probe(video_pk: int, version: int) -> None:
     video = load(video_pk, version)
     if video is None:
         return
+    first_run = video.status != VideoStatus.PROCESSING
     set_status(video, VideoStatus.PROCESSING, processing_started_at=timezone.now(), progress=0)
+    if first_run:  # a redelivered probe task does not announce it twice
+        signals.video_processing.send(sender=Video, video=video)
 
     out = run(encoding.probe_command(settings.FFPROBE_BIN, _source_url(video)), timeout=600)
     try:

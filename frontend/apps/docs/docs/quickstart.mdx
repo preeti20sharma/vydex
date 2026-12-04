@@ -1,0 +1,177 @@
+---
+slug: /quickstart
+title: Quickstart
+sidebar_label: Quickstart
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Quickstart
+
+Play a protected video on your own page in three steps: create an API key, mint an OTP on your
+server, and embed the player with it. You need one video that has finished processing; upload one
+in the dashboard under **Videos** if your library is empty, and copy its 32-character id.
+
+## 1. Create an API key
+
+In the dashboard, open **Developers**, then **API keys**, and choose **Create API key**. Pick the
+**OTP creator** level: it can read videos and mint OTPs, and nothing more. Copy the secret when it
+appears. It is shown once; if you lose it, revoke the key and create another.
+
+Keep the key on your server, in an environment variable or a secret store:
+
+```bash
+export API_SECRET='vsk_...'
+export VIDEO_ID='0123456789abcdef0123456789abcdef'
+```
+
+See [Authentication](/authentication) for the other key levels.
+
+## 2. Mint an OTP on your server
+
+Ask for a fresh OTP each time a viewer opens the page. The body is optional; here it limits the
+OTP to five minutes and stamps the viewer's email on the video.
+
+<Tabs groupId="lang">
+<TabItem value="curl" label="cURL">
+
+```bash
+curl -X POST "%API_URL%/v1/videos/$VIDEO_ID/otp" \
+  -H "Authorization: Apisecret $API_SECRET" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "ttl": 300,
+    "userId": "learner-123",
+    "email": "sam@example.com",
+    "annotate": [{"type": "moving", "text": "{email}", "opacity": 0.6, "size": 16, "interval": 5000}]
+  }'
+```
+
+</TabItem>
+<TabItem value="node" label="Node.js">
+
+```js
+// Node 18 or later (built-in fetch).
+export async function createOtp(videoId, viewer) {
+  const response = await fetch(`%API_URL%/v1/videos/${videoId}/otp`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Apisecret ${process.env.API_SECRET}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      ttl: 300,
+      userId: viewer.id,
+      email: viewer.email,
+      annotate: [{ type: 'moving', text: '{email}', opacity: 0.6, size: 16, interval: 5000 }],
+    }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(`${data.code}: ${data.message}`);
+  return data; // { otp, playbackInfo }
+}
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+import os
+
+import requests
+
+
+def create_otp(video_id: str, viewer_id: str, email: str) -> dict:
+    response = requests.post(
+        f"%API_URL%/v1/videos/{video_id}/otp",
+        headers={"Authorization": f"Apisecret {os.environ['API_SECRET']}"},
+        json={
+            "ttl": 300,
+            "userId": viewer_id,
+            "email": email,
+            "annotate": [
+                {"type": "moving", "text": "{email}", "opacity": 0.6, "size": 16, "interval": 5000}
+            ],
+        },
+        timeout=10,
+    )
+    data = response.json()
+    if not response.ok:
+        raise RuntimeError(f"{data['code']}: {data['message']}")
+    return data  # {"otp": ..., "playbackInfo": ...}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+function create_otp(string $videoId, string $viewerId, string $email): array
+{
+    $ch = curl_init("%API_URL%/v1/videos/" . rawurlencode($videoId) . "/otp");
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 10,
+        CURLOPT_HTTPHEADER => [
+            'Authorization: Apisecret ' . getenv('API_SECRET'),
+            'Content-Type: application/json',
+        ],
+        CURLOPT_POSTFIELDS => json_encode([
+            'ttl' => 300,
+            'userId' => $viewerId,
+            'email' => $email,
+            'annotate' => [[
+                'type' => 'moving', 'text' => '{email}',
+                'opacity' => 0.6, 'size' => 16, 'interval' => 5000,
+            ]],
+        ]),
+    ]);
+    $body = curl_exec($ch);
+    $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    curl_close($ch);
+    $data = json_decode($body, true);
+    if ($status >= 400) {
+        throw new RuntimeException($data['code'] . ': ' . $data['message']);
+    }
+    return $data; // ['otp' => ..., 'playbackInfo' => ...]
+}
+```
+
+</TabItem>
+</Tabs>
+
+The answer is two strings:
+
+```json
+{ "otp": "k3J9...", "playbackInfo": "eyJ2aWRlb0lkIjoi..." }
+```
+
+Mint a new OTP for every page view. An OTP is bound to the first viewer who starts playback with
+it, so caching one and serving it to everyone does not work.
+
+## 3. Embed the player
+
+Put both values in the player's address. URL-encode them if your template doesn't do it for you.
+
+```html
+<iframe
+  src="%PLAYER_URL%/v1/?otp=OTP&playbackInfo=PLAYBACK_INFO"
+  style="border: 0; width: 100%; aspect-ratio: 16 / 9"
+  allow="encrypted-media; autoplay; fullscreen; picture-in-picture"
+  allowfullscreen
+></iframe>
+```
+
+Open the page: the video plays with the viewer's email moving across it. Opening the same iframe
+address in another browser fails, and so does opening it after the five-minute `ttl` without a
+session already running.
+
+## Next steps
+
+- Restrict playback to your own websites with `whitelisthref`, and save your usual rules as a
+  [policy](/otp-and-policies).
+- Change how the player looks with [URL parameters](/player-parameters), or control it from your
+  page with [`player.js`](/player-sdk).
+- [Upload videos from your server](/uploading) and get a [webhook](/webhooks) when each is ready.

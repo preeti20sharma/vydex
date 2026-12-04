@@ -62,7 +62,7 @@ def test_otp_requires_a_key_with_the_right_level(
 def test_otp_validates_its_options(server: APIClient, packaged: Packaged) -> None:
     url = f"/v1/videos/{packaged.video.public_id}/otp"
     cases = {
-        "policy_unavailable": {"policyId": "p1"},
+        "policy_not_found": {"policyId": "999"},
         "offline_unavailable": {"offline": {"allowed": True}},
         "invalid_watermark": {"annotate": "[{]"},
         "invalid_rules": {"ipGeo": {"allow": ["India"]}},

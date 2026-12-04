@@ -4,6 +4,134 @@
  */
 
 export interface paths {
+    "/api/app/analytics/bandwidth/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["analytics_bandwidth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/analytics/blocked/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["analytics_blocked"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/analytics/devices/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["analytics_devices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/analytics/overview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["analytics_overview_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/analytics/videos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["analytics_videousage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/analytics/videos/{video_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["analytics_videos_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/analytics/views/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["analytics_views"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/analytics/watch-time/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["analytics_watchtime"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app/csrf/": {
         parameters: {
             query?: never;
@@ -51,6 +179,170 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["developers_keys_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/developers/usage/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Public API calls over the last 30 days (UTC), per key and in total. */
+        get: operations["developers_usage_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/developers/webhook-deliveries/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["developers_webhook_deliveries_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/developers/webhook-deliveries/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["developers_webhook_deliveries_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/developers/webhook-deliveries/{id}/replay/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Send the same body again as a new message (new webhook-id). */
+        post: operations["developers_webhook_deliveries_replay_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/developers/webhook-deliveries/{id}/retry/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Try a failed or pending delivery again now, with the same webhook-id. */
+        post: operations["developers_webhook_deliveries_retry_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/developers/webhook-events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["developers_webhook_events_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/developers/webhooks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["developers_webhooks_list"];
+        put?: never;
+        post: operations["developers_webhooks_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/developers/webhooks/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["developers_webhooks_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["developers_webhooks_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["developers_webhooks_partial_update"];
+        trace?: never;
+    };
+    "/api/app/developers/webhooks/{id}/rotate-secret/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["developers_webhooks_rotate_secret_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/developers/webhooks/{id}/test/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Send a sample event now and wait for the answer (up to 10 s). Not retried. */
+        post: operations["developers_webhooks_test_create"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -216,6 +508,170 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/app/piracy/blocks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["piracy_blocks_list"];
+        put?: never;
+        post: operations["piracy_blocks_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/piracy/blocks/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["piracy_blocks_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/piracy/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The viewers table as CSV (same filters). */
+        get: operations["piracy_export_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/piracy/settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["piracy_settings_retrieve"];
+        put: operations["piracy_settings_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/piracy/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["piracy_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/piracy/timeline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One viewer's sessions, findings and the team's actions, newest first. */
+        get: operations["piracy_timeline_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/piracy/viewers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Viewers with findings, highest severity first. */
+        get: operations["piracy_viewers_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/piracy/warn/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record a warning about a viewer (nothing is enforced). */
+        post: operations["piracy_warn_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/piracy/watch-rules/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["piracy_watch_rules_list"];
+        put?: never;
+        post: operations["piracy_watch_rules_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/piracy/watch-rules/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["piracy_watch_rules_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["piracy_watch_rules_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["piracy_watch_rules_partial_update"];
+        trace?: never;
+    };
     "/api/app/player-profiles/": {
         parameters: {
             query?: never;
@@ -258,6 +714,90 @@ export interface paths {
         /** @description The built-in defaults every option falls back to. */
         get: operations["player_profiles_defaults_retrieve"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/policies/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["policies_list"];
+        put?: never;
+        post: operations["policies_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/policies/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["policies_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["policies_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["policies_partial_update"];
+        trace?: never;
+    };
+    "/api/app/security/fairplay/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description FairPlay status and the Apple certificate (stored encrypted until Phase 11 uses it). */
+        get: operations["security_fairplay_retrieve"];
+        put?: never;
+        /** @description FairPlay status and the Apple certificate (stored encrypted until Phase 11 uses it). */
+        post: operations["security_fairplay_create"];
+        /** @description FairPlay status and the Apple certificate (stored encrypted until Phase 11 uses it). */
+        delete: operations["security_fairplay_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/security/original-download/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Turn original-file downloads on for 24 hours (the admins are emailed), or off. */
+        post: operations["security_original_download_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/security/settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["security_settings_retrieve"];
+        put: operations["security_settings_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -767,6 +1307,157 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/analytics/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Viewer analytics
+         * @description **Key level:** `viewer` or higher.
+         *
+         *     Watch time per video for one viewer: the `userId` you passed when minting their OTPs. Answers 404 when that userId has no playback in the range. Needs a plan with per-viewer watch time (402 `plan_feature_unavailable` otherwise). Days are UTC. The range is at most 400 days, and starts no earlier than your plan's analytics history allows. A **view** is a playback the viewer started; watch time is time actually played. Bandwidth is estimated from the bitrate played.
+         */
+        get: operations["get_user_analytics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/videos/{video_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Video analytics
+         * @description **Key level:** `viewer` or higher.
+         *
+         *     Views, viewers, watch time, completion rate, estimated bandwidth, a daily series and a 5-second engagement heatmap for one video. Days are UTC. The range is at most 400 days, and starts no earlier than your plan's analytics history allows. A **view** is a playback the viewer started; watch time is time actually played. Bandwidth is estimated from the bitrate played.
+         */
+        get: operations["get_video_analytics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List folders
+         * @description **Key level:** `viewer` or higher.
+         *
+         *     Every folder, or one level with `parentId`. Folders nest up to 8 deep.
+         */
+        get: operations["list_folders"];
+        put?: never;
+        /**
+         * Create a folder
+         * @description **Key level:** `editor` or higher.
+         */
+        post: operations["create_folder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/folders/{folder_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a folder
+         * @description **Key level:** `viewer` or higher.
+         */
+        get: operations["get_folder"];
+        /**
+         * Rename or move a folder
+         * @description **Key level:** `editor` or higher.
+         *
+         *     Send `name`, `parentId` (null moves it to the root), or both.
+         */
+        put: operations["update_folder"];
+        post?: never;
+        /**
+         * Delete a folder
+         * @description **Key level:** `editor` or higher.
+         *
+         *     Only empty folders (no subfolders, no videos outside the trash).
+         */
+        delete: operations["delete_folder"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/hooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List webhooks
+         * @description **Key level:** `viewer` or higher.
+         */
+        get: operations["list_hooks"];
+        put?: never;
+        /**
+         * Create a webhook
+         * @description **Key level:** `editor` or higher.
+         *
+         *     The URL must be https and reach a public address. The response carries the signing secret, shown only once. Each delivery is a JSON `POST` of `{hookId, event, time, payload}` signed with the Standard Webhooks scheme: headers `webhook-id`, `webhook-timestamp` and `webhook-signature: v1,<base64 HMAC-SHA256 of "{id}.{timestamp}.{body}">`, keyed with the base64-decoded part of the secret after `whsec_`. Answer 2xx within 10 seconds; anything else is retried with exponential backoff for 24 hours. Redirects are not followed.
+         */
+        post: operations["create_hook"];
+        /**
+         * Delete a webhook
+         * @description **Key level:** `editor` or higher.
+         *
+         *     Stops deliveries at once, including retries still pending.
+         */
+        delete: operations["delete_hook"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/playback/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The player reports playback every ``ANALYTICS_HEARTBEAT_INTERVAL`` seconds. */
+        post: operations["playback_heartbeat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/playback/session": {
         parameters: {
             query?: never;
@@ -784,6 +1475,210 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List policies
+         * @description **Key level:** `viewer` or higher.
+         */
+        get: operations["list_policies"];
+        put?: never;
+        /**
+         * Create a policy
+         * @description **Key level:** `editor` or higher.
+         *
+         *     A reusable set of OTP rules. `name` is required. Pass the id as `policyId` in `POST /v1/videos/{id}/otp`. The policy fills in what the OTP request leaves out; every field the request sends (`ttl`, `whitelisthref`, `ipGeo`, `annotate` or `watermarkTemplateId`, `player`) replaces the policy's value for that field. `offline.allowed` must be false until offline playback is available.
+         */
+        post: operations["create_policy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/policy/{policy_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a policy
+         * @description **Key level:** `viewer` or higher.
+         */
+        get: operations["get_policy"];
+        /**
+         * Update a policy
+         * @description **Key level:** `editor` or higher.
+         *
+         *     Changes only the fields you send; send null to clear `ttl`, `watermarkTemplateId` or `player`.
+         */
+        put: operations["update_policy"];
+        post?: never;
+        /**
+         * Delete a policy
+         * @description **Key level:** `editor` or higher.
+         *
+         *     OTPs already minted with it keep their rules until they expire.
+         */
+        delete: operations["delete_policy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List videos
+         * @description **Key level:** `viewer` or higher.
+         *
+         *     Newest first. Videos in the trash are not listed.
+         */
+        get: operations["list_videos"];
+        /**
+         * Create a video and its upload policy
+         * @description **Key level:** `uploader` or higher.
+         *
+         *     Creates the video (status `uploading`) and an S3 multipart upload. Split the file into `partSize` pieces, `PUT` each to its URL in order, keep each response's `ETag` header, then call `POST /v1/videos/{id}/uploaded`. Part URLs last `expiresIn` seconds. Plan limits answer 402 (`plan_inactive`, `video_limit`, `storage_limit`).
+         */
+        put: operations["create_upload"];
+        post?: never;
+        /**
+         * Move videos to the trash
+         * @description **Key level:** `editor` or higher.
+         *
+         *     Trashed videos stop playing at once and are deleted for good after 7 days; restore them from the dashboard. If any id is unknown nothing is deleted (404).
+         */
+        delete: operations["delete_videos"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/videos/{video_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a video
+         * @description **Key level:** `viewer` or higher.
+         */
+        get: operations["get_video"];
+        /**
+         * Replace a video's details
+         * @description **Key level:** `editor` or higher.
+         *
+         *     Sets every editable field: `title` is required, and fields left out are reset (empty description, root folder, no tags).
+         */
+        put: operations["replace_video"];
+        /**
+         * Update a video
+         * @description **Key level:** `editor` or higher.
+         *
+         *     Changes only the fields you send. `tags` replaces the video's tags.
+         */
+        post: operations["update_video"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/videos/{video_id}/chapters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get chapters
+         * @description **Key level:** `viewer` or higher.
+         */
+        get: operations["get_chapters"];
+        /**
+         * Replace chapters
+         * @description **Key level:** `editor` or higher.
+         *
+         *     Up to 200 chapters, each starting inside the video. An empty list clears them.
+         */
+        put: operations["replace_chapters"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/videos/{video_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List posters and caption tracks
+         * @description **Key level:** `viewer` or higher.
+         */
+        get: operations["list_video_files"];
+        put?: never;
+        /**
+         * Add a poster or caption track
+         * @description **Key level:** `editor` or higher.
+         *
+         *     Multipart with `kind=poster` and a JPG or PNG `file` (up to 5 MB) sets the poster. `kind=subtitle` with an SRT or WebVTT `file` (up to 2 MB), `language` and optional `label` adds a caption track. JSON `{"kind": "poster", "time": 12.5}` picks the poster from a frame; that runs in the background (202) and ends with a `poster:uploaded` webhook.
+         */
+        post: operations["add_video_file"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/videos/{video_id}/files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a poster or caption track
+         * @description **Key level:** `viewer` or higher.
+         *
+         *     Caption tracks include their cues.
+         */
+        get: operations["get_video_file"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a poster or caption track
+         * @description **Key level:** `editor` or higher.
+         *
+         *     The poster in use can't be deleted (409 `poster_in_use`); set another first.
+         */
+        delete: operations["delete_video_file"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/videos/{video_id}/otp": {
         parameters: {
             query?: never;
@@ -793,8 +1688,115 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Mint a one-viewer OTP. Call it from your server for each page view; never from a browser. */
+        /**
+         * Create an OTP
+         * @description **Key level:** `otpCreator` or higher.
+         *
+         *     Mint a one-time password for one viewer and one page view. Embed the player with `otp` and `playbackInfo`. With `policyId`, the policy fills in every field the request leaves out; fields you send win.
+         */
         post: operations["create_otp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/videos/{video_id}/params": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get custom params
+         * @description **Key level:** `viewer` or higher.
+         */
+        get: operations["get_video_params"];
+        put?: never;
+        /**
+         * Set custom params
+         * @description **Key level:** `editor` or higher.
+         *
+         *     Your own key/value metadata, such as a course or product id. Merges into the existing params: a string sets a key, null removes it. Up to 50 keys of 1 to 64 characters (letters, digits, `_ . : -`); values up to 1024 characters.
+         */
+        post: operations["set_video_params"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/videos/{video_id}/uploaded": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete an upload
+         * @description **Key level:** `uploader` or higher.
+         *
+         *     Call when every part is uploaded. Send the parts' ETags, or no body to use the parts already stored. Processing starts; the video becomes `queued`.
+         */
+        post: operations["complete_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/videos/importUrl": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Import a video from a URL
+         * @description **Key level:** `uploader` or higher.
+         *
+         *     A worker downloads the file (public http/https addresses only, up to 5 redirects), then processes it like an upload. Watch for the `video:ready` webhook.
+         */
+        put: operations["import_video_url"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/videos/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List tags
+         * @description **Key level:** `viewer` or higher.
+         */
+        get: operations["list_tags"];
+        /**
+         * Replace videos' tags
+         * @description **Key level:** `editor` or higher.
+         *
+         *     Makes `tags` the only tags of each video. An empty list removes all tags.
+         */
+        put: operations["replace_tags"];
+        /**
+         * Add tags to videos
+         * @description **Key level:** `editor` or higher.
+         *
+         *     Adds the tags to each video, keeping its other tags (up to 20 per video).
+         */
+        post: operations["add_tags"];
         delete?: never;
         options?: never;
         head?: never;
@@ -834,6 +1836,242 @@ export interface components {
             page?: string;
             turnstileToken: string;
         };
+        AnalyticsBandwidthResponse: {
+            gated: boolean;
+            feature: string | null;
+            required_plan: components["schemas"]["RequiredPlan"] | null;
+            data?: components["schemas"]["Bandwidth"];
+            sample?: components["schemas"]["Bandwidth"];
+        };
+        AnalyticsBlockedResponse: {
+            gated: boolean;
+            feature: string | null;
+            required_plan: components["schemas"]["RequiredPlan"] | null;
+            data?: components["schemas"]["Blocked"];
+            sample?: components["schemas"]["Blocked"];
+        };
+        AnalyticsDevicesResponse: {
+            gated: boolean;
+            feature: string | null;
+            required_plan: components["schemas"]["RequiredPlan"] | null;
+            data?: components["schemas"]["Devices"];
+            sample?: components["schemas"]["Devices"];
+        };
+        AnalyticsOverviewResponse: {
+            gated: boolean;
+            feature: string | null;
+            required_plan: components["schemas"]["RequiredPlan"] | null;
+            data?: components["schemas"]["Overview"];
+            sample?: components["schemas"]["Overview"];
+        };
+        AnalyticsVideoResponse: {
+            gated: boolean;
+            feature: string | null;
+            required_plan: components["schemas"]["RequiredPlan"] | null;
+            data?: components["schemas"]["VideoAnalytics"];
+            sample?: components["schemas"]["VideoAnalytics"];
+        };
+        AnalyticsVideoUsageResponse: {
+            gated: boolean;
+            feature: string | null;
+            required_plan: components["schemas"]["RequiredPlan"] | null;
+            data?: components["schemas"]["VideoUsage"];
+            sample?: components["schemas"]["VideoUsage"];
+        };
+        AnalyticsViewsResponse: {
+            gated: boolean;
+            feature: string | null;
+            required_plan: components["schemas"]["RequiredPlan"] | null;
+            data?: components["schemas"]["Views"];
+            sample?: components["schemas"]["Views"];
+        };
+        AnalyticsWatchTimeResponse: {
+            gated: boolean;
+            feature: string | null;
+            required_plan: components["schemas"]["RequiredPlan"] | null;
+            data?: components["schemas"]["WatchTime"];
+            sample?: components["schemas"]["WatchTime"];
+        };
+        /** @description Multipart: ``kind`` plus ``file``. JSON: ``{"kind": "poster", "time": 12.5}`` picks a frame. */
+        ApiAddFileRequest: {
+            kind: components["schemas"]["ApiFileKindEnum"];
+            /**
+             * Format: binary
+             * @description JPG/PNG poster, or SRT/WebVTT
+             */
+            file?: string;
+            /**
+             * Format: double
+             * @description Poster from the frame at this second
+             */
+            time?: number;
+            /** @description Subtitles: en */
+            language?: string;
+            label?: string;
+        };
+        ApiChapter: {
+            /**
+             * Format: double
+             * @description Seconds from the start
+             */
+            start: number;
+            title: string;
+        };
+        ApiChapterRequest: {
+            /**
+             * Format: double
+             * @description Seconds from the start
+             */
+            start: number;
+            title: string;
+        };
+        ApiChapters: {
+            chapters: components["schemas"]["ApiChapter"][];
+        };
+        ApiChaptersRequest: {
+            chapters: components["schemas"]["ApiChapterRequest"][];
+        };
+        ApiCompleteUploadRequest: {
+            /** @description Optional. Without it the parts already stored are used. */
+            parts?: components["schemas"]["ApiCompletedPartRequest"][];
+        };
+        ApiCompletedPartRequest: {
+            partNumber: number;
+            /** @description The ETag header S3 returned */
+            etag: string;
+        };
+        ApiCreateUploadRequest: {
+            title?: string;
+            folderId?: number | null;
+            /** @description Original file name; its extension must be a video type */
+            filename: string;
+            /** @description File size in bytes */
+            size: number;
+            contentType?: string;
+        };
+        ApiCreateWebhookRequest: {
+            /** Format: uri */
+            url: string;
+            events: components["schemas"]["WebhookEventEnum"][];
+            description?: string;
+        };
+        ApiCreatedUpload: {
+            video: components["schemas"]["ApiVideo"];
+            upload: components["schemas"]["ApiUploadPolicy"];
+        };
+        ApiCreatedWebhook: {
+            id: number;
+            url: string;
+            events: components["schemas"]["WebhookEventEnum"][];
+            description: string;
+            /** @description False when switched off or auto-disabled */
+            active: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description whsec_... Shown once. Verify signatures with it. */
+            secret: string;
+        };
+        ApiCue: {
+            /** Format: double */
+            start: number;
+            /** Format: double */
+            end: number;
+            text: string;
+        };
+        ApiDailyPoint: {
+            /** Format: date */
+            date: string;
+            views: number;
+            watchSeconds: number;
+        };
+        ApiDeleteResult: {
+            /** @description Videos moved to the trash */
+            count: number;
+        };
+        ApiDeleted: {
+            count: number;
+        };
+        ApiError: {
+            /** @description Stable, machine-readable reason, e.g. `not_found`. */
+            code: string;
+            /** @description A sentence you can show to a person. */
+            message: string;
+            /** @description Per-field problems, for `code: invalid` only. */
+            details?: unknown;
+        };
+        /** @description A poster image or a caption track. Ids look like ``poster_12`` or ``subtitle_4``. */
+        ApiFile: {
+            id: string;
+            kind: components["schemas"]["ApiFileKindEnum"];
+            name: string;
+            /** @description Bytes (posters) */
+            size: number | null;
+            contentType: string | null;
+            width: number | null;
+            height: number | null;
+            /** @description Signed URL (posters) */
+            url: string | null;
+            /** @description The poster in use, or the default captions */
+            current: boolean;
+            language: string | null;
+            /** @description upload, manual or ai (subtitles) */
+            source: string | null;
+            /** @description ready, processing or failed */
+            status: string | null;
+            enabled: boolean | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @description A poster image or a caption track. Ids look like ``poster_12`` or ``subtitle_4``. */
+        ApiFileDetail: {
+            id: string;
+            kind: components["schemas"]["ApiFileKindEnum"];
+            name: string;
+            /** @description Bytes (posters) */
+            size: number | null;
+            contentType: string | null;
+            width: number | null;
+            height: number | null;
+            /** @description Signed URL (posters) */
+            url: string | null;
+            /** @description The poster in use, or the default captions */
+            current: boolean;
+            language: string | null;
+            /** @description upload, manual or ai (subtitles) */
+            source: string | null;
+            /** @description ready, processing or failed */
+            status: string | null;
+            enabled: boolean | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Caption cues (subtitles) */
+            cues: components["schemas"]["ApiCue"][] | null;
+        };
+        /**
+         * @description * `poster` - poster
+         *     * `subtitle` - subtitle
+         * @enum {string}
+         */
+        ApiFileKindEnum: "poster" | "subtitle";
+        ApiFolder: {
+            id: number;
+            name: string;
+            parentId: number | null;
+            /** @default 0 */
+            videoCount: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ApiFolderRef: {
+            id: number;
+            name: string;
+        };
+        ApiImportUrlRequest: {
+            /** Format: uri */
+            url: string;
+            title?: string;
+            folderId?: number | null;
+        };
         ApiKey: {
             readonly id: number;
             readonly name: string;
@@ -848,11 +2086,215 @@ export interface components {
             readonly revoked_at: string | null;
             readonly is_active: boolean;
         };
+        ApiParams: {
+            /** @description Key/value strings. On POST, null removes a key; keys you leave out are kept. */
+            params: {
+                [key: string]: string | null;
+            };
+        };
+        ApiParamsRequest: {
+            /** @description Key/value strings. On POST, null removes a key; keys you leave out are kept. */
+            params: {
+                [key: string]: string | null;
+            };
+        };
+        /** @description Public API shape: the OTP API's field names, so a policy reads like an OTP request. */
+        ApiPolicy: {
+            id: number;
+            name: string;
+            description: string;
+            ttl: number | null;
+            whitelisthref: string[];
+            ipGeo: {
+                [key: string]: string[];
+            };
+            /** @description Watermark layers */
+            annotate: {
+                [key: string]: unknown;
+            }[];
+            watermarkTemplateId: number | null;
+            player: number | null;
+            offline: components["schemas"]["Offline"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ApiPoster: {
+            /** @description Signed URL, valid for an hour */
+            url: string;
+            width: number | null;
+            height: number | null;
+        };
+        /** @description PUT: fields left out are reset (no description, root folder, no tags). */
+        ApiReplaceVideoRequest: {
+            title: string;
+            description?: string;
+            /** @description null = root */
+            folderId?: number | null;
+            tags?: string[];
+        };
         ApiRoot: {
             name: string;
             version: string;
             /** Format: uri */
             docs: string;
+        };
+        ApiSaveFolderRequest: {
+            name: string;
+            /** @description null = root */
+            parentId?: number | null;
+        };
+        /** @description Create needs ``name``; update changes only the fields sent. */
+        ApiSavePolicyRequest: {
+            name?: string;
+            description?: string;
+            ttl?: number | null;
+            /** @description Domains: 'a.com,*.b.com' or a list */
+            whitelisthref?: unknown;
+            ipGeo?: unknown;
+            /** @description Watermark layers, as a JSON string or a list */
+            annotate?: unknown;
+            watermarkTemplateId?: number | null;
+            player?: number | null;
+            offline?: unknown;
+        };
+        ApiTag: {
+            name: string;
+            videoCount: number;
+        };
+        ApiTagResult: {
+            /** @description Videos changed */
+            count: number;
+        };
+        ApiTagVideosRequest: {
+            videos: string[];
+            tags: string[];
+        };
+        ApiUpdateFolderRequest: {
+            name?: string;
+            /** @description null = root */
+            parentId?: number | null;
+        };
+        ApiUpdateVideoRequest: {
+            title?: string;
+            description?: string;
+            /** @description null = root */
+            folderId?: number | null;
+            tags?: string[];
+        };
+        ApiUploadPart: {
+            partNumber: number;
+            /** @description PUT this part's bytes here */
+            url: string;
+        };
+        ApiUploadPolicy: {
+            uploadId: string;
+            /** @description Bytes per part; the last part may be smaller */
+            partSize: number;
+            partCount: number;
+            /** @description Seconds the part URLs stay valid */
+            expiresIn: number;
+            parts: components["schemas"]["ApiUploadPart"][];
+            /** @description POST here when every part is uploaded */
+            completeUrl: string;
+        };
+        ApiUserAnalytics: {
+            userId: string;
+            /** Format: date */
+            start: string;
+            /** Format: date */
+            end: string;
+            views: number;
+            watchSeconds: number;
+            /** Format: date-time */
+            lastSeen: string;
+            /** @description Playback is blocked for this userId */
+            blocked: boolean;
+            videos: components["schemas"]["ApiUserVideo"][];
+        };
+        ApiUserVideo: {
+            videoId: string;
+            title: string;
+            views: number;
+            watchSeconds: number;
+            /** Format: date-time */
+            lastSeen: string;
+        };
+        ApiVideo: {
+            /** @description 32-character video id */
+            id: string;
+            title: string;
+            description: string;
+            status: components["schemas"]["VideoStatusEnum"];
+            /** @description Processing progress, 0 to 100 */
+            progress: number;
+            /** @description Unix seconds, when created */
+            readonly upload_time: number;
+            /**
+             * Format: double
+             * @description Duration in seconds
+             */
+            length: number | null;
+            readonly tags: string[];
+            /**
+             * Format: double
+             * @description Source plus every rendition
+             */
+            readonly totalSizeMb: number;
+            /** Format: double */
+            readonly originalSizeMb: number;
+            readonly posters: components["schemas"]["ApiPoster"][];
+            folderId: number | null;
+            /** @description Root first */
+            readonly folderPath: components["schemas"]["ApiFolderRef"][];
+            /** @description Set when status is failed */
+            readonly error: components["schemas"]["ApiVideoError"] | null;
+        };
+        ApiVideoAnalytics: {
+            videoId: string;
+            title: string;
+            /** Format: date */
+            start: string;
+            /** Format: date */
+            end: string;
+            /** @description Playbacks started */
+            views: number;
+            /** @description Distinct userIds (or IPs without one) */
+            viewers: number;
+            watchSeconds: number;
+            /** Format: double */
+            avgWatchSeconds: number;
+            /**
+             * Format: double
+             * @description 0 to 1
+             */
+            completionRate: number;
+            /** @description Estimated */
+            bandwidthBytes: number;
+            daily: components["schemas"]["ApiDailyPoint"][];
+            heatmap: components["schemas"]["HeatmapBucket"][];
+        };
+        ApiVideoError: {
+            code: string;
+            message: string;
+        };
+        ApiVideoPage: {
+            /** @description Videos matching the filters */
+            count: number;
+            page: number;
+            limit: number;
+            rows: components["schemas"]["ApiVideo"][];
+        };
+        ApiWebhook: {
+            id: number;
+            url: string;
+            events: components["schemas"]["WebhookEventEnum"][];
+            description: string;
+            /** @description False when switched off or auto-disabled */
+            active: boolean;
+            /** Format: date-time */
+            createdAt: string;
         };
         /**
          * @description * `under-1k` - Under 1,000
@@ -862,6 +2304,82 @@ export interface components {
          * @enum {string}
          */
         AudienceSizeEnum: "under-1k" | "1k-10k" | "10k-100k" | "over-100k";
+        /**
+         * @description * `medium` - Medium
+         *     * `high` - High
+         * @enum {string}
+         */
+        AutoBlockPriorityEnum: "medium" | "high";
+        Bandwidth: {
+            range: components["schemas"]["Range"];
+            totals: components["schemas"]["BandwidthTotals"];
+            rows: components["schemas"]["BandwidthRow"][];
+        };
+        BandwidthRow: {
+            /** Format: date */
+            date: string;
+            bandwidth_bytes: number;
+            storage_bytes: number;
+            views: number;
+        };
+        BandwidthTotals: {
+            bandwidth_bytes: number;
+            /** @description Now */
+            storage_bytes: number;
+            views: number;
+        };
+        Blocked: {
+            range: components["schemas"]["Range"];
+            total: number;
+            reasons: components["schemas"]["BlockedReason"][];
+            series: components["schemas"]["CountPoint"][];
+        };
+        BlockedEntity: {
+            readonly id: number;
+            type: components["schemas"]["BlockedEntityTypeEnum"];
+            value: string;
+            reason?: string;
+            source?: components["schemas"]["BlockedEntitySourceEnum"];
+            /**
+             * Format: date-time
+             * @description Empty: until unblocked
+             */
+            expires_at?: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly created_by: string | null;
+            /** Format: date-time */
+            unblocked_at?: string | null;
+            readonly active: boolean;
+        };
+        /**
+         * @description * `manual` - Blocked by a team member
+         *     * `auto` - Auto-block (severity)
+         *     * `watch_rule` - Watch-time rule
+         * @enum {string}
+         */
+        BlockedEntitySourceEnum: "manual" | "auto" | "watch_rule";
+        /**
+         * @description * `user_id` - User ID
+         *     * `ip` - IP address
+         * @enum {string}
+         */
+        BlockedEntityTypeEnum: "user_id" | "ip";
+        BlockedReason: {
+            reason: string;
+            label: string;
+            count: number;
+        };
+        BreakdownRow: {
+            key: string;
+            views: number;
+            watch_seconds: number;
+            /**
+             * Format: double
+             * @description Share of views, 0 to 1
+             */
+            share: number;
+        };
         BulkActionRequest: {
             ids: string[];
             action: components["schemas"]["ActionEnum"];
@@ -887,6 +2405,18 @@ export interface components {
         ChaptersRequest: {
             chapters: components["schemas"]["ChapterRequest"][];
         };
+        ClientSignalsRequest: {
+            /** @default false */
+            webdriver: boolean;
+            /** @default false */
+            headless: boolean;
+            /** @default false */
+            devtools: boolean;
+            /** @description false when navigator.requestMediaKeySystemAccess is missing or fails */
+            encryptedMedia?: boolean | null;
+            /** @default visible */
+            visibility: components["schemas"]["VisibilityEnum"];
+        };
         CompletePartRequest: {
             part_number: number;
             etag: string;
@@ -906,9 +2436,22 @@ export interface components {
             page?: string;
             turnstileToken: string;
         };
+        CountPoint: {
+            /** Format: date */
+            date: string;
+            count: number;
+        };
         CreateApiKeyRequest: {
             name: string;
             level: components["schemas"]["LevelEnum"];
+        };
+        CreateBlockRequest: {
+            type: components["schemas"]["BlockedEntityTypeEnum"];
+            value: string;
+            /** @default  */
+            reason: string;
+            /** @description Empty: until unblocked */
+            hours?: number | null;
         };
         CreateInvitationRequest: {
             /** Format: email */
@@ -945,6 +2488,12 @@ export interface components {
             title?: string;
             folder?: number | null;
         };
+        CreateWebhookRequest: {
+            /** Format: uri */
+            url: string;
+            events: components["schemas"]["WebhookEventEnum"][];
+            description?: string;
+        };
         CreatedApiKey: {
             key: components["schemas"]["ApiKey"];
             /** @description Shown once. Store it in your server's secrets. */
@@ -961,6 +2510,11 @@ export interface components {
             video: components["schemas"]["Video"];
             upload: components["schemas"]["UploadSession"];
         };
+        CreatedWebhook: {
+            webhook: components["schemas"]["Webhook"];
+            /** @description whsec_... Shown once. Verify signatures with it. */
+            secret: string;
+        };
         Cue: {
             /** Format: double */
             start: number;
@@ -974,6 +2528,36 @@ export interface components {
             /** Format: double */
             end: number;
             text: string;
+        };
+        Devices: {
+            range: components["schemas"]["Range"];
+            devices: components["schemas"]["BreakdownRow"][];
+            browsers: components["schemas"]["BreakdownRow"][];
+            os: components["schemas"]["BreakdownRow"][];
+            countries: components["schemas"]["BreakdownRow"][];
+        };
+        FairPlayCertificate: {
+            filename: string;
+            /** Format: date-time */
+            uploaded_at: string;
+            subject: string;
+            serial: string;
+            /** Format: date-time */
+            expires_at: string;
+            sha256: string;
+        };
+        FairPlayStatus: {
+            available: boolean;
+            status: string;
+            message: string;
+            certificate: components["schemas"]["FairPlayCertificate"] | null;
+        };
+        FairPlayUploadRequest: {
+            /**
+             * Format: binary
+             * @description Apple FairPlay certificate (.cer, DER or PEM)
+             */
+            certificate: string;
         };
         Files: {
             total_bytes: number;
@@ -1007,6 +2591,58 @@ export interface components {
              */
             language: string;
             label?: string;
+        };
+        /**
+         * @description * `start` - start
+         *     * `heartbeat` - heartbeat
+         *     * `pause` - pause
+         *     * `seek` - seek
+         *     * `ended` - ended
+         *     * `error` - error
+         * @enum {string}
+         */
+        HeartbeatEventEnum: "start" | "heartbeat" | "pause" | "seek" | "ended" | "error";
+        HeartbeatRequest: {
+            /** @description From POST /v1/playback/session (or send Authorization: Bearer) */
+            sessionToken: string;
+            event: components["schemas"]["HeartbeatEventEnum"];
+            /**
+             * Format: double
+             * @description Seconds
+             */
+            position: number;
+            /**
+             * Format: double
+             * @description Seconds actually played since the previous heartbeat (capped server-side)
+             * @default 0
+             */
+            watchedSeconds: number;
+            rendition?: components["schemas"]["RenditionRequest"];
+            /**
+             * Format: double
+             * @default 0
+             */
+            bufferSeconds: number;
+            /** @default 0 */
+            droppedFrames: number;
+            error?: components["schemas"]["PlayerErrorRequest"] | null;
+            signals?: components["schemas"]["ClientSignalsRequest"];
+        };
+        HeartbeatResponse: {
+            /** @description Seconds until the next heartbeat */
+            interval: number;
+            /** @description Set when playback must stop: the session has ended. */
+            stop: components["schemas"]["HeartbeatStop"] | null;
+        };
+        HeartbeatStop: {
+            code: string;
+            message: string;
+        };
+        HeatmapBucket: {
+            /** @description First second of the 5-second bucket */
+            start: number;
+            /** @description Heartbeats played in the bucket */
+            views: number;
         };
         ImportUrlRequest: {
             /** Format: uri */
@@ -1044,6 +2680,13 @@ export interface components {
          * @enum {string}
          */
         LevelEnum: "viewer" | "otpCreator" | "uploader" | "editor";
+        /**
+         * @description * `off` - Off
+         *     * `block` - Block the listed entries
+         *     * `allow` - Allow only the listed entries
+         * @enum {string}
+         */
+        ListModeEnum: "off" | "block" | "allow";
         Me: {
             user: components["schemas"]["User"];
             organizations: components["schemas"]["Membership"][];
@@ -1090,6 +2733,10 @@ export interface components {
             readonly slug: string;
             readonly role: components["schemas"]["RoleEnum"];
         };
+        Offline: {
+            /** @description Always false until offline playback arrives */
+            allowed: boolean;
+        };
         Organization: {
             /** Format: uuid */
             readonly id: string;
@@ -1097,6 +2744,18 @@ export interface components {
             readonly slug: string;
             /** Format: date-time */
             readonly created_at: string;
+        };
+        OriginalDownload: {
+            enabled: boolean;
+            /** Format: date-time */
+            expires_at: string | null;
+            enabled_by: string | null;
+        };
+        OriginalDownloadRequest: {
+            enabled: boolean;
+            /** Format: date-time */
+            expires_at: string | null;
+            enabled_by: string | null;
         };
         /** @description Body of ``POST /v1/videos/{id}/otp``. Field names follow the common OTP API shape. */
         OtpRequestRequest: {
@@ -1120,6 +2779,32 @@ export interface components {
         OtpResponse: {
             otp: string;
             playbackInfo: string;
+        };
+        Overview: {
+            range: components["schemas"]["Range"];
+            /** @description No events yet: show sample charts */
+            empty: boolean;
+            totals: components["schemas"]["OverviewTotals"];
+            series: components["schemas"]["OverviewPoint"][];
+        };
+        OverviewPoint: {
+            /** Format: date */
+            date: string;
+            views: number;
+            /** Format: double */
+            watch_hours: number;
+            bandwidth_bytes: number;
+            blocked: number;
+        };
+        OverviewTotals: {
+            views: number;
+            viewers: number;
+            /** Format: double */
+            watch_hours: number;
+            bandwidth_bytes: number;
+            storage_bytes: number;
+            /** @description Piracy attempts blocked */
+            blocked: number;
         };
         Package: {
             package: components["schemas"]["PackageEnum"];
@@ -1148,6 +2833,34 @@ export interface components {
             options?: unknown;
             is_default?: boolean;
         };
+        /** @description Dashboard create and PATCH. Fields left out are unchanged. */
+        PatchedSavePolicyRequest: {
+            name?: string;
+            description?: string;
+            /** @description OTP lifetime in seconds; null uses the OTP default */
+            ttl?: number | null;
+            /** @description 'a.com, *.b.com' or a list; empty for any site */
+            domains?: unknown;
+            /** @description {"allow": ["IN"], "block": [], "except": [IPs], "ips": [IPs]} */
+            ip_geo?: unknown;
+            /** @description Watermark layers */
+            watermark?: unknown;
+            watermark_template?: number | null;
+            player?: number | null;
+            /** @description Only {"allowed": false} for now */
+            offline?: unknown;
+        };
+        PatchedSaveWatchTimeRuleRequest: {
+            name?: string;
+            folder_id?: number;
+            allowed_seconds?: number;
+            /** @default 180 */
+            window_days: number;
+            /** @default false */
+            auto_block: boolean;
+            /** @default true */
+            enabled: boolean;
+        };
         PatchedSaveWatermarkTemplateRequest: {
             name?: string;
             layers?: unknown;
@@ -1165,10 +2878,133 @@ export interface components {
             folder?: number | null;
             tags?: string[];
         };
+        PatchedUpdateWebhookRequest: {
+            /** Format: uri */
+            url?: string;
+            events?: components["schemas"]["WebhookEventEnum"][];
+            description?: string;
+            active?: boolean;
+        };
+        PiracySettings: {
+            low_threshold?: number;
+            medium_threshold?: number;
+            high_threshold?: number;
+            /** @description Overrides per rule; rules left out use their default weight */
+            weights?: {
+                [key: string]: number;
+            };
+            /** @description Flag a userId with more concurrent sessions than this */
+            sharing_sessions?: number;
+            /** @description Flag a userId seen from more distinct IPs than this in 24 hours */
+            sharing_ips?: number;
+            /** @description Flag a userId seen from more countries than this in 24 hours */
+            sharing_countries?: number;
+            /** @description Flag a session with this many refused license requests */
+            license_failures?: number;
+            auto_block?: boolean;
+            auto_block_priority?: components["schemas"]["AutoBlockPriorityEnum"];
+            /** @description Also block the latest IP */
+            auto_block_ip?: boolean;
+            /** @description 0 = until unblocked */
+            auto_block_hours?: number;
+            /** @description Refuse more live sessions per userId (empty = off) */
+            concurrent_limit?: number | null;
+            readonly rules: components["schemas"]["RuleInfo"][];
+        };
+        PiracySettingsRequest: {
+            low_threshold?: number;
+            medium_threshold?: number;
+            high_threshold?: number;
+            /** @description Overrides per rule; rules left out use their default weight */
+            weights?: {
+                [key: string]: number;
+            };
+            /** @description Flag a userId with more concurrent sessions than this */
+            sharing_sessions?: number;
+            /** @description Flag a userId seen from more distinct IPs than this in 24 hours */
+            sharing_ips?: number;
+            /** @description Flag a userId seen from more countries than this in 24 hours */
+            sharing_countries?: number;
+            /** @description Flag a session with this many refused license requests */
+            license_failures?: number;
+            auto_block?: boolean;
+            auto_block_priority?: components["schemas"]["AutoBlockPriorityEnum"];
+            /** @description Also block the latest IP */
+            auto_block_ip?: boolean;
+            /** @description 0 = until unblocked */
+            auto_block_hours?: number;
+            /** @description Refuse more live sessions per userId (empty = off) */
+            concurrent_limit?: number | null;
+        };
+        PiracySummary: {
+            range: components["schemas"]["Range"];
+            /** @description Findings in the period */
+            total_attempts: number;
+            blocked_sessions: number;
+            /** @description Viewers at high priority or blocked */
+            confirmed_piracy: number;
+            flagged_viewers: number;
+            active_blocks: number;
+            by_priority: {
+                [key: string]: number;
+            };
+            by_rule: {
+                [key: string]: number;
+            };
+        };
+        PiracySummaryResponse: {
+            gated: boolean;
+            feature: string | null;
+            required_plan: components["schemas"]["RequiredPlan"] | null;
+            data?: components["schemas"]["PiracySummary"];
+            sample?: components["schemas"]["PiracySummary"];
+        };
+        PiracyViewer: {
+            /** @description The userId, or ip:<address> for anonymous viewers */
+            viewer: string;
+            user_id: string;
+            /** @description Latest IP address */
+            ip: string;
+            blocked_sessions: number;
+            findings: number;
+            top_reason: string;
+            top_reason_label: string;
+            reasons: {
+                [key: string]: number;
+            };
+            score: number;
+            priority: components["schemas"]["PriorityEnum"];
+            countries: string[];
+            ip_count: number;
+            /** Format: date-time */
+            last_seen: string;
+            blocked: boolean;
+            warned: boolean;
+        };
+        PiracyViewers: {
+            range: components["schemas"]["Range"];
+            count: number;
+            page: number;
+            limit: number;
+            rows: components["schemas"]["PiracyViewer"][];
+        };
+        PiracyViewersResponse: {
+            gated: boolean;
+            feature: string | null;
+            required_plan: components["schemas"]["RequiredPlan"] | null;
+            data?: components["schemas"]["PiracyViewers"];
+            sample?: components["schemas"]["PiracyViewers"];
+        };
         PlayerDefaults: {
             theme: {
                 [key: string]: unknown;
             };
+        };
+        PlayerErrorRequest: {
+            /** @default  */
+            code: string;
+            /** @default  */
+            message: string;
         };
         PlayerProfile: {
             readonly id: number;
@@ -1180,6 +3016,28 @@ export interface components {
             readonly theme: {
                 [key: string]: unknown;
             };
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        /** @description Dashboard shape (snake_case). */
+        Policy: {
+            readonly id: number;
+            readonly name: string;
+            readonly description: string;
+            /** @description OTP lifetime, seconds */
+            readonly ttl: number | null;
+            readonly domains: string[];
+            readonly ip_geo: {
+                [key: string]: string[];
+            };
+            readonly watermark: {
+                [key: string]: unknown;
+            }[];
+            readonly watermark_template: number | null;
+            readonly player: number | null;
+            readonly offline: components["schemas"]["Offline"];
             /** Format: date-time */
             readonly created_at: string;
             /** Format: date-time */
@@ -1206,6 +3064,14 @@ export interface components {
             playback_info: string;
             player_url: string;
         };
+        /**
+         * @description * `none` - None
+         *     * `low` - Low
+         *     * `medium` - Medium
+         *     * `high` - High
+         * @enum {string}
+         */
+        PriorityEnum: "none" | "low" | "medium" | "high";
         QuickEmbed: {
             readonly id: number;
             readonly label: string;
@@ -1225,6 +3091,14 @@ export interface components {
             readonly has_watermark: boolean;
             readonly is_active: boolean;
         };
+        Range: {
+            /** Format: date */
+            start: string;
+            /** Format: date */
+            end: string;
+            /** @description The start was moved forward to the plan's analytics retention */
+            clamped: boolean;
+        };
         Rendition: {
             readonly kind: components["schemas"]["RenditionKindEnum"];
             readonly width: number | null;
@@ -1240,6 +3114,19 @@ export interface components {
          * @enum {string}
          */
         RenditionKindEnum: "video" | "audio";
+        RenditionRequest: {
+            /** @default 0 */
+            height: number;
+            /**
+             * @description Bits per second
+             * @default 0
+             */
+            bitrate: number;
+        };
+        RequiredPlan: {
+            id: string;
+            name: string;
+        };
         /**
          * @description * `owner` - Owner
          *     * `admin` - Admin
@@ -1249,14 +3136,86 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "owner" | "admin" | "uploader" | "analyst" | "billing";
+        RotatedSecret: {
+            /** @description The new secret, shown once */
+            secret: string;
+            /**
+             * Format: date-time
+             * @description Until then every message is signed with both secrets
+             */
+            previous_secret_expires_at: string;
+        };
+        RuleFolder: {
+            id: number;
+            name: string;
+            path: string[];
+        };
+        RuleInfo: {
+            code: string;
+            label: string;
+            description: string;
+            default_weight: number;
+            weight: number;
+        };
         SavePlayerProfileRequest: {
             name?: string;
             options?: unknown;
             is_default?: boolean;
         };
+        /** @description Dashboard create and PATCH. Fields left out are unchanged. */
+        SavePolicyRequest: {
+            name?: string;
+            description?: string;
+            /** @description OTP lifetime in seconds; null uses the OTP default */
+            ttl?: number | null;
+            /** @description 'a.com, *.b.com' or a list; empty for any site */
+            domains?: unknown;
+            /** @description {"allow": ["IN"], "block": [], "except": [IPs], "ips": [IPs]} */
+            ip_geo?: unknown;
+            /** @description Watermark layers */
+            watermark?: unknown;
+            watermark_template?: number | null;
+            player?: number | null;
+            /** @description Only {"allowed": false} for now */
+            offline?: unknown;
+        };
+        SaveWatchTimeRuleRequest: {
+            name: string;
+            folder_id: number;
+            allowed_seconds: number;
+            /** @default 180 */
+            window_days: number;
+            /** @default false */
+            auto_block: boolean;
+            /** @default true */
+            enabled: boolean;
+        };
         SaveWatermarkTemplateRequest: {
             name?: string;
             layers?: unknown;
+        };
+        SecuritySettings: {
+            domains?: string[];
+            /** @description Use the account whitelist instead of every video's and API request's */
+            override_whitelists?: boolean;
+            country_mode?: components["schemas"]["ListModeEnum"];
+            /** @description ISO 3166-1 alpha-2 codes */
+            countries?: string[];
+            ip_mode?: components["schemas"]["ListModeEnum"];
+            /** @description Addresses or CIDR ranges */
+            ips?: string[];
+            readonly original_download: components["schemas"]["OriginalDownload"];
+        };
+        SecuritySettingsRequest: {
+            domains?: string[];
+            /** @description Use the account whitelist instead of every video's and API request's */
+            override_whitelists?: boolean;
+            country_mode?: components["schemas"]["ListModeEnum"];
+            /** @description ISO 3166-1 alpha-2 codes */
+            countries?: string[];
+            ip_mode?: components["schemas"]["ListModeEnum"];
+            /** @description Addresses or CIDR ranges */
+            ips?: string[];
         };
         SessionRequestRequest: {
             otp: string;
@@ -1296,6 +3255,9 @@ export interface components {
         SetActiveOrganizationRequest: {
             /** Format: uuid */
             organization_id: string;
+        };
+        SetOriginalDownloadRequest: {
+            enabled: boolean;
         };
         SignPartsRequest: {
             part_numbers: number[];
@@ -1411,6 +3373,51 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        TestWebhookRequest: {
+            /** @default video:ready */
+            event: components["schemas"]["WebhookEventEnum"];
+        };
+        Timeline: {
+            range: components["schemas"]["Range"];
+            viewer: string;
+            user_id: string;
+            score: number;
+            priority: components["schemas"]["PriorityEnum"];
+            reasons: {
+                [key: string]: number;
+            };
+            blocks: components["schemas"]["BlockedEntity"][];
+            items: components["schemas"]["TimelineItem"][];
+        };
+        TimelineItem: {
+            /** Format: date-time */
+            at: string;
+            kind: components["schemas"]["TimelineItemKindEnum"];
+            /** @description Rule, session_started, or warn/block/unblock */
+            code: string;
+            label: string;
+            session_id: string;
+            video_id: string;
+            video_title: string;
+            ip: string;
+            country: string;
+            device_fingerprint: string;
+            user_agent: string;
+            /** @description Device, browser and OS (sessions) */
+            device: string;
+            /** @description Finding weight, or the session's severity */
+            weight: number;
+            blocked: boolean;
+            detail: unknown;
+            actor: string;
+        };
+        /**
+         * @description * `finding` - finding
+         *     * `session` - session
+         *     * `action` - action
+         * @enum {string}
+         */
+        TimelineItemKindEnum: "finding" | "session" | "action";
         /**
          * @description * `sales` - Pricing and plans
          *     * `demo` - Book a demo
@@ -1438,6 +3445,40 @@ export interface components {
         Usage: {
             storage_bytes: number;
             videos: number;
+        };
+        UsageKey: {
+            id: number;
+            name: string;
+            prefix: string;
+            level: components["schemas"]["LevelEnum"];
+            is_active: boolean;
+            series: components["schemas"]["UsagePoint"][];
+            totals: components["schemas"]["UsageTotals"];
+        };
+        UsagePoint: {
+            /** Format: date */
+            date: string;
+            requests: number;
+            /** @description 4xx and 5xx responses, 429s included */
+            errors: number;
+            /** @description 429 responses */
+            throttled: number;
+        };
+        UsageReport: {
+            /** Format: date */
+            start: string;
+            /** Format: date */
+            end: string;
+            /** @description Every key, one point per day */
+            total: components["schemas"]["UsagePoint"][];
+            totals: components["schemas"]["UsageTotals"];
+            /** @description Keys with any use in the period */
+            keys: components["schemas"]["UsageKey"][];
+        };
+        UsageTotals: {
+            requests: number;
+            errors: number;
+            throttled: number;
         };
         User: {
             readonly id: number;
@@ -1481,6 +3522,13 @@ export interface components {
             readonly deleted_at: string | null;
             /** Format: date-time */
             readonly purge_after: string | null;
+        };
+        VideoAnalytics: {
+            range: components["schemas"]["Range"];
+            video: components["schemas"]["VideoRef"];
+            totals: components["schemas"]["VideoStats"];
+            series: components["schemas"]["VideoPoint"][];
+            heatmap: components["schemas"]["HeatmapBucket"][];
         };
         VideoDetail: {
             readonly id: string;
@@ -1528,6 +3576,33 @@ export interface components {
             previous: string | null;
             results: components["schemas"]["Video"][];
         };
+        VideoPoint: {
+            /** Format: date */
+            date: string;
+            views: number;
+            watch_seconds: number;
+            completions: number;
+        };
+        VideoRef: {
+            id: string;
+            title: string;
+            /** Format: double */
+            duration: number | null;
+        };
+        VideoStats: {
+            views: number;
+            viewers: number;
+            watch_seconds: number;
+            /** Format: double */
+            avg_watch_seconds: number;
+            completions: number;
+            /**
+             * Format: double
+             * @description 0 to 1
+             */
+            completion_rate: number;
+            bandwidth_bytes: number;
+        };
         /**
          * @description * `uploading` - Uploading
          *     * `queued` - Queued
@@ -1537,6 +3612,106 @@ export interface components {
          * @enum {string}
          */
         VideoStatusEnum: "uploading" | "queued" | "processing" | "ready" | "failed";
+        VideoUsage: {
+            range: components["schemas"]["Range"];
+            rows: components["schemas"]["VideoUsageRow"][];
+        };
+        VideoUsageRow: {
+            views: number;
+            viewers: number;
+            watch_seconds: number;
+            /** Format: double */
+            avg_watch_seconds: number;
+            completions: number;
+            /**
+             * Format: double
+             * @description 0 to 1
+             */
+            completion_rate: number;
+            bandwidth_bytes: number;
+            video_id: string;
+            title: string;
+            folder: string | null;
+            /** Format: double */
+            duration: number | null;
+        };
+        ViewerAction: {
+            id: number;
+            kind: string;
+            viewer: string;
+            note: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        Views: {
+            range: components["schemas"]["Range"];
+            totals: components["schemas"]["ViewsTotals"];
+            series: components["schemas"]["ViewsPoint"][];
+        };
+        ViewsPoint: {
+            views: number;
+            viewers: number;
+            watch_seconds: number;
+            completions: number;
+            /** Format: date */
+            date: string;
+        };
+        ViewsTotals: {
+            views: number;
+            viewers: number;
+            watch_seconds: number;
+            completions: number;
+        };
+        /**
+         * @description * `visible` - visible
+         *     * `hidden` - hidden
+         * @enum {string}
+         */
+        VisibilityEnum: "visible" | "hidden";
+        WarnRequest: {
+            /** @description userId, or ip:<address> */
+            viewer: string;
+            /** @default  */
+            note: string;
+        };
+        WatchTime: {
+            range: components["schemas"]["Range"];
+            rows: components["schemas"]["WatchTimeRow"][];
+        };
+        WatchTimeRow: {
+            user_id: string;
+            views: number;
+            videos: number;
+            watch_seconds: number;
+            /** Format: date-time */
+            last_seen: string;
+        };
+        WatchTimeRule: {
+            readonly id: number;
+            name: string;
+            readonly folder: components["schemas"]["RuleFolder"];
+            /** Format: int64 */
+            allowed_seconds: number;
+            /** Format: int64 */
+            window_days?: number;
+            auto_block?: boolean;
+            enabled?: boolean;
+            readonly flagged_viewers: number;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        WatchTimeRules: {
+            rules: components["schemas"]["WatchTimeRule"][];
+        };
+        WatchTimeRulesResponse: {
+            gated: boolean;
+            feature: string | null;
+            required_plan: components["schemas"]["RequiredPlan"] | null;
+            data?: components["schemas"]["WatchTimeRules"];
+            sample?: components["schemas"]["WatchTimeRules"];
+        };
         WatermarkTemplate: {
             readonly id: number;
             readonly name: string;
@@ -1547,6 +3722,108 @@ export interface components {
             /** Format: date-time */
             readonly updated_at: string;
         };
+        Webhook: {
+            readonly id: number;
+            /** Format: uri */
+            readonly url: string;
+            events: components["schemas"]["WebhookEventEnum"][];
+            readonly description: string;
+            readonly active: boolean;
+            readonly created_by: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            readonly consecutive_failures: number;
+            /** Format: date-time */
+            readonly failing_since: string | null;
+            /** Format: date-time */
+            readonly last_success_at: string | null;
+            /** Format: date-time */
+            readonly last_failure_at: string | null;
+            /** Format: date-time */
+            readonly disabled_at: string | null;
+            readonly disabled_reason: string;
+            /** Format: date-time */
+            readonly previous_secret_expires_at: string | null;
+        };
+        WebhookDelivery: {
+            readonly id: number;
+            readonly webhook: number;
+            readonly webhook_url: string;
+            readonly message_id: string;
+            readonly event: string;
+            readonly status: components["schemas"]["WebhookDeliveryStatusEnum"];
+            readonly attempts: number;
+            readonly response_code: number | null;
+            readonly error: string;
+            readonly duration_ms: number | null;
+            /** Format: date-time */
+            readonly last_attempt_at: string | null;
+            /** Format: date-time */
+            readonly next_attempt_at: string | null;
+            readonly is_test: boolean;
+            readonly replay_of: number | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        WebhookDeliveryDetail: {
+            readonly id: number;
+            readonly webhook: number;
+            readonly webhook_url: string;
+            readonly message_id: string;
+            readonly event: string;
+            readonly status: components["schemas"]["WebhookDeliveryStatusEnum"];
+            readonly attempts: number;
+            readonly response_code: number | null;
+            readonly error: string;
+            readonly duration_ms: number | null;
+            /** Format: date-time */
+            readonly last_attempt_at: string | null;
+            /** Format: date-time */
+            readonly next_attempt_at: string | null;
+            readonly is_test: boolean;
+            readonly replay_of: number | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** @description The exact body that was sent */
+            readonly payload: unknown;
+            readonly response_body: string;
+        };
+        WebhookDeliveryPage: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["WebhookDelivery"][];
+        };
+        /**
+         * @description * `pending` - Pending
+         *     * `succeeded` - Succeeded
+         *     * `failed` - Failed
+         * @enum {string}
+         */
+        WebhookDeliveryStatusEnum: "pending" | "succeeded" | "failed";
+        WebhookEvent: {
+            name: string;
+            description: string;
+        };
+        /**
+         * @description * `video:uploaded` - video:uploaded
+         *     * `video:processing` - video:processing
+         *     * `video:ready` - video:ready
+         *     * `video:error` - video:error
+         *     * `video:updated` - video:updated
+         *     * `video:deleted` - video:deleted
+         *     * `poster:uploaded` - poster:uploaded
+         *     * `caption:uploaded` - caption:uploaded
+         *     * `caption:generated` - caption:generated
+         *     * `live:started` - live:started
+         *     * `live:ended` - live:ended
+         *     * `live:recording_ready` - live:recording_ready
+         *     * `security:blocked` - security:blocked
+         * @enum {string}
+         */
+        WebhookEventEnum: "video:uploaded" | "video:processing" | "video:ready" | "video:error" | "video:updated" | "video:deleted" | "poster:uploaded" | "caption:uploaded" | "caption:generated" | "live:started" | "live:ended" | "live:recording_ready" | "security:blocked";
     };
     responses: never;
     parameters: never;
@@ -1556,6 +3833,235 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    analytics_bandwidth: {
+        parameters: {
+            query?: {
+                /** @description Last day (UTC), included. Default: today */
+                end?: string;
+                /** @description Folder id, subfolders included */
+                folder?: number;
+                /** @description First day (UTC). Default: 29 days ago */
+                start?: string;
+                /** @description The OTP's userId */
+                user_id?: string;
+                /** @description Video id */
+                video?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsBandwidthResponse"];
+                };
+            };
+        };
+    };
+    analytics_blocked: {
+        parameters: {
+            query?: {
+                /** @description Last day (UTC), included. Default: today */
+                end?: string;
+                /** @description Folder id, subfolders included */
+                folder?: number;
+                /** @description First day (UTC). Default: 29 days ago */
+                start?: string;
+                /** @description The OTP's userId */
+                user_id?: string;
+                /** @description Video id */
+                video?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsBlockedResponse"];
+                };
+            };
+        };
+    };
+    analytics_devices: {
+        parameters: {
+            query?: {
+                /** @description Last day (UTC), included. Default: today */
+                end?: string;
+                /** @description Folder id, subfolders included */
+                folder?: number;
+                /** @description First day (UTC). Default: 29 days ago */
+                start?: string;
+                /** @description The OTP's userId */
+                user_id?: string;
+                /** @description Video id */
+                video?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsDevicesResponse"];
+                };
+            };
+        };
+    };
+    analytics_overview_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsOverviewResponse"];
+                };
+            };
+        };
+    };
+    analytics_videousage: {
+        parameters: {
+            query?: {
+                /** @description Last day (UTC), included. Default: today */
+                end?: string;
+                /** @description Folder id, subfolders included */
+                folder?: number;
+                /** @description First day (UTC). Default: 29 days ago */
+                start?: string;
+                /** @description The OTP's userId */
+                user_id?: string;
+                /** @description Video id */
+                video?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsVideoUsageResponse"];
+                };
+            };
+        };
+    };
+    analytics_videos_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Last day (UTC), included. Default: today */
+                end?: string;
+                /** @description Folder id, subfolders included */
+                folder?: number;
+                /** @description First day (UTC). Default: 29 days ago */
+                start?: string;
+                /** @description The OTP's userId */
+                user_id?: string;
+            };
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsVideoResponse"];
+                };
+            };
+        };
+    };
+    analytics_views: {
+        parameters: {
+            query?: {
+                /** @description Last day (UTC), included. Default: today */
+                end?: string;
+                /** @description Folder id, subfolders included */
+                folder?: number;
+                /** @description First day (UTC). Default: 29 days ago */
+                start?: string;
+                /** @description The OTP's userId */
+                user_id?: string;
+                /** @description Video id */
+                video?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsViewsResponse"];
+                };
+            };
+        };
+    };
+    analytics_watchtime: {
+        parameters: {
+            query?: {
+                /** @description Last day (UTC), included. Default: today */
+                end?: string;
+                /** @description Folder id, subfolders included */
+                folder?: number;
+                /** @description First day (UTC). Default: 29 days ago */
+                start?: string;
+                /** @description The OTP's userId */
+                user_id?: string;
+                /** @description Video id */
+                video?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsWatchTimeResponse"];
+                };
+            };
+        };
+    };
     csrf_retrieve: {
         parameters: {
             query?: never;
@@ -1635,6 +4141,293 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    developers_usage_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageReport"];
+                };
+            };
+        };
+    };
+    developers_webhook_deliveries_list: {
+        parameters: {
+            query?: {
+                event?: "caption:generated" | "caption:uploaded" | "live:ended" | "live:recording_ready" | "live:started" | "poster:uploaded" | "security:blocked" | "video:deleted" | "video:error" | "video:processing" | "video:ready" | "video:updated" | "video:uploaded";
+                limit?: number;
+                page?: number;
+                status?: "failed" | "pending" | "succeeded";
+                /** @description Only this endpoint's deliveries */
+                webhook?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookDeliveryPage"];
+                };
+            };
+        };
+    };
+    developers_webhook_deliveries_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookDeliveryDetail"];
+                };
+            };
+        };
+    };
+    developers_webhook_deliveries_replay_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookDeliveryDetail"];
+                };
+            };
+        };
+    };
+    developers_webhook_deliveries_retry_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookDeliveryDetail"];
+                };
+            };
+        };
+    };
+    developers_webhook_events_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookEvent"][];
+                };
+            };
+        };
+    };
+    developers_webhooks_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Webhook"][];
+                };
+            };
+        };
+    };
+    developers_webhooks_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWebhookRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CreateWebhookRequest"];
+                "multipart/form-data": components["schemas"]["CreateWebhookRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedWebhook"];
+                };
+            };
+        };
+    };
+    developers_webhooks_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Webhook"];
+                };
+            };
+        };
+    };
+    developers_webhooks_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    developers_webhooks_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedUpdateWebhookRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedUpdateWebhookRequest"];
+                "multipart/form-data": components["schemas"]["PatchedUpdateWebhookRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Webhook"];
+                };
+            };
+        };
+    };
+    developers_webhooks_rotate_secret_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RotatedSecret"];
+                };
+            };
+        };
+    };
+    developers_webhooks_test_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TestWebhookRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TestWebhookRequest"];
+                "multipart/form-data": components["schemas"]["TestWebhookRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookDeliveryDetail"];
+                };
             };
         };
     };
@@ -1904,6 +4697,361 @@ export interface operations {
             };
         };
     };
+    piracy_blocks_list: {
+        parameters: {
+            query?: {
+                /** @description Include ended blocks */
+                all?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockedEntity"][];
+                };
+            };
+        };
+    };
+    piracy_blocks_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBlockRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CreateBlockRequest"];
+                "multipart/form-data": components["schemas"]["CreateBlockRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockedEntity"];
+                };
+            };
+        };
+    };
+    piracy_blocks_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    piracy_export_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Last day (UTC), included. Default: today */
+                end?: string;
+                priority?: "high" | "low" | "medium" | "none";
+                /** @description Search userIds and IP addresses */
+                q?: string;
+                /** @description First day (UTC). Default: 29 days ago */
+                start?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    piracy_settings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PiracySettings"];
+                };
+            };
+        };
+    };
+    piracy_settings_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PiracySettingsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PiracySettingsRequest"];
+                "multipart/form-data": components["schemas"]["PiracySettingsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PiracySettings"];
+                };
+            };
+        };
+    };
+    piracy_summary_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Last day (UTC), included. Default: today */
+                end?: string;
+                /** @description First day (UTC). Default: 29 days ago */
+                start?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PiracySummaryResponse"];
+                };
+            };
+        };
+    };
+    piracy_timeline_retrieve: {
+        parameters: {
+            query: {
+                /** @description Last day (UTC), included. Default: today */
+                end?: string;
+                /** @description First day (UTC). Default: 29 days ago */
+                start?: string;
+                /** @description userId, or ip:<address> */
+                viewer: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Timeline"];
+                };
+            };
+        };
+    };
+    piracy_viewers_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Last day (UTC), included. Default: today */
+                end?: string;
+                /** @description Up to 200, default 50 */
+                limit?: number;
+                page?: number;
+                priority?: "high" | "low" | "medium" | "none";
+                /** @description Search userIds and IP addresses */
+                q?: string;
+                /** @description First day (UTC). Default: 29 days ago */
+                start?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PiracyViewersResponse"];
+                };
+            };
+        };
+    };
+    piracy_warn_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WarnRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["WarnRequest"];
+                "multipart/form-data": components["schemas"]["WarnRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViewerAction"];
+                };
+            };
+        };
+    };
+    piracy_watch_rules_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchTimeRulesResponse"];
+                };
+            };
+        };
+    };
+    piracy_watch_rules_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWatchTimeRuleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SaveWatchTimeRuleRequest"];
+                "multipart/form-data": components["schemas"]["SaveWatchTimeRuleRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchTimeRule"];
+                };
+            };
+        };
+    };
+    piracy_watch_rules_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchTimeRule"];
+                };
+            };
+        };
+    };
+    piracy_watch_rules_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    piracy_watch_rules_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSaveWatchTimeRuleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedSaveWatchTimeRuleRequest"];
+                "multipart/form-data": components["schemas"]["PatchedSaveWatchTimeRuleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchTimeRule"];
+                };
+            };
+        };
+    };
     player_profiles_list: {
         parameters: {
             query?: never;
@@ -2031,6 +5179,249 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlayerDefaults"];
+                };
+            };
+        };
+    };
+    policies_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Policy"][];
+                };
+            };
+        };
+    };
+    policies_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SavePolicyRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SavePolicyRequest"];
+                "multipart/form-data": components["schemas"]["SavePolicyRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Policy"];
+                };
+            };
+        };
+    };
+    policies_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Policy"];
+                };
+            };
+        };
+    };
+    policies_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    policies_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSavePolicyRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedSavePolicyRequest"];
+                "multipart/form-data": components["schemas"]["PatchedSavePolicyRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Policy"];
+                };
+            };
+        };
+    };
+    security_fairplay_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FairPlayStatus"];
+                };
+            };
+        };
+    };
+    security_fairplay_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["FairPlayUploadRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["FairPlayUploadRequest"];
+                "application/json": components["schemas"]["FairPlayUploadRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FairPlayStatus"];
+                };
+            };
+        };
+    };
+    security_fairplay_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    security_original_download_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetOriginalDownloadRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SetOriginalDownloadRequest"];
+                "multipart/form-data": components["schemas"]["SetOriginalDownloadRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecuritySettings"];
+                };
+            };
+        };
+    };
+    security_settings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecuritySettings"];
+                };
+            };
+        };
+    };
+    security_settings_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SecuritySettingsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SecuritySettingsRequest"];
+                "multipart/form-data": components["schemas"]["SecuritySettingsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecuritySettings"];
                 };
             };
         };
@@ -3031,6 +6422,722 @@ export interface operations {
             };
         };
     };
+    get_user_analytics: {
+        parameters: {
+            query?: {
+                /** @description Last day, UTC, included (default: today) */
+                end?: string;
+                /** @description First day, UTC (default: 29 days before `end`) */
+                start?: string;
+            };
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiUserAnalytics"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Plan limit reached */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_video_analytics: {
+        parameters: {
+            query?: {
+                /** @description Last day, UTC, included (default: today) */
+                end?: string;
+                /** @description First day, UTC (default: 29 days before `end`) */
+                start?: string;
+            };
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiVideoAnalytics"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    list_folders: {
+        parameters: {
+            query?: {
+                /** @description Only children of this folder, or `root` */
+                parentId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiFolder"][];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    create_folder: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string up to 255 characters (a UUID works). Retrying with the same key within 24 hours returns the first response with `Idempotent-Replayed: true` instead of creating a second object. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiSaveFolderRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApiSaveFolderRequest"];
+                "multipart/form-data": components["schemas"]["ApiSaveFolderRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiFolder"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Idempotency-Key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_folder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Folder id */
+                folder_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiFolder"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    update_folder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Folder id */
+                folder_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApiUpdateFolderRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApiUpdateFolderRequest"];
+                "multipart/form-data": components["schemas"]["ApiUpdateFolderRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiFolder"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    delete_folder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Folder id */
+                folder_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    list_hooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiWebhook"][];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    create_hook: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string up to 255 characters (a UUID works). Retrying with the same key within 24 hours returns the first response with `Idempotent-Replayed: true` instead of creating a second object. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiCreateWebhookRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApiCreateWebhookRequest"];
+                "multipart/form-data": components["schemas"]["ApiCreateWebhookRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiCreatedWebhook"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Idempotency-Key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    delete_hook: {
+        parameters: {
+            query: {
+                /** @description Webhook id */
+                id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiDeleted"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    playback_heartbeat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeartbeatRequest"];
+                "text/plain": components["schemas"]["HeartbeatRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeartbeatResponse"];
+                };
+            };
+        };
+    };
     start_playback_session: {
         parameters: {
             query?: never;
@@ -3052,6 +7159,1188 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+        };
+    };
+    list_policies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiPolicy"][];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    create_policy: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string up to 255 characters (a UUID works). Retrying with the same key within 24 hours returns the first response with `Idempotent-Replayed: true` instead of creating a second object. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApiSavePolicyRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApiSavePolicyRequest"];
+                "multipart/form-data": components["schemas"]["ApiSavePolicyRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiPolicy"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Idempotency-Key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_policy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Policy id */
+                policy_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiPolicy"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    update_policy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Policy id */
+                policy_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApiSavePolicyRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApiSavePolicyRequest"];
+                "multipart/form-data": components["schemas"]["ApiSavePolicyRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiPolicy"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    delete_policy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Policy id */
+                policy_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    list_videos: {
+        parameters: {
+            query?: {
+                /** @description A folder id, or `root` */
+                folderId?: string;
+                /** @description 1 to 100, default 20 */
+                limit?: number;
+                /** @description From 1 */
+                page?: number;
+                /** @description Title contains this, or an exact video id */
+                q?: string;
+                /** @description Comma-separated: uploading, queued, processing, ready, failed */
+                status?: string;
+                /** @description Has this tag (case-insensitive) */
+                tag?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiVideoPage"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    create_upload: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string up to 255 characters (a UUID works). Retrying with the same key within 24 hours returns the first response with `Idempotent-Replayed: true` instead of creating a second object. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiCreateUploadRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApiCreateUploadRequest"];
+                "multipart/form-data": components["schemas"]["ApiCreateUploadRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiCreatedUpload"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Plan limit reached */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Idempotency-Key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    delete_videos: {
+        parameters: {
+            query: {
+                /** @description Comma-separated video ids, up to 100 */
+                ids: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiDeleteResult"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_video: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Video id */
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiVideo"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    replace_video: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Video id */
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiReplaceVideoRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApiReplaceVideoRequest"];
+                "multipart/form-data": components["schemas"]["ApiReplaceVideoRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiVideo"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    update_video: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Video id */
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApiUpdateVideoRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApiUpdateVideoRequest"];
+                "multipart/form-data": components["schemas"]["ApiUpdateVideoRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiVideo"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_chapters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Video id */
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiChapters"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    replace_chapters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Video id */
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiChaptersRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApiChaptersRequest"];
+                "multipart/form-data": components["schemas"]["ApiChaptersRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiChapters"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    list_video_files: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Video id */
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiFile"][];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    add_video_file: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string up to 255 characters (a UUID works). Retrying with the same key within 24 hours returns the first response with `Idempotent-Replayed: true` instead of creating a second object. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                /** @description Video id */
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ApiAddFileRequest"];
+                "application/json": components["schemas"]["ApiAddFileRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiFile"];
+                };
+            };
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiVideo"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Idempotency-Key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_video_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `poster_<n>` or `subtitle_<n>` */
+                file_id: string;
+                /** @description Video id */
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiFileDetail"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    delete_video_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `poster_<n>` or `subtitle_<n>` */
+                file_id: string;
+                /** @description Video id */
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -3079,6 +8368,568 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OtpResponse"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_video_params: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Video id */
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiParams"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    set_video_params: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Video id */
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiParamsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApiParamsRequest"];
+                "multipart/form-data": components["schemas"]["ApiParamsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiParams"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    complete_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Video id */
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApiCompleteUploadRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApiCompleteUploadRequest"];
+                "multipart/form-data": components["schemas"]["ApiCompleteUploadRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiVideo"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Plan limit reached */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    import_video_url: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string up to 255 characters (a UUID works). Retrying with the same key within 24 hours returns the first response with `Idempotent-Replayed: true` instead of creating a second object. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiImportUrlRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApiImportUrlRequest"];
+                "multipart/form-data": components["schemas"]["ApiImportUrlRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiVideo"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Plan limit reached */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Idempotency-Key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    list_tags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiTag"][];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    replace_tags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiTagVideosRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApiTagVideosRequest"];
+                "multipart/form-data": components["schemas"]["ApiTagVideosRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiTagResult"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    add_tags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiTagVideosRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApiTagVideosRequest"];
+                "multipart/form-data": components["schemas"]["ApiTagVideosRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiTagResult"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };

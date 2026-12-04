@@ -10,6 +10,7 @@ from __future__ import annotations
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.db.models.functions import Lower
 
 from apps.core.models import TenantModel
 
@@ -66,3 +67,42 @@ class QuickEmbed(TenantModel):
 
     def __str__(self) -> str:
         return self.label or f"Quick embed {self.pk}"
+
+
+def _offline_default() -> dict[str, object]:
+    return {"allowed": False}
+
+
+class Policy(TenantModel):
+    """A reusable set of OTP rules, referenced from the OTP API as ``policyId``.
+
+    Fields the OTP request sends itself win over the policy's; see ``apps.playback.policies``.
+    """
+
+    MAX_PER_ORG = 100
+
+    name = models.CharField(max_length=80)
+    description = models.CharField(max_length=300, blank=True)
+    ttl = models.PositiveIntegerField(null=True, blank=True, help_text="OTP lifetime, seconds")
+    domains = models.JSONField(default=list, blank=True)
+    ip_geo = models.JSONField(default=dict, blank=True)
+    watermark = models.JSONField(default=list, blank=True, help_text="Watermark layers")
+    watermark_template = models.ForeignKey(
+        WatermarkTemplate, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    player = models.ForeignKey(
+        PlayerProfile, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    offline = models.JSONField(
+        default=_offline_default, blank=True, help_text="Offline playback arrives in Phase 11"
+    )
+
+    class Meta:
+        ordering = ("name",)
+        verbose_name_plural = "policies"
+        constraints = [
+            models.UniqueConstraint("organization", Lower("name"), name="uniq_policy_name")
+        ]
+
+    def __str__(self) -> str:
+        return self.name

@@ -20,6 +20,7 @@ dashboard_api = [
     path("", include("apps.videos.urls")),
     path("", include("apps.playback.urls")),
     path("", include("apps.developers.urls")),
+    path("", include("apps.analytics.urls")),
 ]
 
 urlpatterns = [

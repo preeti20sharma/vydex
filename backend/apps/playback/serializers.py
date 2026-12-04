@@ -9,7 +9,7 @@ from rest_framework import serializers
 from apps.videos.models import Chapter, Subtitle
 
 from . import otp, theme
-from .models import PlayerProfile, QuickEmbed, WatermarkTemplate
+from .models import PlayerProfile, Policy, QuickEmbed, WatermarkTemplate
 from .services import ClaimInput
 
 # ----------------------------------------------------------------------------- public API
@@ -310,3 +310,122 @@ class GenerateSubtitleSerializer(serializers.Serializer):
     label = serializers.CharField(  # type: ignore[assignment]
         required=False, allow_blank=True, max_length=60
     )
+
+
+# ----------------------------------------------------------------------------- policies
+
+
+class OfflineSerializer(serializers.Serializer):
+    allowed = serializers.BooleanField(help_text="Always false until offline playback arrives")
+
+
+class PolicySerializer(serializers.ModelSerializer[Policy]):
+    """Dashboard shape (snake_case)."""
+
+    watermark_template = serializers.IntegerField(
+        source="watermark_template_id", allow_null=True, read_only=True
+    )
+    player = serializers.IntegerField(source="player_id", allow_null=True, read_only=True)
+    domains = serializers.ListField(child=serializers.CharField(), read_only=True)
+    ip_geo = serializers.DictField(
+        child=serializers.ListField(child=serializers.CharField()), read_only=True
+    )
+    watermark = serializers.ListField(child=serializers.DictField(), read_only=True)
+    offline = OfflineSerializer(read_only=True)
+
+    class Meta:
+        model = Policy
+        fields = (
+            "id",
+            "name",
+            "description",
+            "ttl",
+            "domains",
+            "ip_geo",
+            "watermark",
+            "watermark_template",
+            "player",
+            "offline",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = fields
+
+
+class SavePolicySerializer(serializers.Serializer):
+    """Dashboard create and PATCH. Fields left out are unchanged."""
+
+    name = serializers.CharField(required=False, max_length=80)
+    description = serializers.CharField(required=False, allow_blank=True, max_length=300)
+    ttl = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        min_value=otp.MIN_TTL,
+        max_value=otp.MAX_DYNAMIC_TTL,
+        help_text="OTP lifetime in seconds; null uses the OTP default",
+    )
+    domains = serializers.JSONField(
+        required=False, help_text="'a.com, *.b.com' or a list; empty for any site"
+    )
+    ip_geo = serializers.JSONField(
+        required=False, help_text='{"allow": ["IN"], "block": [], "except": [IPs], "ips": [IPs]}'
+    )
+    watermark = serializers.JSONField(required=False, help_text="Watermark layers")
+    watermark_template = serializers.IntegerField(required=False, allow_null=True)
+    player = serializers.IntegerField(required=False, allow_null=True)
+    offline = serializers.JSONField(required=False, help_text='Only {"allowed": false} for now')
+
+    def service_data(self) -> dict[str, Any]:
+        renames = {"watermark_template": "watermark_template_id", "player": "player_id"}
+        return {renames.get(k, k): v for k, v in self.validated_data.items()}
+
+
+class ApiPolicySerializer(serializers.Serializer):
+    """Public API shape: the OTP API's field names, so a policy reads like an OTP request."""
+
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    description = serializers.CharField()
+    ttl = serializers.IntegerField(allow_null=True)
+    whitelisthref = serializers.ListField(child=serializers.CharField(), source="domains")
+    ipGeo = serializers.DictField(
+        child=serializers.ListField(child=serializers.CharField()), source="ip_geo"
+    )
+    annotate = serializers.ListField(
+        child=serializers.DictField(), source="watermark", help_text="Watermark layers"
+    )
+    watermarkTemplateId = serializers.IntegerField(source="watermark_template_id", allow_null=True)
+    player = serializers.IntegerField(source="player_id", allow_null=True)
+    offline = OfflineSerializer()
+    createdAt = serializers.DateTimeField(source="created_at")
+    updatedAt = serializers.DateTimeField(source="updated_at")
+
+
+class ApiSavePolicySerializer(serializers.Serializer):
+    """Create needs ``name``; update changes only the fields sent."""
+
+    name = serializers.CharField(required=False, max_length=80)
+    description = serializers.CharField(required=False, allow_blank=True, max_length=300)
+    ttl = serializers.IntegerField(
+        required=False, allow_null=True, min_value=otp.MIN_TTL, max_value=otp.MAX_DYNAMIC_TTL
+    )
+    whitelisthref = serializers.JSONField(
+        required=False, help_text="Domains: 'a.com,*.b.com' or a list"
+    )
+    ipGeo = serializers.JSONField(required=False)
+    annotate = serializers.JSONField(
+        required=False, help_text="Watermark layers, as a JSON string or a list"
+    )
+    watermarkTemplateId = serializers.IntegerField(required=False, allow_null=True)
+    player = serializers.IntegerField(required=False, allow_null=True)
+    offline = serializers.JSONField(required=False)
+
+    def service_data(self) -> dict[str, Any]:
+        renames = {
+            "whitelisthref": "domains",
+            "ipGeo": "ip_geo",
+            "annotate": "watermark",
+            "watermarkTemplateId": "watermark_template_id",
+            "player": "player_id",
+        }
+        return {renames.get(k, k): v for k, v in self.validated_data.items()}

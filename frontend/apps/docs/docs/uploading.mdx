@@ -1,0 +1,202 @@
+---
+slug: /uploading
+title: Uploading videos through the API
+sidebar_label: Uploading videos
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Uploading videos through the API
+
+There are two ways to add a video from your server:
+
+- **Upload the file** in parts straight to storage: `PUT /v1/videos`, then `PUT` each part, then
+  `POST /v1/videos/{id}/uploaded`. Use this for files you hold.
+- **Import from a URL** with `PUT /v1/videos/importUrl`. A worker downloads the file for you. Use
+  this for files already on a public web server.
+
+Both need a key at the `uploader` level or higher, and both accept an `Idempotency-Key` header so
+a retried request never creates a second video (see
+[Rate limits and idempotency](/rate-limits-and-idempotency)).
+
+## Upload a file
+
+### 1. Create the video and its upload policy
+
+```bash
+curl -X PUT "%API_URL%/v1/videos" \
+  -H "Authorization: Apisecret $API_SECRET" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 6f1c1a52-1d55-4b0b-9a64-0f7f4d0b8e21" \
+  -d '{"title": "Lesson 1", "folderId": 4, "filename": "lesson-1.mp4", "size": 52428800}'
+```
+
+| Field         | Required | Notes                                                                                             |
+| ------------- | -------- | ------------------------------------------------------------------------------------------------- |
+| `filename`    | yes      | The original file name. Its extension must be a video type (MP4, MOV, MKV, WebM, AVI and similar) |
+| `size`        | yes      | The file size in bytes                                                                            |
+| `title`       | no       | Defaults to the file name                                                                         |
+| `folderId`    | no       | A folder id from `GET /v1/folders`; leave it out for the root                                     |
+| `contentType` | no       | The file's MIME type                                                                              |
+
+The answer (`201`) holds the new video, with status `uploading`, and a multipart upload policy:
+
+```json
+{
+  "video": { "id": "0123456789abcdef0123456789abcdef", "status": "uploading", "...": "..." },
+  "upload": {
+    "uploadId": "2~kq...",
+    "partSize": 8388608,
+    "partCount": 7,
+    "expiresIn": 21600,
+    "parts": [
+      { "partNumber": 1, "url": "https://storage.example.com/...&partNumber=1&..." },
+      { "partNumber": 2, "url": "https://storage.example.com/...&partNumber=2&..." }
+    ],
+    "completeUrl": "%API_URL%/v1/videos/0123456789abcdef0123456789abcdef/uploaded"
+  }
+}
+```
+
+Plan limits answer `402`: `plan_inactive` when your plan has ended, `video_limit` when the plan's
+video count is reached, and `storage_limit` when the file is larger than the storage you have
+left. A file type that is not a video answers `400 unsupported_type`, and an empty file
+`400 empty_file`.
+
+### 2. Upload the parts
+
+Split the file into pieces of `partSize` bytes (the last piece may be smaller) and send each one
+with a plain `PUT` to its part's `url`. No `Authorization` header is needed: the URL is already
+signed. Keep the `ETag` header from each response. The part URLs stay valid for `expiresIn`
+seconds (six hours), and parts can be sent in parallel.
+
+### 3. Complete the upload
+
+```bash
+curl -X POST "%API_URL%/v1/videos/$VIDEO_ID/uploaded" \
+  -H "Authorization: Apisecret $API_SECRET" \
+  -H "Content-Type: application/json" \
+  -d '{"parts": [{"partNumber": 1, "etag": "\"a54357aff0632cce46d942af68356b38\""}, {"partNumber": 2, "etag": "\"0c78aef83f66abc1fa1e8477f296d394\""}]}'
+```
+
+Sending the parts' ETags is the safest option. With no body, the API uses the parts storage has
+already received. The answer is the video, now `queued`; processing starts at once.
+
+| Status | `code`              | Meaning                                         |
+| ------ | ------------------- | ----------------------------------------------- |
+| 400    | `upload_incomplete` | No parts arrived, or a part is missing or wrong |
+| 409    | `not_uploading`     | This upload has already been completed          |
+
+### A complete script
+
+<Tabs groupId="lang">
+<TabItem value="node" label="Node.js">
+
+```js
+// node upload.mjs lesson-1.mp4  (Node 18 or later)
+import { open, stat } from 'node:fs/promises';
+import { basename } from 'node:path';
+
+const API = '%API_URL%/v1';
+const auth = { Authorization: `Apisecret ${process.env.API_SECRET}` };
+const path = process.argv[2];
+const { size } = await stat(path);
+
+const created = await fetch(`${API}/videos`, {
+  method: 'PUT',
+  headers: { ...auth, 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
+  body: JSON.stringify({ filename: basename(path), size }),
+}).then((r) => r.json());
+const { video, upload } = created;
+
+const file = await open(path);
+const parts = [];
+for (const { partNumber, url } of upload.parts) {
+  const start = (partNumber - 1) * upload.partSize;
+  const length = Math.min(upload.partSize, size - start);
+  const buffer = Buffer.alloc(length);
+  await file.read(buffer, 0, length, start);
+  const response = await fetch(url, { method: 'PUT', body: buffer });
+  if (!response.ok) throw new Error(`Part ${partNumber} failed: ${response.status}`);
+  parts.push({ partNumber, etag: response.headers.get('etag') });
+}
+await file.close();
+
+const done = await fetch(`${API}/videos/${video.id}/uploaded`, {
+  method: 'POST',
+  headers: { ...auth, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ parts }),
+}).then((r) => r.json());
+console.warn(done.id, done.status); // "queued"
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+# python upload.py lesson-1.mp4
+import os
+import sys
+import uuid
+
+import requests
+
+API = "%API_URL%/v1"
+AUTH = {"Authorization": f"Apisecret {os.environ['API_SECRET']}"}
+path = sys.argv[1]
+size = os.path.getsize(path)
+
+created = requests.put(
+    f"{API}/videos",
+    headers={**AUTH, "Idempotency-Key": str(uuid.uuid4())},
+    json={"filename": os.path.basename(path), "size": size},
+    timeout=30,
+)
+created.raise_for_status()
+video, upload = created.json()["video"], created.json()["upload"]
+
+parts = []
+with open(path, "rb") as f:
+    for part in upload["parts"]:
+        f.seek((part["partNumber"] - 1) * upload["partSize"])
+        response = requests.put(part["url"], data=f.read(upload["partSize"]), timeout=300)
+        response.raise_for_status()
+        parts.append({"partNumber": part["partNumber"], "etag": response.headers["ETag"]})
+
+done = requests.post(
+    f"{API}/videos/{video['id']}/uploaded", headers=AUTH, json={"parts": parts}, timeout=30
+)
+done.raise_for_status()
+print(done.json()["id"], done.json()["status"])  # queued
+```
+
+</TabItem>
+</Tabs>
+
+## Import from a URL
+
+```bash
+curl -X PUT "%API_URL%/v1/videos/importUrl" \
+  -H "Authorization: Apisecret $API_SECRET" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 2b8f0e8c-7f3a-4c51-8d0e-3f1f63b0c9aa" \
+  -d '{"url": "https://media.example.com/lesson-2.mp4", "title": "Lesson 2", "folderId": 4}'
+```
+
+The answer (`201`) is the new video. A worker downloads the file and then processes it like an
+upload. Only public `http` and `https` addresses are fetched, following at most five redirects;
+addresses on private networks are refused.
+
+## After the upload
+
+The video moves through `uploading`, `queued`, `processing` (with `progress` from 0 to 100) and
+`ready`, or `failed` with an `error` object that says why. Rather than polling
+`GET /v1/videos/{id}`, subscribe to the [webhooks](/webhooks) `video:uploaded`,
+`video:processing`, `video:ready` and `video:error`.
+
+Once a video is `ready` you can [mint OTPs](/otp-and-policies) for it, add
+[captions and chapters](/captions-and-chapters), and change its title, description, folder and
+tags with `POST /v1/videos/{id}` (only the fields you send) or `PUT /v1/videos/{id}` (fields left
+out are reset). `DELETE /v1/videos?ids=a,b` moves up to 100 videos to the trash; they stop
+playing at once and are deleted for good after 7 days unless restored in the dashboard.
