@@ -3,11 +3,13 @@ import BlockRounded from '@mui/icons-material/BlockRounded';
 import BoltRounded from '@mui/icons-material/BoltRounded';
 import BrandingWatermarkRounded from '@mui/icons-material/BrandingWatermarkRounded';
 import BusinessRounded from '@mui/icons-material/BusinessRounded';
+import CalculateRounded from '@mui/icons-material/CalculateRounded';
 import ChatRounded from '@mui/icons-material/ChatRounded';
 import ClosedCaptionRounded from '@mui/icons-material/ClosedCaptionRounded';
 import CloudRounded from '@mui/icons-material/CloudRounded';
 import CloudUploadRounded from '@mui/icons-material/CloudUploadRounded';
 import CodeRounded from '@mui/icons-material/CodeRounded';
+import CompressRounded from '@mui/icons-material/CompressRounded';
 import DevicesRounded from '@mui/icons-material/DevicesRounded';
 import ExtensionRounded from '@mui/icons-material/ExtensionRounded';
 import FavoriteRounded from '@mui/icons-material/FavoriteRounded';
@@ -17,6 +19,7 @@ import FolderRounded from '@mui/icons-material/FolderRounded';
 import FormatListNumberedRounded from '@mui/icons-material/FormatListNumberedRounded';
 import GavelRounded from '@mui/icons-material/GavelRounded';
 import GroupsRounded from '@mui/icons-material/GroupsRounded';
+import HandymanRounded from '@mui/icons-material/HandymanRounded';
 import InsightsRounded from '@mui/icons-material/InsightsRounded';
 import LocalHospitalRounded from '@mui/icons-material/LocalHospitalRounded';
 import LockRounded from '@mui/icons-material/LockRounded';
@@ -24,6 +27,7 @@ import MovieRounded from '@mui/icons-material/MovieRounded';
 import PaletteRounded from '@mui/icons-material/PaletteRounded';
 import PaymentsRounded from '@mui/icons-material/PaymentsRounded';
 import PhoneIphoneRounded from '@mui/icons-material/PhoneIphoneRounded';
+import PlayCircleRounded from '@mui/icons-material/PlayCircleRounded';
 import PollRounded from '@mui/icons-material/PollRounded';
 import PublicRounded from '@mui/icons-material/PublicRounded';
 import RadarRounded from '@mui/icons-material/RadarRounded';
@@ -88,6 +92,10 @@ const ICONS: Record<IconName, ComponentType<SvgIconProps>> = {
   search: SearchRounded,
   heart: FavoriteRounded,
   rocket: RocketLaunchRounded,
+  calculate: CalculateRounded,
+  compress: CompressRounded,
+  play: PlayCircleRounded,
+  tools: HandymanRounded,
 };
 
 /** Decorative icon by content name. Icons never carry meaning on their own, so they are aria-hidden. */

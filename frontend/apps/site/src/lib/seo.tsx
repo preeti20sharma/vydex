@@ -112,6 +112,19 @@ export const ld = {
     operatingSystem: 'Web, Android, iOS',
     ...(opts.offers ? { offers: opts.offers } : {}),
   }),
+  /** A free tool that runs in the browser. */
+  webApplication: (opts: { name: string; description: string; path: string }) => ({
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: opts.name,
+    description: opts.description,
+    url: abs(opts.path),
+    applicationCategory: 'MultimediaApplication',
+    operatingSystem: 'Any (modern web browser)',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    provider: { '@type': 'Organization', name: site.name, url: site.url },
+  }),
   article: (opts: { title: string; description: string; path: string; published: string }) => ({
     '@context': 'https://schema.org',
     '@type': 'Article',

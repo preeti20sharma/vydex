@@ -1,10 +1,10 @@
 /**
- * Header mega-menus and footer columns. Feature, solution, pricing and comparison links are derived
- * from their content collections, so adding a page adds it to the menus.
+ * Header mega-menus and footer columns. Feature, solution, pricing, comparison and tool links are
+ * derived from their content collections, so adding a page adds it to the menus.
  */
 import { pricing } from '@/lib/pricing';
 
-import { comparisons, features, FEATURE_GROUPS, solutions } from './index';
+import { comparisons, features, FEATURE_GROUPS, solutions, tools } from './index';
 import type { IconName } from './schema';
 import { site } from './site';
 
@@ -138,6 +138,15 @@ export const headerMenus: NavMenu[] = [
         ],
       },
       {
+        heading: 'Free tools',
+        links: tools.map((t) => ({
+          title: t.name,
+          description: t.summary,
+          href: `/tools/${t.slug}/`,
+          icon: t.icon,
+        })),
+      },
+      {
         heading: 'Company',
         links: [
           {
@@ -200,6 +209,13 @@ export const footerColumns: FooterColumn[] = [
       { label: 'FAQ', href: '/faq/' },
       { label: 'Glossary', href: '/glossary/' },
       { label: 'Download challenge', href: '/download-challenge/' },
+    ],
+  },
+  {
+    heading: 'Free tools',
+    links: [
+      { label: 'All free tools', href: '/tools/' },
+      ...tools.map((t) => ({ label: t.name, href: `/tools/${t.slug}/` })),
     ],
   },
   {

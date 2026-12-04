@@ -5,7 +5,7 @@
  */
 import type { Metadata } from 'next';
 
-import { comparisons, features, glossaryTerms, solutions, stories } from '@/content';
+import { comparisons, features, glossaryTerms, solutions, stories, tools } from '@/content';
 import { legalPages } from '@/content/legal';
 import { about, affiliate, contact, developers, downloadChallenge, home } from '@/content/pages';
 
@@ -23,6 +23,9 @@ export interface RouteEntry {
   priority: number;
   type?: 'website' | 'article';
 }
+
+/** Path of a tool page. */
+export const toolPath = (slug: string) => `/tools/${slug}/`;
 
 const STATIC: RouteEntry[] = [
   {
@@ -114,6 +117,14 @@ const STATIC: RouteEntry[] = [
     priority: 0.6,
   },
   {
+    path: '/tools/',
+    title: 'Free video tools: calculators, compressor, captions, players',
+    description:
+      'Free tools that run in your browser: bandwidth calculators, a video compressor, an AI caption generator and HLS and DASH stream testers.',
+    eyebrow: 'Free tools',
+    priority: 0.7,
+  },
+  {
     path: '/legal/privacy/',
     title: legalPages.privacy.meta.title,
     description: legalPages.privacy.meta.description,
@@ -157,6 +168,13 @@ export function allRoutes(): RouteEntry[] {
       description: t.short,
       eyebrow: 'Glossary',
       priority: 0.4,
+    })),
+    ...tools.map((t) => ({
+      path: toolPath(t.slug),
+      ...t.seo,
+      eyebrow: 'Free tool',
+      ogTitle: t.hero.title,
+      priority: 0.6,
     })),
     ...comparisons.map((c) => ({
       path: `/compare/${c.slug}/`,

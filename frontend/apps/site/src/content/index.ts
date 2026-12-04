@@ -18,11 +18,15 @@ import {
   solutionSchema,
   storyMetaSchema,
   testimonialSchema,
+  toolSchema,
+  TOOL_SLUGS,
   type StoryMeta,
+  type ToolSlug,
 } from './schema';
 import { solutions as rawSolutions } from './solutions';
 import { stories as rawStories } from './stories';
 import { testimonials as rawTestimonials } from './testimonials';
+import { tools as rawTools } from './tools';
 
 function parse<T extends z.ZodType>(name: string, schema: T, data: unknown): z.infer<T> {
   const result = schema.safeParse(data);
@@ -57,6 +61,7 @@ export const glossaryCategories = parse(
 );
 export const glossaryTerms = parse('glossary.ts (terms)', z.array(glossaryTermSchema), rawTerms);
 export const comparisons = parse('comparisons.ts', z.array(comparisonSchema), rawComparisons);
+export const tools = parse('tools.ts', z.array(toolSchema), rawTools);
 export const stories: { meta: StoryMeta; Body: (typeof rawStories)[number]['Body'] }[] =
   rawStories.map((s, i) => ({
     meta: parse(`stories/ (story ${i + 1})`, storyMetaSchema, s.meta),
@@ -77,6 +82,9 @@ unique('faq.ts', faqCategories, (c) => c.id);
 unique('glossary.ts', glossaryTerms, (t) => t.slug);
 unique('comparisons.ts', comparisons, (c) => c.slug);
 unique('stories/', stories, (s) => s.meta.slug);
+unique('tools.ts', tools, (t) => t.slug);
+// Each tool slug has a route folder in app/tools/ and needs content; the schema enum covers the reverse.
+refs('tools.ts', [...TOOL_SLUGS], new Set(tools.map((t) => t.slug)));
 
 for (const f of features) {
   refs(`features.ts "${f.slug}".related`, f.related, featureSlugs);
@@ -119,6 +127,8 @@ export const findSolution = (slug: string) => solutionMap.get(slug);
 export const findTerm = (slug: string) => termMap.get(slug);
 export const findComparison = (slug: string) => comparisons.find((c) => c.slug === slug);
 export const findStory = (slug: string) => stories.find((s) => s.meta.slug === slug);
+export const getTool = (slug: ToolSlug) =>
+  must(new Map(tools.map((t) => [t.slug, t])), slug, 'tool');
 
 export const FEATURE_GROUPS = [
   { id: 'protect', title: 'Protect' },

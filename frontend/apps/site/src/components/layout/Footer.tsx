@@ -24,7 +24,7 @@ function FooterLink({ href, children }: { href: string; children: string }) {
   );
 }
 
-/** Large footer on an ink surface: product, solutions, pricing, resources, comparisons, company. */
+/** Large footer on an ink surface: product, solutions, pricing, resources, tools, comparisons, company. */
 export function Footer() {
   const year = new Date().getFullYear();
   return (
@@ -76,7 +76,7 @@ export function Footer() {
             ) : null}
           </div>
 
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 xl:gap-6">
             {footerColumns.map((col) => (
               <nav key={col.heading} aria-label={col.heading}>
                 <p className="mb-4 text-sm font-semibold text-white">{col.heading}</p>

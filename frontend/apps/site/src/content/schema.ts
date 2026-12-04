@@ -49,6 +49,10 @@ export const ICON_NAMES = [
   'search',
   'heart',
   'rocket',
+  'calculate',
+  'compress',
+  'play',
+  'tools',
 ] as const;
 export const iconName = z.enum(ICON_NAMES);
 export type IconName = z.infer<typeof iconName>;
@@ -231,3 +235,37 @@ export const storyMetaSchema = z.object({
   seo: seoSchema,
 });
 export type StoryMeta = z.infer<typeof storyMetaSchema>;
+
+// ----------------------------------------------------------------------------- free tools
+
+/** Tool pages. Each slug has its own route folder under `app/tools/` with its client component. */
+export const TOOL_SLUGS = [
+  'vod-bandwidth-calculator',
+  'live-bandwidth-calculator',
+  'video-compressor',
+  'caption-generator',
+  'hls-player-test',
+  'dash-player-test',
+] as const;
+
+export const toolSchema = z.object({
+  slug: z.enum(TOOL_SLUGS),
+  /** Short name used in menus, cards and the "More tools" list. */
+  name: nonEmpty.max(40),
+  /** One line under the name on cards and in menus. */
+  summary: nonEmpty.max(90),
+  icon: iconName,
+  hero: z.object({ title: nonEmpty, lede: nonEmpty }),
+  /** Short facts shown as chips under the hero, e.g. "Runs in your browser". */
+  chips: z.array(nonEmpty.max(40)).min(1).max(4),
+  /** The right-rail sales card. */
+  pitch: z.object({ title: nonEmpty.max(60), body: nonEmpty.max(220) }),
+  /** "How it works" notes under the tool. */
+  notes: z
+    .array(z.object({ title: nonEmpty, body: nonEmpty }))
+    .min(2)
+    .max(4),
+  seo: seoSchema,
+});
+export type Tool = z.infer<typeof toolSchema>;
+export type ToolSlug = Tool['slug'];
