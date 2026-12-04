@@ -3,7 +3,8 @@
 Idempotent: running it twice leaves one copy of everything. Each build phase extends it (a sample
 library in phase 4, player profiles, watermarks, captions and an API key in phase 5, a security
 policy, an inactive webhook with delivery history and API usage in phase 6, analytics events,
-piracy findings, blocks and a watch-time rule in phase 7, a live stream in phase 8).
+piracy findings, blocks and a watch-time rule in phase 7, a live plan and sample streams in phase
+8).
 
     python manage.py seed_demo
 """
@@ -29,6 +30,7 @@ from apps.core.tenancy import tenant_context
 
 DEMO_PASSWORD = "vaultstream-demo-2026"  # noqa: S105 - demo data, refused outside DEBUG
 DEMO_ORG_SLUG = "demo-academy"
+LIVE_TEST_STREAM = "Studio test stream"
 
 
 class Command(BaseCommand):
@@ -86,6 +88,7 @@ class Command(BaseCommand):
         api_secret = self._playback(org, owner)
         self._developers(org, owner)
         analytics = self._analytics(org, owner)
+        stream_key = self._live(org, owner)
 
         trial_email = f"trial@{domain}"
         self._trial_user(trial_email)
@@ -97,6 +100,8 @@ class Command(BaseCommand):
         if api_secret:
             self.stdout.write(f"  API key (OTP creator, shown once): {api_secret}")
         self.stdout.write(f"  Analytics: {analytics}")
+        if stream_key:
+            self.stdout.write(f'  Stream key for "{LIVE_TEST_STREAM}" (shown once): {stream_key}')
 
     def _trial_user(self, email: str) -> None:
         """A user who signed up on their own: own organization, free trial running."""
@@ -347,3 +352,199 @@ class Command(BaseCommand):
             if ApiKey.objects.filter(name="Demo server", revoked_at=None).exists():
                 return None
             return create_key(org, "Demo server", ApiKeyLevel.OTP_CREATOR, owner).secret
+
+    def _live(self, org: Organization, owner: User) -> str | None:
+        """A Live Growth subscription and four streams: a sample that looks live (health, chat,
+        an open poll, a draft quiz; it refuses real encoders), a stream to try with OBS, a
+        scheduled one, and a past one whose recording is in the "Live recordings" folder.
+        Returns the OBS stream's key when it was just created."""
+        from apps.billing.plans import load_plans
+        from apps.live import encoding
+        from apps.live.models import (
+            ChatMessage,
+            ChatMode,
+            LiveSession,
+            LiveStatus,
+            LiveStream,
+            Poll,
+            PollVote,
+        )
+        from apps.videos.models import Folder, Video, VideoStatus
+
+        now = timezone.now()
+        live_plan = next(
+            p for p in load_plans()["catalogs"]["live"]["plans"] if p["id"] == "live-growth"
+        )
+        limits = live_plan.get("limits") or {}
+        with tenant_context(org):
+            Subscription.objects.update_or_create(
+                organization=org,
+                kind=Subscription.Kind.LIVE,
+                status=Subscription.Status.ACTIVE,
+                defaults={
+                    "plan_id": "live-growth",
+                    "starts_at": now,
+                    "expires_at": now + timedelta(days=365),
+                    "bandwidth_gb": int(limits.get("bandwidthGB") or 0),
+                    "storage_gb": int(limits.get("storageGB") or 0),
+                    "seats": int(limits.get("seats") or 1),
+                },
+            )
+
+            def stream(title: str, **fields: Any) -> tuple[LiveStream, str | None]:
+                found = LiveStream.objects.filter(title=title).first()
+                if found is not None:
+                    return found, None
+                key = encoding.new_stream_key()
+                made = LiveStream.objects.create(
+                    title=title,
+                    key_hash=encoding.key_hash(key),
+                    key_hint=encoding.key_hint(key),
+                    created_by=owner,
+                    record=True,
+                    dvr_enabled=True,
+                    **fields,
+                )
+                return made, key
+
+            # 1. The sample: looks live in the dashboard (no encoder, no media).
+            sample, _ = stream(
+                "Office hours (sample)",
+                description="A sample broadcast: health, chat and polls without an encoder.",
+                status=LiveStatus.LIVE,
+                is_sample=True,
+                started_at=now - timedelta(minutes=42),
+                slow_mode_seconds=5,
+            )
+            if not LiveSession.objects.filter(stream=sample).exists():
+                started = now - timedelta(minutes=42)
+                session = LiveSession.objects.create(
+                    stream=sample,
+                    started_at=started,
+                    source_type="rtmpConn",
+                    source_info={"width": 1920, "height": 1080, "fps": 30.0,
+                                 "videoCodec": "h264", "audioCodec": "aac", "hasAudio": True,
+                                 "keyframeInterval": 2.0},
+                    transcoder_runs=1,
+                    ladder=[{"name": r.name, "width": r.width, "height": r.height}
+                            for r in encoding.ladder(1920, 1080)],
+                    record=True,
+                    peak_viewers=58,
+                )  # fmt: skip
+                session.prefix = f"live/{sample.pk}/{session.pk}/"
+                samples = []
+                for i in range(90):
+                    at = now - timedelta(seconds=10 * (89 - i))
+                    dip = 55 <= i <= 58
+                    samples.append(
+                        {
+                            "at": at.isoformat().replace("+00:00", "Z"),
+                            "bitrate_kbps": 2100 if dip else 4400 + (i * 37) % 300,
+                            "fps": 24.0 if dip else 30.0,
+                            "keyframe_interval": 2.0,
+                            "readers": 1,
+                            "viewers": min(58, 12 + i // 2),
+                            "speed": 1.0,
+                            "issues": ["low_fps"] if dip else [],
+                            "status": "warning" if dip else "good",
+                        }
+                    )
+                session.health = samples
+                session.last_health_at = now
+                session.save()
+                lines = [
+                    ("Priya", "Hi everyone! Audio is clear here."),
+                    ("Marco", "Will the recording be available after?"),
+                    ("Dana Demo", "Yes, it lands in Live recordings when we finish."),
+                    ("Lena", "Can you show the watermark settings again?"),
+                    ("Sam", "Great session so far"),
+                ]
+                for n, (name, text) in enumerate(lines):
+                    mod = name == "Dana Demo"
+                    message = ChatMessage.objects.create(
+                        stream=sample,
+                        session=session,
+                        author_key=("m" + "0" * 15) if mod else f"{n + 1:016x}",
+                        author_name=name,
+                        role=ChatMessage.Role.MODERATOR if mod else ChatMessage.Role.VIEWER,
+                        text=text,
+                    )
+                    ChatMessage.unscoped.filter(pk=message.pk).update(
+                        created_at=started + timedelta(minutes=5 + 6 * n)
+                    )
+                poll = Poll.objects.create(
+                    stream=sample,
+                    question="How is the pace so far?",
+                    options=["Too slow", "Just right", "Too fast"],
+                    status=Poll.Status.OPEN,
+                    opened_at=now - timedelta(minutes=3),
+                    created_by=owner,
+                )
+                for n, option in enumerate([1] * 14 + [0] * 3 + [2] * 5):
+                    PollVote.objects.create(poll=poll, voter_key=f"{n + 100:016x}", option=option)
+                Poll.objects.create(
+                    stream=sample,
+                    kind=Poll.Kind.QUIZ,
+                    question="Which key level can mint OTPs?",
+                    options=["viewer", "otpCreator", "None of them"],
+                    correct_option=1,
+                    created_by=owner,
+                )
+
+            # 2. A real stream to point OBS at (local MediaMTX).
+            _, key = stream(LIVE_TEST_STREAM, chat_mode=ChatMode.ANONYMOUS)
+
+            # 3. Scheduled.
+            stream(
+                "Spring launch Q&A",
+                status=LiveStatus.SCHEDULED,
+                scheduled_at=now + timedelta(days=3, hours=2),
+                chat_mode=ChatMode.AUTHENTICATED,
+            )
+
+            # 4. Past, with its recording as a video.
+            past, _ = stream(
+                "Webinar: protecting course videos",
+                status=LiveStatus.ENDED,
+                started_at=now - timedelta(days=2, hours=1),
+                ended_at=now - timedelta(days=2),
+                end_reason="stopped",
+            )
+            if not LiveSession.objects.filter(stream=past).exists():
+                folder = Folder.objects.filter(
+                    parent=None, name__iexact="Live recordings"
+                ).first() or Folder.objects.create(name="Live recordings", parent=None)
+                started = past.started_at or now - timedelta(days=2, hours=1)
+                ended = past.ended_at or now - timedelta(days=2)
+                video = Video.objects.create(
+                    title=f"{past.title} ({started:%Y-%m-%d %H:%M} UTC)",
+                    folder=folder,
+                    status=VideoStatus.READY,
+                    progress=100,
+                    duration=3600,
+                    width=1920,
+                    height=1080,
+                    source_filename="recording.mp4",
+                    source_size=900 * 1024 * 1024,
+                    storage_bytes=2700 * 1024 * 1024,
+                    created_by=owner,
+                    uploaded_at=ended,
+                    ready_at=ended + timedelta(minutes=14),
+                    params={"liveStreamId": past.public_id},
+                )
+                session = LiveSession.objects.create(
+                    stream=past,
+                    status=LiveSession.Status.ENDED,
+                    started_at=started,
+                    ended_at=ended,
+                    end_reason="stopped",
+                    transcoder_runs=1,
+                    record=True,
+                    peak_viewers=214,
+                    recording_status=LiveSession.Recording.READY,
+                    segments_deleted_at=ended + timedelta(hours=24),
+                    video=video,
+                )
+                session.prefix = f"live/{past.pk}/{session.pk}/"
+                session.save(update_fields=["prefix"])
+        return key

@@ -124,6 +124,10 @@ def start(
     video_id = otp.read_playback_info(playback_info)
     if video_id is None or video_id != claims.get("vid"):
         raise _refuse("playback_info_invalid", "The embed code is incomplete or was changed.", 400)
+    if claims.get("live"):
+        from apps.live.playback import start_session
+
+        return start_session(claims=claims, viewer=viewer, player=player)
 
     video = (
         Video.unscoped.select_related("poster")
@@ -139,32 +143,7 @@ def start(
         raise _refuse("plan_inactive", "This video can't be played right now.", 403)
 
     ctx = ingest.viewer_context(viewer, claims, video.public_id)
-
-    def refuse(code: str, message: str) -> ServiceError:
-        piracy.record_refusal(org_id, code, ctx)
-        return _refuse(code, message)
-
-    if piracy.blocked_entity(org_id, ctx["userId"], viewer.ip) is not None:
-        raise refuse("blocked", "Playback is blocked for this viewer. Contact the site owner.")
-    host = rules.embedding_host(viewer.ancestor_origins, viewer.referrer)
-    account = security.config_for(org_id)
-    refusal = rules.check(
-        domains=security.domains_for(account, claims.get("domains") or []),
-        ip_geo=claims.get("ipGeo") or {},
-        host=host,
-        ip=viewer.ip,
-        country=viewer.country,
-    ) or security.check(account, host=host, ip=viewer.ip, country=viewer.country)
-    if refusal:
-        raise refuse(refusal.code, refusal.message)
-    if not otp.bind(claims, viewer.ip, viewer.user_agent):
-        raise refuse("otp_reused", "This video link was opened somewhere else. Reload the page.")
-    if piracy.concurrent_refusal(org_id, ctx):
-        raise refuse(
-            "concurrent_limit",
-            "This account is already watching on the maximum number of devices. "
-            "Close another player and try again.",
-        )
+    check_viewer(org_id, claims, viewer, ctx)
 
     keys = {
         k.package: k.kid
@@ -195,6 +174,46 @@ def start(
     cache.set(_key(token), session, timeout=ttl)
     ingest.session_started(session)
     return _response(video, claims, session, token, viewer, player, set(keys))
+
+
+def store(token: str, session: dict[str, Any], ttl: int) -> None:
+    cache.set(_key(token), session, timeout=ttl)
+
+
+def check_viewer(org_id: str, claims: dict[str, Any], viewer: Viewer, ctx: dict[str, Any]) -> None:
+    """The per-viewer checks every session start runs, video or live: blocks, the site, IP and
+    country rules (the OTP's, then the account's), OTP reuse and the concurrent-session limit.
+    Refusals are recorded as security events and, when they are piracy evidence, findings."""
+
+    def refuse(code: str, message: str) -> ServiceError:
+        piracy.record_refusal(org_id, code, ctx)
+        return _refuse(code, message)
+
+    if piracy.blocked_entity(org_id, ctx["userId"], viewer.ip) is not None:
+        raise refuse("blocked", "Playback is blocked for this viewer. Contact the site owner.")
+    host = rules.embedding_host(viewer.ancestor_origins, viewer.referrer)
+    account = security.config_for(org_id)
+    refusal = rules.check(
+        domains=security.domains_for(account, claims.get("domains") or []),
+        ip_geo=claims.get("ipGeo") or {},
+        host=host,
+        ip=viewer.ip,
+        country=viewer.country,
+    ) or security.check(account, host=host, ip=viewer.ip, country=viewer.country)
+    if refusal:
+        raise refuse(refusal.code, refusal.message)
+    if not otp.bind(claims, viewer.ip, viewer.user_agent):
+        raise refuse("otp_reused", "This video link was opened somewhere else. Reload the page.")
+    if piracy.concurrent_refusal(org_id, ctx):
+        raise refuse(
+            "concurrent_limit",
+            "This account is already watching on the maximum number of devices. "
+            "Close another player and try again.",
+        )
+
+
+def profile_theme(org_id: str, wanted: Any) -> dict[str, Any]:
+    return _profile(org_id, wanted)
 
 
 def _response(
@@ -270,4 +289,8 @@ def _response(
         "watermark": layers,
         "theme": _profile(session["org"], claims.get("player") or player),
         "encryption": ENCRYPTION_LABEL,
+        "isLive": False,
+        "live": None,
+        "dvrWindow": None,
+        "chat": None,
     }

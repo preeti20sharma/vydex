@@ -1,4 +1,8 @@
-"""Content keys: one per package per video version, stored wrapped (see ``apps.license.keys``)."""
+"""Content keys, stored wrapped (see ``apps.license.keys``).
+
+A key belongs to one package of one video version, or to one live broadcast
+(``apps.live.models.LiveSession``): live streams get a fresh HLS key per session.
+"""
 
 from __future__ import annotations
 
@@ -8,7 +12,17 @@ from apps.core.models import TenantModel
 
 
 class ContentKey(TenantModel):
-    video = models.ForeignKey("videos.Video", on_delete=models.CASCADE, related_name="keys")
+    video = models.ForeignKey(
+        "videos.Video", null=True, blank=True, on_delete=models.CASCADE, related_name="keys"
+    )
+    live_session = models.ForeignKey(
+        "live.LiveSession",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="keys",
+        help_text="Set for live streams' per-broadcast keys",
+    )
     version = models.PositiveIntegerField()
     package = models.CharField(max_length=8, help_text="hls or dash")
     kid = models.CharField(max_length=32, unique=True, help_text="Key id, 32 hex characters")
@@ -20,7 +34,10 @@ class ContentKey(TenantModel):
         constraints = [
             models.UniqueConstraint(
                 fields=["video", "version", "package"], name="uniq_content_key_per_package"
-            )
+            ),
+            models.UniqueConstraint(
+                fields=["live_session", "package"], name="uniq_live_key_per_package"
+            ),
         ]
 
     def __str__(self) -> str:

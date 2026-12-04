@@ -76,6 +76,33 @@ class SessionRequestSerializer(serializers.Serializer):
     player = serializers.CharField(required=False, allow_blank=True, max_length=20)
 
 
+class SessionLiveDvrSerializer(serializers.Serializer):
+    enabled = serializers.BooleanField()
+    window = serializers.IntegerField(help_text="Seconds viewers can rewind")
+
+
+class SessionLiveSerializer(serializers.Serializer):
+    streamId = serializers.CharField()
+    status = serializers.CharField(help_text="live while the encoder publishes")
+    startedAt = serializers.DateTimeField(allow_null=True)
+    latencyMode = serializers.ChoiceField(choices=["low", "normal"])
+    segmentSeconds = serializers.IntegerField()
+    dvr = SessionLiveDvrSerializer()
+
+
+class SessionChatSerializer(serializers.Serializer):
+    mode = serializers.ChoiceField(choices=["anonymous", "authenticated", "off"])
+    url = serializers.CharField(
+        allow_null=True, help_text="WebSocket URL with the chat token; null when chat is off"
+    )
+    token = serializers.CharField(allow_null=True)
+    canSend = serializers.BooleanField()
+    needsName = serializers.BooleanField(help_text="Anonymous mode: pick a display name first")
+    name = serializers.CharField(allow_null=True, help_text="Display name, when already known")
+    slowMode = serializers.IntegerField(help_text="Seconds between a viewer's messages")
+    maxLength = serializers.IntegerField()
+
+
 class SessionResponseSerializer(serializers.Serializer):
     sessionToken = serializers.CharField()
     expiresAt = serializers.DateTimeField()
@@ -88,6 +115,12 @@ class SessionResponseSerializer(serializers.Serializer):
     watermark = serializers.ListField(child=serializers.DictField())
     theme = serializers.DictField()
     encryption = serializers.CharField()
+    isLive = serializers.BooleanField(help_text="True for a live stream's session")
+    live = SessionLiveSerializer(allow_null=True, help_text="Live streams only")
+    dvrWindow = serializers.IntegerField(
+        allow_null=True, help_text="Seconds of DVR (0 when DVR is off); null for videos"
+    )
+    chat = SessionChatSerializer(allow_null=True, help_text="Live streams only")
 
 
 # ----------------------------------------------------------------------------- dashboard

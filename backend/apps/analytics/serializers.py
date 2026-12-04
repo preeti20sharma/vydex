@@ -68,6 +68,12 @@ class HeartbeatSerializer(serializers.Serializer):
     )
     error = PlayerErrorSerializer(required=False, allow_null=True)
     signals = ClientSignalsSerializer(required=False)
+    isLive = serializers.BooleanField(
+        required=False,
+        default=False,
+        help_text="Sent by the player for live streams. Informational: the session token "
+        "decides whether a session is live; live sessions feed the stream's viewer count.",
+    )
 
 
 class HeartbeatStopSerializer(serializers.Serializer):

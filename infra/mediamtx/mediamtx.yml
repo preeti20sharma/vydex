@@ -1,6 +1,16 @@
-# MediaMTX live ingest (RTMP + SRT).
-# Every publish is authorised by Django: MediaMTX POSTs the stream key to the auth hook and only
-# accepts the stream on a 2xx. The hook and the FFmpeg ABR transcode to LL-HLS are built in phase 8.
+# MediaMTX live ingest (RTMP + SRT) for the live image (backend/Dockerfile target `live`).
+#
+# * Every publish is authorised by Django: MediaMTX POSTs the connection (path, key, IP) to
+#   /internal/live/auth and accepts it only on a 2xx. The address, with LIVE_HOOK_SECRET in its
+#   query, is set by infra/mediamtx/entrypoint.sh through MTX_AUTHHTTPADDRESS.
+# * When a stream is ready, MediaMTX runs the transcoder (`python -m workers.live run`, see
+#   backend/workers/live.py) inside this container. It reads the stream back over local RTSP,
+#   encodes the 1080/720/480/360 ladder to AES-128 fMP4 HLS and uploads it to the media bucket.
+#   MediaMTX restarts it if it crashes; when the encoder leaves, the not-ready hook ends the
+#   broadcast.
+# * Viewers never read from MediaMTX: HLS, WebRTC and the other read servers are off, and RTSP
+#   listens on localhost only for the transcoder. Expose 1935/tcp and 8890/udp; keep the API
+#   (9997) on the private network.
 
 logLevel: info
 
@@ -13,28 +23,27 @@ rtmpAddress: :1935
 srt: yes
 srtAddress: :8890
 
-# Dev preview of the raw stream only. Viewers never read from MediaMTX: the transcoder publishes
-# LL-HLS renditions to object storage behind the CDN.
-hls: yes
-hlsAddress: :8888
-hlsVariant: lowLatency
-hlsSegmentCount: 7
-hlsSegmentDuration: 1s
-hlsPartDuration: 200ms
+rtsp: yes
+rtspAddress: 127.0.0.1:8554
+rtspTransports: [tcp]
 
-rtsp: no
+hls: no
 webrtc: no
 
 authMethod: http
+# Overridden at start by MTX_AUTHHTTPADDRESS (entrypoint.sh), which carries the secret.
 authHTTPAddress: http://web:8000/internal/live/auth
 authHTTPExclude:
   - action: api
   - action: metrics
+  - action: pprof
 
 pathDefaults:
-  # Phase 8: runOnReady starts the ABR transcoder for the published path, e.g.
-  # runOnReady: ffmpeg -i rtmp://localhost:1935/$MTX_PATH ... (see backend/workers/live.py)
   record: no
 
 paths:
-  all_others:
+  # live/{32-hex stream id}. Anything else is refused by the auth hook anyway.
+  "~^live/[0-9a-f]{32}$":
+    runOnReady: python -m workers.live run
+    runOnReadyRestart: yes
+    runOnNotReady: /usr/local/bin/live-hook not-ready

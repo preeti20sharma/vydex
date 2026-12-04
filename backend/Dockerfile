@@ -3,8 +3,13 @@
 #   docker build -f backend/Dockerfile --target web .
 #   docker build -f backend/Dockerfile --target worker-media .
 #   docker build -f backend/Dockerfile --target worker-captions .
+#   docker build -f backend/Dockerfile --target live .
 
 ARG PYTHON_VERSION=3.12
+ARG MEDIAMTX_IMAGE=bluenviron/mediamtx:1
+
+# MediaMTX binary for the live image (open source, MIT).
+FROM ${MEDIAMTX_IMAGE} AS mediamtx
 
 # ---------------------------------------------------------------- dependencies (cached layer)
 FROM python:${PYTHON_VERSION}-slim AS deps
@@ -52,3 +57,19 @@ RUN pip install "faster-whisper>=1.1,<2"
 ENV CAPTIONS_ENABLED=true HF_HOME=/home/app/.cache/huggingface
 USER app
 CMD ["celery", "-A", "config", "worker", "-Q", "captions", "-c", "1", "--loglevel", "INFO"]
+
+# ---------------------------------------------------------------- live ingest (MediaMTX + the transcoder)
+# MediaMTX takes RTMP/SRT; for each broadcast it runs `python -m workers.live run` (FFmpeg ABR
+# ladder -> AES-128 fMP4 HLS -> media bucket) in this same container. See workers/live.py.
+FROM worker-media AS live
+USER root
+COPY --from=mediamtx /mediamtx /usr/local/bin/mediamtx
+COPY infra/mediamtx/mediamtx.yml /mediamtx.yml
+COPY --chmod=755 infra/mediamtx/entrypoint.sh /usr/local/bin/live-entrypoint
+COPY --chmod=755 infra/mediamtx/hook.sh /usr/local/bin/live-hook
+USER app
+WORKDIR /app
+EXPOSE 1935 8890/udp 9997
+HEALTHCHECK --interval=30s --timeout=3s CMD curl -fsS http://localhost:9997/v3/paths/list || exit 1
+ENTRYPOINT ["live-entrypoint"]
+CMD []

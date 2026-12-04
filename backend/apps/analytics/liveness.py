@@ -72,3 +72,37 @@ def other_devices(org_id: str, user_id: str, device: str, now: float | None = No
     return len(
         {e.get("dev") for e in live(org_id, user_id, now).values() if e.get("dev") != device}
     )
+
+
+# ----------------------------------------------------------------------------- live streams
+# Concurrent viewers of a live stream, from session starts and heartbeats. Each viewer is counted
+# once per 15-second bucket (``cache.add`` then ``incr``, both atomic in Redis), and a player sends
+# a heartbeat every 10 seconds, so every live viewer lands in every bucket. The count is the larger
+# of the current and the previous bucket; a viewer who leaves drops out within 30 seconds.
+
+STREAM_BUCKET_SECONDS = 15
+
+
+def _bucket(now: float) -> int:
+    return int(now // STREAM_BUCKET_SECONDS)
+
+
+def stream_seen(stream: Any, session_id: str, now: float | None = None) -> None:
+    """Count a live-stream playback session as watching now."""
+    if not session_id:
+        return
+    bucket = _bucket(now or time.time())
+    ttl = STREAM_BUCKET_SECONDS * 3
+    if cache.add(f"lvs:{stream}:{bucket}:{session_id}", 1, ttl):
+        counter = f"lvc:{stream}:{bucket}"
+        cache.add(counter, 0, ttl)
+        try:
+            cache.incr(counter)
+        except ValueError:  # expired between add and incr
+            cache.set(counter, 1, ttl)
+
+
+def stream_viewers(stream: Any, now: float | None = None) -> int:
+    bucket = _bucket(now or time.time())
+    counts = cache.get_many([f"lvc:{stream}:{bucket}", f"lvc:{stream}:{bucket - 1}"])
+    return max([int(v or 0) for v in counts.values()] or [0])

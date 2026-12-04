@@ -382,6 +382,15 @@ SPECTACULAR_SETTINGS = {
         "ApiFileKindEnum": "apps.videos.public_serializers.FILE_KINDS",
         "ListModeEnum": "apps.analytics.models.ListMode",
         "BlockedEntityTypeEnum": "apps.analytics.models.BlockedEntity.Type",
+        "LiveStatusEnum": "apps.live.models.LiveStatus",
+        "ChatModeEnum": "apps.live.models.ChatMode",
+        "LatencyModeEnum": "apps.live.models.LatencyMode",
+        "LiveSessionStatusEnum": "apps.live.models.LiveSession.Status",
+        "RecordingStatusEnum": "apps.live.models.LiveSession.Recording",
+        "ChatRoleEnum": "apps.live.models.ChatMessage.Role",
+        "RoleEnum": "apps.core.roles.Role",
+        "PollKindEnum": "apps.live.models.Poll.Kind",
+        "PollStatusEnum": "apps.live.models.Poll.Status",
     },
 }
 
@@ -462,6 +471,11 @@ API_RATE_LIMITS = {
         "rate": env.int("HEARTBEAT_RATE_PER_MINUTE", default=30),
         "burst": env.int("HEARTBEAT_RATE_BURST", default=20),
     },
+    # Live chat messages and votes, per WebSocket connection.
+    "chat": {
+        "rate": env.int("CHAT_RATE_PER_MINUTE", default=20),
+        "burst": env.int("CHAT_RATE_BURST", default=5),
+    },
 }
 IDEMPOTENCY_TTL = 24 * 60 * 60  # stored responses to Idempotency-Key requests, seconds
 WEBHOOK_TIMEOUT = env.int("WEBHOOK_TIMEOUT", default=10)
@@ -503,7 +517,32 @@ WHISPER_DEVICE = env("WHISPER_DEVICE", default="cpu")
 MEDIAMTX_API_URL = env("MEDIAMTX_API_URL", default="http://localhost:9997")
 LIVE_RTMP_INGEST_URL = env("LIVE_RTMP_INGEST_URL", default="rtmp://localhost:1935/live")
 LIVE_SRT_INGEST_URL = env("LIVE_SRT_INGEST_URL", default="srt://localhost:8890")
+# Shared secret for /internal/live/* (MediaMTX auth hook, transcoder ready/not-ready/stats).
+# Empty refuses every hook call, so live ingest is off until it is set.
 LIVE_HOOK_SECRET = env("LIVE_HOOK_SECRET", default="")
+# Where the transcoder (in the MediaMTX container) reaches this API's /internal/live/ hooks.
+LIVE_HOOK_URL = env("LIVE_HOOK_URL", default="http://localhost:8000/internal/live")
+# What the transcoder reads from: MediaMTX's own RTSP output of the path.
+LIVE_TRANSCODER_INPUT = env("LIVE_TRANSCODER_INPUT", default="rtsp://localhost:8554")
+# Viewer chat WebSocket base (wss://api.example.com); empty = API_URL with ws(s)://.
+LIVE_CHAT_WS_URL = env("LIVE_CHAT_WS_URL", default="")
+# Extra page origins allowed to open the viewer chat socket (the player origin always is).
+LIVE_CHAT_ALLOWED_ORIGINS: list[str] = env.list("LIVE_CHAT_ALLOWED_ORIGINS", default=[])
+# Readers MediaMTX may serve: the transcoder reads RTSP from inside the container. Reads from
+# other addresses are refused; viewers only ever get the encrypted HLS from our storage.
+LIVE_INTERNAL_READS = env.bool("LIVE_INTERNAL_READS", default=True)
+LIVE_READ_NETWORKS: list[str] = env.list(
+    "LIVE_READ_NETWORKS",
+    default=["127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"],
+)
+# An encoder that drops may reconnect to an ended stream within this many seconds.
+LIVE_RECONNECT_GRACE = env.int("LIVE_RECONNECT_GRACE", default=120)
+# The recording task waits this long for the transcoder's final upload before going ahead.
+LIVE_RECORDING_WAIT = env.int("LIVE_RECORDING_WAIT", default=300)
+# Live segments (the DVR window and the recording's source) are deleted after this many hours.
+LIVE_SEGMENT_RETENTION_HOURS = env.int("LIVE_SEGMENT_RETENTION_HOURS", default=24)
+# How often Celery Beat polls MediaMTX for ingest health (seconds).
+LIVE_HEALTH_SECONDS = env.int("LIVE_HEALTH_SECONDS", default=10)
 
 # ----------------------------------------------------------------------------- third-party keys
 TURNSTILE_SECRET_KEY = env("TURNSTILE_SECRET_KEY", default="")

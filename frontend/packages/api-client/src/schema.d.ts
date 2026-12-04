@@ -436,6 +436,326 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/app/live/access/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["live_access"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/live/streams/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["live_streams_list"];
+        put?: never;
+        post: operations["live_streams_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/live/streams/{stream_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["live_streams_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["live_streams_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["live_streams_partial_update"];
+        trace?: never;
+    };
+    "/api/app/live/streams/{stream_id}/chat/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["live_streams_chat_retrieve"];
+        put?: never;
+        post: operations["live_streams_chat_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/live/streams/{stream_id}/chat/{message_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["live_streams_chat_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/live/streams/{stream_id}/chat/clear/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["live_streams_chat_clear_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/live/streams/{stream_id}/health/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["live_streams_health_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/live/streams/{stream_id}/mutes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["live_streams_mutes_list"];
+        put?: never;
+        post: operations["live_streams_mutes_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/live/streams/{stream_id}/mutes/{author_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["live_streams_mutes_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/live/streams/{stream_id}/polls/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["live_streams_polls_list"];
+        put?: never;
+        post: operations["live_streams_polls_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/live/streams/{stream_id}/polls/{poll_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["live_streams_polls_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["live_streams_polls_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["live_streams_polls_partial_update"];
+        trace?: never;
+    };
+    "/api/app/live/streams/{stream_id}/polls/{poll_id}/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["live_poll_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/live/streams/{stream_id}/polls/{poll_id}/open/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["live_poll_open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/live/streams/{stream_id}/polls/{poll_id}/reveal/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["live_poll_reveal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/live/streams/{stream_id}/preview-otp/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["live_preview_otp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/live/streams/{stream_id}/rotate-key/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["live_streams_rotate_key_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/live/streams/{stream_id}/sessions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["live_streams_sessions_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/live/streams/{stream_id}/slow-mode/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["live_streams_slow_mode_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/live/streams/{stream_id}/start/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["live_stream_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/live/streams/{stream_id}/stop/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["live_stream_stop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app/me/": {
         parameters: {
             query?: never;
@@ -1441,6 +1761,122 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a live stream
+         * @description **Key level:** `editor` or higher.
+         *
+         *     Create a stream and its ingest settings. `streamKey` is in this answer only: store it, or rotate it from the dashboard. Point OBS (or any RTMP or SRT encoder) at `ingest.rtmp.server` with `ingest.rtmp.streamKey`, or at `ingest.srt.url`. Needs a live plan or the trial (`402 live_unavailable` otherwise).
+         */
+        post: operations["create_live_stream"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/live/{stream_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a live stream
+         * @description **Key level:** `viewer` or higher.
+         *
+         *     Status (`idle`, `live`, `ended` or `scheduled`), settings, ingest (key masked), the current or latest broadcast and the recordings of the last 10.
+         */
+        get: operations["get_live_stream"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a live stream
+         * @description **Key level:** `editor` or higher.
+         *
+         *     Delete a stream that is not live (`409 stream_live` otherwise; stop it first). Recordings already in your video library are kept.
+         */
+        delete: operations["delete_live_stream"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/live/{stream_id}/otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a live OTP
+         * @description **Key level:** `otpCreator` or higher.
+         *
+         *     Mint a one-time password for one viewer of a live stream. It takes the same fields as a video OTP (`policyId`, `annotate`, `whitelisthref`, `ipGeo`, `userId`, ...); the stream's own watermark and site rules fill in what you leave out. The OTP can be minted before the stream starts, but playback only begins once it is `live`. `userId` becomes the viewer's chat identity in `authenticated` chat.
+         */
+        post: operations["create_live_otp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/live/{stream_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a live stream
+         * @description **Key level:** `editor` or higher.
+         *
+         *     Make a scheduled or ended stream `idle`, so the encoder can connect. The stream goes `live` when video arrives. Calling it on a live stream changes nothing.
+         */
+        post: operations["start_live_stream"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/live/{stream_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a live stream
+         * @description **Key level:** `editor` or higher.
+         *
+         *     Disconnect the encoder and end the broadcast (`ended`). With recording on, the recording is made next and `live:recording_ready` fires when it can play. Start the stream again before the encoder reconnects.
+         */
+        post: operations["stop_live_stream"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/playback/heartbeat": {
         parameters: {
             query?: never;
@@ -1955,6 +2391,32 @@ export interface components {
             events: components["schemas"]["WebhookEventEnum"][];
             description?: string;
         };
+        ApiCreatedLiveStream: {
+            /** @description 32-character stream id */
+            id: string;
+            title: string;
+            description: string;
+            status: components["schemas"]["LiveStatusEnum"];
+            /** Format: date-time */
+            scheduledAt: string | null;
+            chatMode: components["schemas"]["ChatModeEnum"];
+            readonly dvr: components["schemas"]["ApiDvr"];
+            record: boolean;
+            latencyMode: components["schemas"]["LatencyModeEnum"];
+            playerId: number | null;
+            whitelisthref: string[];
+            readonly ingest: components["schemas"]["ApiIngest"];
+            /** Format: date-time */
+            startedAt: string | null;
+            /** Format: date-time */
+            endedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            readonly session: components["schemas"]["ApiLiveSession"] | null;
+            readonly recordings: components["schemas"]["ApiLiveSession"][];
+            /** @description Shown once */
+            streamKey: string;
+        };
         ApiCreatedUpload: {
             video: components["schemas"]["ApiVideo"];
             upload: components["schemas"]["ApiUploadPolicy"];
@@ -1990,6 +2452,11 @@ export interface components {
         };
         ApiDeleted: {
             count: number;
+        };
+        ApiDvr: {
+            enabled: boolean;
+            /** @description How far viewers can rewind, up to 14400 */
+            windowSeconds: number;
         };
         ApiError: {
             /** @description Stable, machine-readable reason, e.g. `not_found`. */
@@ -2072,6 +2539,10 @@ export interface components {
             title?: string;
             folderId?: number | null;
         };
+        ApiIngest: {
+            rtmp: components["schemas"]["ApiRtmp"];
+            srt: components["schemas"]["SrtIngest"];
+        };
         ApiKey: {
             readonly id: number;
             readonly name: string;
@@ -2085,6 +2556,43 @@ export interface components {
             /** Format: date-time */
             readonly revoked_at: string | null;
             readonly is_active: boolean;
+        };
+        ApiLiveSession: {
+            id: number;
+            status: components["schemas"]["LiveSessionStatusEnum"];
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            endedAt: string | null;
+            endReason: string;
+            peakViewers: number;
+            readonly recording: {
+                [key: string]: unknown;
+            };
+        };
+        ApiLiveStream: {
+            /** @description 32-character stream id */
+            id: string;
+            title: string;
+            description: string;
+            status: components["schemas"]["LiveStatusEnum"];
+            /** Format: date-time */
+            scheduledAt: string | null;
+            chatMode: components["schemas"]["ChatModeEnum"];
+            readonly dvr: components["schemas"]["ApiDvr"];
+            record: boolean;
+            latencyMode: components["schemas"]["LatencyModeEnum"];
+            playerId: number | null;
+            whitelisthref: string[];
+            readonly ingest: components["schemas"]["ApiIngest"];
+            /** Format: date-time */
+            startedAt: string | null;
+            /** Format: date-time */
+            endedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            readonly session: components["schemas"]["ApiLiveSession"] | null;
+            readonly recordings: components["schemas"]["ApiLiveSession"][];
         };
         ApiParams: {
             /** @description Key/value strings. On POST, null removes a key; keys you leave out are kept. */
@@ -2140,10 +2648,37 @@ export interface components {
             /** Format: uri */
             docs: string;
         };
+        ApiRtmp: {
+            server: string;
+            /** @description Masked except in the create and rotate answers */
+            streamKey: string;
+            url: string;
+        };
         ApiSaveFolderRequest: {
             name: string;
             /** @description null = root */
             parentId?: number | null;
+        };
+        ApiSaveLiveStreamRequest: {
+            title: string;
+            description?: string;
+            /** Format: date-time */
+            scheduledAt?: string | null;
+            chatMode?: components["schemas"]["ChatModeEnum"];
+            /** @description DVR (rewind while live) */
+            dvr?: boolean;
+            dvrWindow?: number;
+            /** @description Record each broadcast to a VOD */
+            record?: boolean;
+            latencyMode?: components["schemas"]["LatencyModeEnum"];
+            /** @description Player profile */
+            player?: number | null;
+            /** @description Sites that may embed it: 'a.com, *.b.com' or a list */
+            whitelisthref?: unknown;
+            ipGeo?: unknown;
+            /** @description Watermark layers */
+            annotate?: unknown;
+            watermarkTemplateId?: number | null;
         };
         /** @description Create needs ``name``; update changes only the fields sent. */
         ApiSavePolicyRequest: {
@@ -2405,6 +2940,39 @@ export interface components {
         ChaptersRequest: {
             chapters: components["schemas"]["ChapterRequest"][];
         };
+        ChatAuthor: {
+            /** @description Opaque author id; mute by this */
+            id: string;
+            name: string;
+            role: components["schemas"]["ChatRoleEnum"];
+            /** @description The OTP's userId, when known */
+            user_id: string | null;
+        };
+        ChatMessage: {
+            id: number;
+            readonly author: components["schemas"]["ChatAuthor"];
+            text: string;
+            /** Format: date-time */
+            created_at: string;
+            readonly deleted: boolean;
+        };
+        /**
+         * @description * `anonymous` - Anonymous (viewers pick a name)
+         *     * `authenticated` - Authenticated (the OTP's userId and name)
+         *     * `off` - Off
+         * @enum {string}
+         */
+        ChatModeEnum: "anonymous" | "authenticated" | "off";
+        ChatPage: {
+            results: components["schemas"]["ChatMessage"][];
+            has_more: boolean;
+        };
+        /**
+         * @description * `viewer` - Viewer
+         *     * `moderator` - Moderator
+         * @enum {string}
+         */
+        ChatRoleEnum: "viewer" | "moderator";
         ClientSignalsRequest: {
             /** @default false */
             webdriver: boolean;
@@ -2436,6 +3004,9 @@ export interface components {
             page?: string;
             turnstileToken: string;
         };
+        Count: {
+            count: number;
+        };
         CountPoint: {
             /** Format: date */
             date: string;
@@ -2458,6 +3029,11 @@ export interface components {
             email: string;
             /** @default uploader */
             role: components["schemas"]["RoleEnum"];
+        };
+        CreateMuteRequest: {
+            author_id: string;
+            /** @description Empty: until unmuted */
+            minutes?: number | null;
         };
         CreateOrganizationRequest: {
             name: string;
@@ -2505,6 +3081,13 @@ export interface components {
             otp: string;
             playback_info: string;
             player_url: string;
+        };
+        CreatedStream: {
+            stream: components["schemas"]["LiveStream"];
+            /** @description Shown once. Store it in your encoder. */
+            stream_key: string;
+            /** @description With the real key, shown once */
+            ingest: components["schemas"]["Ingest"];
         };
         CreatedUpload: {
             video: components["schemas"]["Video"];
@@ -2592,6 +3175,36 @@ export interface components {
             language: string;
             label?: string;
         };
+        HealthSample: {
+            /** Format: date-time */
+            at: string;
+            /** @description Ingest bitrate measured by MediaMTX */
+            bitrate_kbps: number;
+            /** Format: double */
+            fps: number | null;
+            /**
+             * Format: double
+             * @description Seconds; 2 is ideal
+             */
+            keyframe_interval: number | null;
+            /** @description MediaMTX readers (the transcoder counts as one) */
+            readers: number;
+            viewers: number;
+            /**
+             * Format: double
+             * @description Transcoder speed; below 1 lags
+             */
+            speed: number | null;
+            status: components["schemas"]["HealthSampleStatusEnum"];
+            issues: components["schemas"]["IssuesEnum"][];
+        };
+        /**
+         * @description * `good` - good
+         *     * `warning` - warning
+         *     * `bad` - bad
+         * @enum {string}
+         */
+        HealthSampleStatusEnum: "good" | "warning" | "bad";
         /**
          * @description * `start` - start
          *     * `heartbeat` - heartbeat
@@ -2627,6 +3240,11 @@ export interface components {
             droppedFrames: number;
             error?: components["schemas"]["PlayerErrorRequest"] | null;
             signals?: components["schemas"]["ClientSignalsRequest"];
+            /**
+             * @description Sent by the player for live streams. Informational: the session token decides whether a session is live; live sessions feed the stream's viewer count.
+             * @default false
+             */
+            isLive: boolean;
         };
         HeartbeatResponse: {
             /** @description Seconds until the next heartbeat */
@@ -2649,6 +3267,10 @@ export interface components {
             url: string;
             title?: string;
             folder?: number | null;
+        };
+        Ingest: {
+            rtmp: components["schemas"]["RtmpIngest"];
+            srt: components["schemas"]["SrtIngest"];
         };
         Invitation: {
             readonly id: number;
@@ -2673,6 +3295,20 @@ export interface components {
             expires_at: string;
         };
         /**
+         * @description * `no_data` - no_data
+         *     * `keyframe_interval` - keyframe_interval
+         *     * `low_fps` - low_fps
+         *     * `transcoder_slow` - transcoder_slow
+         * @enum {string}
+         */
+        IssuesEnum: "no_data" | "keyframe_interval" | "low_fps" | "transcoder_slow";
+        /**
+         * @description * `low` - Low latency
+         *     * `normal` - Normal
+         * @enum {string}
+         */
+        LatencyModeEnum: "low" | "normal";
+        /**
          * @description * `viewer` - Viewer
          *     * `otpCreator` - OTP creator
          *     * `uploader` - Uploader
@@ -2687,6 +3323,105 @@ export interface components {
          * @enum {string}
          */
         ListModeEnum: "off" | "block" | "allow";
+        LiveAccess: {
+            allowed: boolean;
+            plan_id: string | null;
+            plan_name: string | null;
+            trial: boolean;
+            /** Format: date-time */
+            expires_at: string | null;
+            features: components["schemas"]["LiveFeatures"];
+            concurrent_viewers: number | null;
+            required_plan: components["schemas"]["PlanRef"] | null;
+        };
+        LiveFeatures: {
+            latency: boolean;
+            dvr: boolean;
+            recording: boolean;
+            chat: boolean;
+            polls: boolean;
+        };
+        LiveSession: {
+            readonly id: number;
+            status?: components["schemas"]["LiveSessionStatusEnum"];
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            ended_at?: string | null;
+            end_reason?: string;
+            /** Format: double */
+            readonly duration: number | null;
+            /** Format: int64 */
+            peak_viewers?: number;
+            /** @description Rendition heights */
+            ladder?: unknown;
+            /** Format: int64 */
+            segment_seconds?: number;
+            /** @description Probe: width, height, fps, keyframeInterval, codecs */
+            source_info?: unknown;
+            record?: boolean;
+            recording_status?: components["schemas"]["RecordingStatusEnum"];
+            recording_error?: string;
+            readonly video: components["schemas"]["RecordingVideo"] | null;
+            readonly last_health: components["schemas"]["HealthSample"] | null;
+        };
+        /**
+         * @description * `active` - Live
+         *     * `ended` - Ended
+         * @enum {string}
+         */
+        LiveSessionStatusEnum: "active" | "ended";
+        /**
+         * @description * `idle` - Ready for the encoder
+         *     * `live` - Live
+         *     * `ended` - Ended
+         *     * `scheduled` - Scheduled
+         * @enum {string}
+         */
+        LiveStatusEnum: "idle" | "live" | "ended" | "scheduled";
+        LiveStream: {
+            readonly id: string;
+            readonly title: string;
+            readonly description: string;
+            readonly status: components["schemas"]["LiveStatusEnum"];
+            /** Format: date-time */
+            readonly scheduled_at: string | null;
+            readonly chat_mode: components["schemas"]["ChatModeEnum"];
+            readonly slow_mode_seconds: number;
+            readonly dvr_enabled: boolean;
+            /** @description Seconds viewers can rewind, up to 4 hours */
+            readonly dvr_window: number;
+            /** @description Turn each broadcast into a VOD */
+            readonly record: boolean;
+            readonly latency_mode: components["schemas"]["LatencyModeEnum"];
+            readonly player: number | null;
+            readonly domains: unknown;
+            readonly ip_geo: unknown;
+            /** @description Watermark layers */
+            readonly watermark: unknown;
+            readonly watermark_template: number | null;
+            /** @description Demo data: never polled for health or ended by the health check */
+            readonly is_sample: boolean;
+            /**
+             * Format: date-time
+             * @description Latest broadcast
+             */
+            readonly started_at: string | null;
+            /** Format: date-time */
+            readonly ended_at: string | null;
+            readonly end_reason: string;
+            /** Format: date-time */
+            readonly key_rotated_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            readonly stream_key_masked: string;
+            readonly ingest: components["schemas"]["Ingest"];
+            readonly viewers: number;
+            readonly current_session: components["schemas"]["LiveSession"] | null;
+            readonly last_session: components["schemas"]["LiveSession"] | null;
+        };
         Me: {
             user: components["schemas"]["User"];
             organizations: components["schemas"]["Membership"][];
@@ -2732,6 +3467,24 @@ export interface components {
             readonly name: string;
             readonly slug: string;
             readonly role: components["schemas"]["RoleEnum"];
+        };
+        /**
+         * @description * `anonymous` - anonymous
+         *     * `authenticated` - authenticated
+         *     * `off` - off
+         * @enum {string}
+         */
+        ModeEnum: "anonymous" | "authenticated" | "off";
+        Mute: {
+            author_id: string;
+            author_name?: string;
+            /**
+             * Format: date-time
+             * @description Empty: until unmuted
+             */
+            until?: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
         };
         Offline: {
             /** @description Always false until offline playback arrives */
@@ -2849,6 +3602,36 @@ export interface components {
             player?: number | null;
             /** @description Only {"allowed": false} for now */
             offline?: unknown;
+        };
+        PatchedSavePollRequest: {
+            kind?: components["schemas"]["PollKindEnum"];
+            question?: string;
+            options?: string[];
+            /** @description Quizzes: the right answer's index */
+            correct_option?: number | null;
+        };
+        /** @description Create (``title`` required) or update (only the fields sent). */
+        PatchedSaveStreamRequest: {
+            title?: string;
+            description?: string;
+            /**
+             * Format: date-time
+             * @description A future time makes the stream scheduled
+             */
+            scheduled_at?: string | null;
+            chat_mode?: components["schemas"]["ChatModeEnum"];
+            slow_mode_seconds?: number;
+            dvr_enabled?: boolean;
+            dvr_window?: number;
+            record?: boolean;
+            latency_mode?: components["schemas"]["LatencyModeEnum"];
+            player?: number | null;
+            /** @description Sites that may embed the stream: 'a.com, *.b.com' or a list */
+            domains?: unknown;
+            ip_geo?: unknown;
+            /** @description Watermark layers */
+            watermark?: unknown;
+            watermark_template_id?: number | null;
         };
         PatchedSaveWatchTimeRuleRequest: {
             name?: string;
@@ -2995,6 +3778,10 @@ export interface components {
             data?: components["schemas"]["PiracyViewers"];
             sample?: components["schemas"]["PiracyViewers"];
         };
+        PlanRef: {
+            id: string;
+            name: string;
+        };
         PlayerDefaults: {
             theme: {
                 [key: string]: unknown;
@@ -3043,6 +3830,45 @@ export interface components {
             /** Format: date-time */
             readonly updated_at: string;
         };
+        Poll: {
+            readonly id: number;
+            kind?: components["schemas"]["PollKindEnum"];
+            question: string;
+            /** @description 2 to 6 answer texts */
+            options?: unknown;
+            /**
+             * Format: int64
+             * @description Quizzes: index of the right answer
+             */
+            correct_option?: number | null;
+            status?: components["schemas"]["PollStatusEnum"];
+            /** @description Results (and a quiz's answer) shown to viewers */
+            revealed?: boolean;
+            /** Format: date-time */
+            opened_at?: string | null;
+            /** Format: date-time */
+            closed_at?: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly results: components["schemas"]["PollResults"];
+        };
+        /**
+         * @description * `poll` - Poll
+         *     * `quiz` - Quiz
+         * @enum {string}
+         */
+        PollKindEnum: "poll" | "quiz";
+        PollResults: {
+            counts: number[];
+            total: number;
+        };
+        /**
+         * @description * `draft` - Draft
+         *     * `open` - Open
+         *     * `closed` - Closed
+         * @enum {string}
+         */
+        PollStatusEnum: "draft" | "open" | "closed";
         PosterFrameRequest: {
             /** Format: double */
             time: number;
@@ -3099,6 +3925,20 @@ export interface components {
             /** @description The start was moved forward to the plan's analytics retention */
             clamped: boolean;
         };
+        /**
+         * @description * `off` - Not recorded
+         *     * `pending` - Waiting for the last segments
+         *     * `processing` - Processing
+         *     * `ready` - Ready
+         *     * `failed` - Failed
+         * @enum {string}
+         */
+        RecordingStatusEnum: "off" | "pending" | "processing" | "ready" | "failed";
+        RecordingVideo: {
+            id: string;
+            title: string;
+            status: string;
+        };
         Rendition: {
             readonly kind: components["schemas"]["RenditionKindEnum"];
             readonly width: number | null;
@@ -3136,6 +3976,10 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "owner" | "admin" | "uploader" | "analyst" | "billing";
+        RotatedKey: {
+            stream_key: string;
+            ingest: components["schemas"]["Ingest"];
+        };
         RotatedSecret: {
             /** @description The new secret, shown once */
             secret: string;
@@ -3144,6 +3988,14 @@ export interface components {
              * @description Until then every message is signed with both secrets
              */
             previous_secret_expires_at: string;
+        };
+        RtmpIngest: {
+            /** @description OBS: Settings, Stream, Server */
+            server: string;
+            /** @description OBS: Stream key (masked except right after create or rotate) */
+            stream_key: string;
+            /** @description Server and key in one URL, for encoders that take one */
+            url: string;
         };
         RuleFolder: {
             id: number;
@@ -3178,6 +4030,36 @@ export interface components {
             player?: number | null;
             /** @description Only {"allowed": false} for now */
             offline?: unknown;
+        };
+        SavePollRequest: {
+            kind?: components["schemas"]["PollKindEnum"];
+            question: string;
+            options: string[];
+            /** @description Quizzes: the right answer's index */
+            correct_option?: number | null;
+        };
+        /** @description Create (``title`` required) or update (only the fields sent). */
+        SaveStreamRequest: {
+            title: string;
+            description?: string;
+            /**
+             * Format: date-time
+             * @description A future time makes the stream scheduled
+             */
+            scheduled_at?: string | null;
+            chat_mode?: components["schemas"]["ChatModeEnum"];
+            slow_mode_seconds?: number;
+            dvr_enabled?: boolean;
+            dvr_window?: number;
+            record?: boolean;
+            latency_mode?: components["schemas"]["LatencyModeEnum"];
+            player?: number | null;
+            /** @description Sites that may embed the stream: 'a.com, *.b.com' or a list */
+            domains?: unknown;
+            ip_geo?: unknown;
+            /** @description Watermark layers */
+            watermark?: unknown;
+            watermark_template_id?: number | null;
         };
         SaveWatchTimeRuleRequest: {
             name: string;
@@ -3217,6 +4099,44 @@ export interface components {
             /** @description Addresses or CIDR ranges */
             ips?: string[];
         };
+        SendMessageRequest: {
+            text: string;
+        };
+        SessionChat: {
+            mode: components["schemas"]["ModeEnum"];
+            /** @description WebSocket URL with the chat token; null when chat is off */
+            url: string | null;
+            token: string | null;
+            canSend: boolean;
+            /** @description Anonymous mode: pick a display name first */
+            needsName: boolean;
+            /** @description Display name, when already known */
+            name: string | null;
+            /** @description Seconds between a viewer's messages */
+            slowMode: number;
+            maxLength: number;
+        };
+        SessionLive: {
+            streamId: string;
+            /** @description live while the encoder publishes */
+            status: string;
+            /** Format: date-time */
+            startedAt: string | null;
+            latencyMode: components["schemas"]["SessionLiveLatencyModeEnum"];
+            segmentSeconds: number;
+            dvr: components["schemas"]["SessionLiveDvr"];
+        };
+        SessionLiveDvr: {
+            enabled: boolean;
+            /** @description Seconds viewers can rewind */
+            window: number;
+        };
+        /**
+         * @description * `low` - low
+         *     * `normal` - normal
+         * @enum {string}
+         */
+        SessionLiveLatencyModeEnum: "low" | "normal";
         SessionRequestRequest: {
             otp: string;
             playbackInfo: string;
@@ -3251,6 +4171,14 @@ export interface components {
                 [key: string]: unknown;
             };
             encryption: string;
+            /** @description True for a live stream's session */
+            isLive: boolean;
+            /** @description Live streams only */
+            live: components["schemas"]["SessionLive"] | null;
+            /** @description Seconds of DVR (0 when DVR is off); null for videos */
+            dvrWindow: number | null;
+            /** @description Live streams only */
+            chat: components["schemas"]["SessionChat"] | null;
         };
         SetActiveOrganizationRequest: {
             /** Format: uuid */
@@ -3268,6 +4196,22 @@ export interface components {
         };
         SiteFormCreated: {
             id: number;
+        };
+        SlowMode: {
+            seconds: number;
+        };
+        SlowModeRequest: {
+            seconds: number;
+        };
+        SrtIngest: {
+            url: string;
+        };
+        StreamHealth: {
+            status: components["schemas"]["LiveStatusEnum"];
+            viewers: number;
+            peak_viewers: number;
+            session: components["schemas"]["LiveSession"] | null;
+            samples: components["schemas"]["HealthSample"][];
         };
         Subscription: {
             readonly kind: components["schemas"]["SubscriptionKindEnum"];
@@ -4580,6 +5524,641 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    live_access: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveAccess"];
+                };
+            };
+        };
+    };
+    live_streams_list: {
+        parameters: {
+            query?: {
+                /** @description Active: live and idle streams */
+                tab?: "active" | "past" | "scheduled";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveStream"][];
+                };
+            };
+        };
+    };
+    live_streams_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveStreamRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SaveStreamRequest"];
+                "multipart/form-data": components["schemas"]["SaveStreamRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedStream"];
+                };
+            };
+        };
+    };
+    live_streams_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveStream"];
+                };
+            };
+        };
+    };
+    live_streams_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    live_streams_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSaveStreamRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedSaveStreamRequest"];
+                "multipart/form-data": components["schemas"]["PatchedSaveStreamRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveStream"];
+                };
+            };
+        };
+    };
+    live_streams_chat_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Messages older than this id */
+                before?: number;
+                include_deleted?: boolean;
+            };
+            header?: never;
+            path: {
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatPage"];
+                };
+            };
+        };
+    };
+    live_streams_chat_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendMessageRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SendMessageRequest"];
+                "multipart/form-data": components["schemas"]["SendMessageRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessage"];
+                };
+            };
+        };
+    };
+    live_streams_chat_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: number;
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    live_streams_chat_clear_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Count"];
+                };
+            };
+        };
+    };
+    live_streams_health_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StreamHealth"];
+                };
+            };
+        };
+    };
+    live_streams_mutes_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mute"][];
+                };
+            };
+        };
+    };
+    live_streams_mutes_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMuteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CreateMuteRequest"];
+                "multipart/form-data": components["schemas"]["CreateMuteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mute"];
+                };
+            };
+        };
+    };
+    live_streams_mutes_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                author_id: string;
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    live_streams_polls_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"][];
+                };
+            };
+        };
+    };
+    live_streams_polls_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePollRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SavePollRequest"];
+                "multipart/form-data": components["schemas"]["SavePollRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+        };
+    };
+    live_streams_polls_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                poll_id: number;
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+        };
+    };
+    live_streams_polls_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                poll_id: number;
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    live_streams_polls_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                poll_id: number;
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSavePollRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedSavePollRequest"];
+                "multipart/form-data": components["schemas"]["PatchedSavePollRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+        };
+    };
+    live_poll_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                poll_id: number;
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+        };
+    };
+    live_poll_open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                poll_id: number;
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+        };
+    };
+    live_poll_reveal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                poll_id: number;
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+        };
+    };
+    live_preview_otp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+        };
+    };
+    live_streams_rotate_key_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RotatedKey"];
+                };
+            };
+        };
+    };
+    live_streams_sessions_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveSession"][];
+                };
+            };
+        };
+    };
+    live_streams_slow_mode_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SlowModeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SlowModeRequest"];
+                "multipart/form-data": components["schemas"]["SlowModeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlowMode"];
+                };
+            };
+        };
+    };
+    live_stream_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveStream"];
+                };
+            };
+        };
+    };
+    live_stream_stop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveStream"];
                 };
             };
         };
@@ -7074,6 +8653,428 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    create_live_stream: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string up to 255 characters (a UUID works). Retrying with the same key within 24 hours returns the first response with `Idempotent-Replayed: true` instead of creating a second object. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiSaveLiveStreamRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApiSaveLiveStreamRequest"];
+                "multipart/form-data": components["schemas"]["ApiSaveLiveStreamRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiCreatedLiveStream"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Plan limit reached */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Idempotency-Key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_live_stream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Stream id */
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiLiveStream"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    delete_live_stream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Stream id */
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    create_live_otp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Stream id */
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OtpRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OtpRequestRequest"];
+                "multipart/form-data": components["schemas"]["OtpRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtpResponse"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Plan limit reached */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    start_live_stream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Stream id */
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiLiveStream"];
+                };
+            };
+            /** @description Missing or unknown key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Plan limit reached */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Key level too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found, or owned by another organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    stop_live_stream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Stream id */
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiLiveStream"];
                 };
             };
             /** @description Missing or unknown key */

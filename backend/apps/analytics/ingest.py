@@ -225,6 +225,8 @@ def security_row(
 def session_started(session: dict[str, Any]) -> None:
     write([_playback_row(session, "session")])
     liveness.touch(session["org"], session.get("userId", ""), session["sid"], session["dev"])
+    if session.get("live"):
+        liveness.stream_seen(session["live"], session["sid"])
 
 
 def session_refused(org_id: str, ctx: dict[str, Any], reason: str, severity: int = 0) -> None:
@@ -297,4 +299,6 @@ def heartbeat(session: dict[str, Any], data: dict[str, Any]) -> PlaybackRow:
         liveness.remove(session["org"], user_id, session["sid"])
     else:
         liveness.touch(session["org"], user_id, session["sid"], session.get("dev", ""), now)
+        if session.get("live"):  # a live-stream session: count it for the viewer counter
+            liveness.stream_seen(session["live"], session["sid"], now)
     return row

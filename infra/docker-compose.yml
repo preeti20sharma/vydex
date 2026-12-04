@@ -22,6 +22,8 @@ x-backend-env: &backend-env
   AWS_S3_PUBLIC_ENDPOINT_URL: http://localhost:9000
   EMAIL_URL: smtp://mailpit:1025
   MEDIAMTX_API_URL: http://mediamtx:9997
+  # Shared by web and the mediamtx container (export LIVE_HOOK_SECRET to change it).
+  LIVE_HOOK_SECRET: ${LIVE_HOOK_SECRET:-dev-only-live-hook-secret}
 
 x-backend: &backend
   build:
@@ -116,15 +118,32 @@ services:
     image: axllent/mailpit:latest
     ports: ["8025:8025", "1025:1025"]
 
+  # Live ingest: MediaMTX plus the transcoder it runs per broadcast (python -m workers.live run).
+  # Encoders publish to rtmp://localhost:1935/live with the stream key from the dashboard.
   mediamtx:
-    image: bluenviron/mediamtx:1
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+      target: live
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      <<: *backend-env
+      # The transcoder calls the hooks on web and reads the stream back from MediaMTX itself.
+      LIVE_HOOK_URL: http://web:8000/internal/live
+      LIVE_TRANSCODER_INPUT: rtsp://127.0.0.1:8554
     ports:
       - "1935:1935"        # RTMP ingest
       - "8890:8890/udp"    # SRT ingest
-      - "8888:8888"        # LL-HLS output (dev preview only; production publishes to S3/CDN)
-      - "9997:9997"        # control API
+      - "9997:9997"        # control API (keep private in production)
     volumes:
+      - ../backend:/app
+      - ../brand.json:/app/brand.json:ro
       - ./mediamtx/mediamtx.yml:/mediamtx.yml:ro
+    depends_on:
+      web: { condition: service_healthy }
+    restart: unless-stopped
 
   # ------------------------------------------------------------------ Django
   web:

@@ -837,6 +837,673 @@ paths:
               schema:
                 $ref: '#/components/schemas/Me'
           description: ''
+  /api/app/live/access/:
+    get:
+      operationId: live_access
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveAccess'
+          description: ''
+  /api/app/live/streams/:
+    get:
+      operationId: live_streams_list
+      parameters:
+      - in: query
+        name: tab
+        schema:
+          type: string
+          enum:
+          - active
+          - past
+          - scheduled
+        description: 'Active: live and idle streams'
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LiveStream'
+          description: ''
+    post:
+      operationId: live_streams_create
+      tags:
+      - live
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveStreamRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SaveStreamRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SaveStreamRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedStream'
+          description: ''
+  /api/app/live/streams/{stream_id}/:
+    get:
+      operationId: live_streams_retrieve
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveStream'
+          description: ''
+    patch:
+      operationId: live_streams_partial_update
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSaveStreamRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSaveStreamRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSaveStreamRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveStream'
+          description: ''
+    delete:
+      operationId: live_streams_destroy
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/app/live/streams/{stream_id}/chat/:
+    get:
+      operationId: live_streams_chat_retrieve
+      parameters:
+      - in: query
+        name: before
+        schema:
+          type: integer
+        description: Messages older than this id
+      - in: query
+        name: include_deleted
+        schema:
+          type: boolean
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatPage'
+          description: ''
+    post:
+      operationId: live_streams_chat_create
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+          description: ''
+  /api/app/live/streams/{stream_id}/chat/{message_id}/:
+    delete:
+      operationId: live_streams_chat_destroy
+      parameters:
+      - in: path
+        name: message_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/app/live/streams/{stream_id}/chat/clear/:
+    post:
+      operationId: live_streams_chat_clear_create
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Count'
+          description: ''
+  /api/app/live/streams/{stream_id}/health/:
+    get:
+      operationId: live_streams_health_retrieve
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StreamHealth'
+          description: ''
+  /api/app/live/streams/{stream_id}/mutes/:
+    get:
+      operationId: live_streams_mutes_list
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Mute'
+          description: ''
+    post:
+      operationId: live_streams_mutes_create
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMuteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateMuteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateMuteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mute'
+          description: ''
+  /api/app/live/streams/{stream_id}/mutes/{author_id}/:
+    delete:
+      operationId: live_streams_mutes_destroy
+      parameters:
+      - in: path
+        name: author_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/app/live/streams/{stream_id}/polls/:
+    get:
+      operationId: live_streams_polls_list
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Poll'
+          description: ''
+    post:
+      operationId: live_streams_polls_create
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavePollRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SavePollRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SavePollRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Poll'
+          description: ''
+  /api/app/live/streams/{stream_id}/polls/{poll_id}/:
+    get:
+      operationId: live_streams_polls_retrieve
+      parameters:
+      - in: path
+        name: poll_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Poll'
+          description: ''
+    patch:
+      operationId: live_streams_polls_partial_update
+      parameters:
+      - in: path
+        name: poll_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSavePollRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSavePollRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSavePollRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Poll'
+          description: ''
+    delete:
+      operationId: live_streams_polls_destroy
+      parameters:
+      - in: path
+        name: poll_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/app/live/streams/{stream_id}/polls/{poll_id}/close/:
+    post:
+      operationId: live_poll_close
+      parameters:
+      - in: path
+        name: poll_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Poll'
+          description: ''
+  /api/app/live/streams/{stream_id}/polls/{poll_id}/open/:
+    post:
+      operationId: live_poll_open
+      parameters:
+      - in: path
+        name: poll_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Poll'
+          description: ''
+  /api/app/live/streams/{stream_id}/polls/{poll_id}/reveal/:
+    post:
+      operationId: live_poll_reveal
+      parameters:
+      - in: path
+        name: poll_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Poll'
+          description: ''
+  /api/app/live/streams/{stream_id}/preview-otp/:
+    post:
+      operationId: live_preview_otp
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreviewResponse'
+          description: ''
+  /api/app/live/streams/{stream_id}/rotate-key/:
+    post:
+      operationId: live_streams_rotate_key_create
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RotatedKey'
+          description: ''
+  /api/app/live/streams/{stream_id}/sessions/:
+    get:
+      operationId: live_streams_sessions_list
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LiveSession'
+          description: ''
+  /api/app/live/streams/{stream_id}/slow-mode/:
+    put:
+      operationId: live_streams_slow_mode_update
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlowModeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SlowModeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SlowModeRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlowMode'
+          description: ''
+  /api/app/live/streams/{stream_id}/start/:
+    post:
+      operationId: live_stream_start
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveStream'
+          description: ''
+  /api/app/live/streams/{stream_id}/stop/:
+    post:
+      operationId: live_stream_stop
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveStream'
+          description: ''
   /api/app/me/:
     get:
       operationId: me_retrieve
@@ -3664,6 +4331,565 @@ paths:
                     message: Some fields are invalid.
                   summary: invalid
           description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/live:
+    post:
+      operationId: create_live_stream
+      description: |-
+        **Key level:** `editor` or higher.
+
+        Create a stream and its ingest settings. `streamKey` is in this answer only: store it, or rotate it from the dashboard. Point OBS (or any RTMP or SRT encoder) at `ingest.rtmp.server` with `ingest.rtmp.streamKey`, or at `ingest.srt.url`. Needs a live plan or the trial (`402 live_unavailable` otherwise).
+      summary: Create a live stream
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: 'Any unique string up to 255 characters (a UUID works). Retrying
+          with the same key within 24 hours returns the first response with `Idempotent-Replayed:
+          true` instead of creating a second object.'
+      tags:
+      - Live
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiSaveLiveStreamRequest'
+            examples:
+              WeeklyClass:
+                value:
+                  title: Weekly class
+                  dvr: true
+                  record: true
+                  chatMode: authenticated
+                summary: Weekly class
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApiSaveLiveStreamRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApiSaveLiveStreamRequest'
+        required: true
+      security:
+      - Apisecret: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiCreatedLiveStream'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '402':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                StorageLimit:
+                  value:
+                    code: storage_limit
+                    message: This file is larger than your remaining storage. Free
+                      up space or upgrade.
+                  summary: storage_limit
+          description: Plan limit reached
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyInProgress:
+                  value:
+                    code: idempotency_in_progress
+                    message: A request with this Idempotency-Key is still being processed.
+                  summary: idempotency_in_progress
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyMismatch:
+                  value:
+                    code: idempotency_mismatch
+                    message: This Idempotency-Key was already used with a different
+                      request.
+                  summary: idempotency_mismatch
+          description: Idempotency-Key reused with a different request
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/live/{stream_id}:
+    get:
+      operationId: get_live_stream
+      description: |-
+        **Key level:** `viewer` or higher.
+
+        Status (`idle`, `live`, `ended` or `scheduled`), settings, ingest (key masked), the current or latest broadcast and the recordings of the last 10.
+      summary: Get a live stream
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        description: Stream id
+        required: true
+      tags:
+      - Live
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiLiveStream'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+    delete:
+      operationId: delete_live_stream
+      description: |-
+        **Key level:** `editor` or higher.
+
+        Delete a stream that is not live (`409 stream_live` otherwise; stop it first). Recordings already in your video library are kept.
+      summary: Delete a live stream
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        description: Stream id
+        required: true
+      tags:
+      - Live
+      security:
+      - Apisecret: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyInProgress:
+                  value:
+                    code: idempotency_in_progress
+                    message: A request with this Idempotency-Key is still being processed.
+                  summary: idempotency_in_progress
+          description: Conflict
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/live/{stream_id}/otp:
+    post:
+      operationId: create_live_otp
+      description: |-
+        **Key level:** `otpCreator` or higher.
+
+        Mint a one-time password for one viewer of a live stream. It takes the same fields as a video OTP (`policyId`, `annotate`, `whitelisthref`, `ipGeo`, `userId`, ...); the stream's own watermark and site rules fill in what you leave out. The OTP can be minted before the stream starts, but playback only begins once it is `live`. `userId` becomes the viewer's chat identity in `authenticated` chat.
+      summary: Create a live OTP
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        description: Stream id
+        required: true
+      tags:
+      - Live
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OtpRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OtpRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OtpRequestRequest'
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtpResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '402':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                StorageLimit:
+                  value:
+                    code: storage_limit
+                    message: This file is larger than your remaining storage. Free
+                      up space or upgrade.
+                  summary: storage_limit
+          description: Plan limit reached
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/live/{stream_id}/start:
+    post:
+      operationId: start_live_stream
+      description: |-
+        **Key level:** `editor` or higher.
+
+        Make a scheduled or ended stream `idle`, so the encoder can connect. The stream goes `live` when video arrives. Calling it on a live stream changes nothing.
+      summary: Start a live stream
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        description: Stream id
+        required: true
+      tags:
+      - Live
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiLiveStream'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '402':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                StorageLimit:
+                  value:
+                    code: storage_limit
+                    message: This file is larger than your remaining storage. Free
+                      up space or upgrade.
+                  summary: storage_limit
+          description: Plan limit reached
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/live/{stream_id}/stop:
+    post:
+      operationId: stop_live_stream
+      description: |-
+        **Key level:** `editor` or higher.
+
+        Disconnect the encoder and end the broadcast (`ended`). With recording on, the recording is made next and `live:recording_ready` fires when it can play. Start the stream again before the encoder reconnects.
+      summary: Stop a live stream
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        description: Stream id
+        required: true
+      tags:
+      - Live
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiLiveStream'
+          description: ''
         '401':
           content:
             application/json:
@@ -6591,6 +7817,86 @@ components:
       required:
       - events
       - url
+    ApiCreatedLiveStream:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 32-character stream id
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/LiveStatusEnum'
+        scheduledAt:
+          type: string
+          format: date-time
+          nullable: true
+        chatMode:
+          $ref: '#/components/schemas/ChatModeEnum'
+        dvr:
+          allOf:
+          - $ref: '#/components/schemas/ApiDvr'
+          readOnly: true
+        record:
+          type: boolean
+        latencyMode:
+          $ref: '#/components/schemas/LatencyModeEnum'
+        playerId:
+          type: integer
+          nullable: true
+        whitelisthref:
+          type: array
+          items:
+            type: string
+        ingest:
+          allOf:
+          - $ref: '#/components/schemas/ApiIngest'
+          readOnly: true
+        startedAt:
+          type: string
+          format: date-time
+          nullable: true
+        endedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        session:
+          allOf:
+          - $ref: '#/components/schemas/ApiLiveSession'
+          nullable: true
+          readOnly: true
+        recordings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiLiveSession'
+          readOnly: true
+        streamKey:
+          type: string
+          description: Shown once
+      required:
+      - chatMode
+      - createdAt
+      - description
+      - dvr
+      - endedAt
+      - id
+      - ingest
+      - latencyMode
+      - playerId
+      - record
+      - recordings
+      - scheduledAt
+      - session
+      - startedAt
+      - status
+      - streamKey
+      - title
+      - whitelisthref
     ApiCreatedUpload:
       type: object
       properties:
@@ -6675,6 +7981,17 @@ components:
           type: integer
       required:
       - count
+    ApiDvr:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        windowSeconds:
+          type: integer
+          description: How far viewers can rewind, up to 14400
+      required:
+      - enabled
+      - windowSeconds
     ApiError:
       type: object
       properties:
@@ -6877,6 +8194,16 @@ components:
           nullable: true
       required:
       - url
+    ApiIngest:
+      type: object
+      properties:
+        rtmp:
+          $ref: '#/components/schemas/ApiRtmp'
+        srt:
+          $ref: '#/components/schemas/SrtIngest'
+      required:
+      - rtmp
+      - srt
     ApiKey:
       type: object
       properties:
@@ -6924,6 +8251,112 @@ components:
       - name
       - prefix
       - revoked_at
+    ApiLiveSession:
+      type: object
+      properties:
+        id:
+          type: integer
+        status:
+          $ref: '#/components/schemas/LiveSessionStatusEnum'
+        startedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: string
+          format: date-time
+          nullable: true
+        endReason:
+          type: string
+        peakViewers:
+          type: integer
+        recording:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+      required:
+      - endReason
+      - endedAt
+      - id
+      - peakViewers
+      - recording
+      - startedAt
+      - status
+    ApiLiveStream:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 32-character stream id
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/LiveStatusEnum'
+        scheduledAt:
+          type: string
+          format: date-time
+          nullable: true
+        chatMode:
+          $ref: '#/components/schemas/ChatModeEnum'
+        dvr:
+          allOf:
+          - $ref: '#/components/schemas/ApiDvr'
+          readOnly: true
+        record:
+          type: boolean
+        latencyMode:
+          $ref: '#/components/schemas/LatencyModeEnum'
+        playerId:
+          type: integer
+          nullable: true
+        whitelisthref:
+          type: array
+          items:
+            type: string
+        ingest:
+          allOf:
+          - $ref: '#/components/schemas/ApiIngest'
+          readOnly: true
+        startedAt:
+          type: string
+          format: date-time
+          nullable: true
+        endedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        session:
+          allOf:
+          - $ref: '#/components/schemas/ApiLiveSession'
+          nullable: true
+          readOnly: true
+        recordings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiLiveSession'
+          readOnly: true
+      required:
+      - chatMode
+      - createdAt
+      - description
+      - dvr
+      - endedAt
+      - id
+      - ingest
+      - latencyMode
+      - playerId
+      - record
+      - recordings
+      - scheduledAt
+      - session
+      - startedAt
+      - status
+      - title
+      - whitelisthref
     ApiParams:
       type: object
       properties:
@@ -7061,6 +8494,20 @@ components:
       - docs
       - name
       - version
+    ApiRtmp:
+      type: object
+      properties:
+        server:
+          type: string
+        streamKey:
+          type: string
+          description: Masked except in the create and rotate answers
+        url:
+          type: string
+      required:
+      - server
+      - streamKey
+      - url
     ApiSaveFolderRequest:
       type: object
       properties:
@@ -7074,6 +8521,48 @@ components:
           description: null = root
       required:
       - name
+    ApiSaveLiveStreamRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 4
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 5000
+        scheduledAt:
+          type: string
+          format: date-time
+          nullable: true
+        chatMode:
+          $ref: '#/components/schemas/ChatModeEnum'
+        dvr:
+          type: boolean
+          description: DVR (rewind while live)
+        dvrWindow:
+          type: integer
+          maximum: 14400
+          minimum: 60
+        record:
+          type: boolean
+          description: Record each broadcast to a VOD
+        latencyMode:
+          $ref: '#/components/schemas/LatencyModeEnum'
+        player:
+          type: integer
+          nullable: true
+          description: Player profile
+        whitelisthref:
+          description: 'Sites that may embed it: ''a.com, *.b.com'' or a list'
+        ipGeo: {}
+        annotate:
+          description: Watermark layers
+        watermarkTemplateId:
+          type: integer
+          nullable: true
+      required:
+      - title
     ApiSavePolicyRequest:
       type: object
       description: Create needs ``name``; update changes only the fields sent.
@@ -7699,6 +9188,78 @@ components:
             $ref: '#/components/schemas/ChapterRequest'
       required:
       - chapters
+    ChatAuthor:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Opaque author id; mute by this
+        name:
+          type: string
+        role:
+          $ref: '#/components/schemas/ChatRoleEnum'
+        user_id:
+          type: string
+          nullable: true
+          description: The OTP's userId, when known
+      required:
+      - id
+      - name
+      - role
+      - user_id
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        author:
+          allOf:
+          - $ref: '#/components/schemas/ChatAuthor'
+          readOnly: true
+        text:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        deleted:
+          type: boolean
+          readOnly: true
+      required:
+      - author
+      - created_at
+      - deleted
+      - id
+      - text
+    ChatModeEnum:
+      enum:
+      - anonymous
+      - authenticated
+      - 'off'
+      type: string
+      description: |-
+        * `anonymous` - Anonymous (viewers pick a name)
+        * `authenticated` - Authenticated (the OTP's userId and name)
+        * `off` - Off
+    ChatPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+        has_more:
+          type: boolean
+      required:
+      - has_more
+      - results
+    ChatRoleEnum:
+      enum:
+      - viewer
+      - moderator
+      type: string
+      description: |-
+        * `viewer` - Viewer
+        * `moderator` - Moderator
     ClientSignalsRequest:
       type: object
       properties:
@@ -7782,6 +9343,13 @@ components:
       - message
       - name
       - turnstileToken
+    Count:
+      type: object
+      properties:
+        count:
+          type: integer
+      required:
+      - count
     CountPoint:
       type: object
       properties:
@@ -7840,6 +9408,21 @@ components:
           default: uploader
       required:
       - email
+    CreateMuteRequest:
+      type: object
+      properties:
+        author_id:
+          type: string
+          minLength: 1
+          maxLength: 32
+        minutes:
+          type: integer
+          maximum: 10080
+          minimum: 1
+          nullable: true
+          description: 'Empty: until unmuted'
+      required:
+      - author_id
     CreateOrganizationRequest:
       type: object
       properties:
@@ -7962,6 +9545,22 @@ components:
       - otp
       - playback_info
       - player_url
+    CreatedStream:
+      type: object
+      properties:
+        stream:
+          $ref: '#/components/schemas/LiveStream'
+        stream_key:
+          type: string
+          description: Shown once. Store it in your encoder.
+        ingest:
+          allOf:
+          - $ref: '#/components/schemas/Ingest'
+          description: With the real key, shown once
+      required:
+      - ingest
+      - stream
+      - stream_key
     CreatedUpload:
       type: object
       properties:
@@ -8187,6 +9786,60 @@ components:
         label:
           type: string
           maxLength: 60
+    HealthSample:
+      type: object
+      properties:
+        at:
+          type: string
+          format: date-time
+        bitrate_kbps:
+          type: integer
+          description: Ingest bitrate measured by MediaMTX
+        fps:
+          type: number
+          format: double
+          nullable: true
+        keyframe_interval:
+          type: number
+          format: double
+          nullable: true
+          description: Seconds; 2 is ideal
+        readers:
+          type: integer
+          description: MediaMTX readers (the transcoder counts as one)
+        viewers:
+          type: integer
+        speed:
+          type: number
+          format: double
+          nullable: true
+          description: Transcoder speed; below 1 lags
+        status:
+          $ref: '#/components/schemas/HealthSampleStatusEnum'
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/IssuesEnum'
+      required:
+      - at
+      - bitrate_kbps
+      - fps
+      - issues
+      - keyframe_interval
+      - readers
+      - speed
+      - status
+      - viewers
+    HealthSampleStatusEnum:
+      enum:
+      - good
+      - warning
+      - bad
+      type: string
+      description: |-
+        * `good` - good
+        * `warning` - warning
+        * `bad` - bad
     HeartbeatEventEnum:
       enum:
       - start
@@ -8246,6 +9899,12 @@ components:
           nullable: true
         signals:
           $ref: '#/components/schemas/ClientSignalsRequest'
+        isLive:
+          type: boolean
+          default: false
+          description: 'Sent by the player for live streams. Informational: the session
+            token decides whether a session is live; live sessions feed the stream''s
+            viewer count.'
       required:
       - event
       - position
@@ -8302,6 +9961,16 @@ components:
           nullable: true
       required:
       - url
+    Ingest:
+      type: object
+      properties:
+        rtmp:
+          $ref: '#/components/schemas/RtmpIngest'
+        srt:
+          $ref: '#/components/schemas/SrtIngest'
+      required:
+      - rtmp
+      - srt
     Invitation:
       type: object
       properties:
@@ -8363,6 +10032,26 @@ components:
       - organization
       - role
       - status
+    IssuesEnum:
+      enum:
+      - no_data
+      - keyframe_interval
+      - low_fps
+      - transcoder_slow
+      type: string
+      description: |-
+        * `no_data` - no_data
+        * `keyframe_interval` - keyframe_interval
+        * `low_fps` - low_fps
+        * `transcoder_slow` - transcoder_slow
+    LatencyModeEnum:
+      enum:
+      - low
+      - normal
+      type: string
+      description: |-
+        * `low` - Low latency
+        * `normal` - Normal
     LevelEnum:
       enum:
       - viewer
@@ -8385,6 +10074,279 @@ components:
         * `off` - Off
         * `block` - Block the listed entries
         * `allow` - Allow only the listed entries
+    LiveAccess:
+      type: object
+      properties:
+        allowed:
+          type: boolean
+        plan_id:
+          type: string
+          nullable: true
+        plan_name:
+          type: string
+          nullable: true
+        trial:
+          type: boolean
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        features:
+          $ref: '#/components/schemas/LiveFeatures'
+        concurrent_viewers:
+          type: integer
+          nullable: true
+        required_plan:
+          allOf:
+          - $ref: '#/components/schemas/PlanRef'
+          nullable: true
+      required:
+      - allowed
+      - concurrent_viewers
+      - expires_at
+      - features
+      - plan_id
+      - plan_name
+      - required_plan
+      - trial
+    LiveFeatures:
+      type: object
+      properties:
+        latency:
+          type: boolean
+        dvr:
+          type: boolean
+        recording:
+          type: boolean
+        chat:
+          type: boolean
+        polls:
+          type: boolean
+      required:
+      - chat
+      - dvr
+      - latency
+      - polls
+      - recording
+    LiveSession:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/LiveSessionStatusEnum'
+        started_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+        end_reason:
+          type: string
+          maxLength: 20
+        duration:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        peak_viewers:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        ladder:
+          description: Rendition heights
+        segment_seconds:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        source_info:
+          description: 'Probe: width, height, fps, keyframeInterval, codecs'
+        record:
+          type: boolean
+        recording_status:
+          $ref: '#/components/schemas/RecordingStatusEnum'
+        recording_error:
+          type: string
+          maxLength: 300
+        video:
+          allOf:
+          - $ref: '#/components/schemas/RecordingVideo'
+          readOnly: true
+          nullable: true
+        last_health:
+          allOf:
+          - $ref: '#/components/schemas/HealthSample'
+          nullable: true
+          readOnly: true
+      required:
+      - duration
+      - id
+      - last_health
+      - started_at
+      - video
+    LiveSessionStatusEnum:
+      enum:
+      - active
+      - ended
+      type: string
+      description: |-
+        * `active` - Live
+        * `ended` - Ended
+    LiveStatusEnum:
+      enum:
+      - idle
+      - live
+      - ended
+      - scheduled
+      type: string
+      description: |-
+        * `idle` - Ready for the encoder
+        * `live` - Live
+        * `ended` - Ended
+        * `scheduled` - Scheduled
+    LiveStream:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/LiveStatusEnum'
+          readOnly: true
+        scheduled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        chat_mode:
+          allOf:
+          - $ref: '#/components/schemas/ChatModeEnum'
+          readOnly: true
+        slow_mode_seconds:
+          type: integer
+          readOnly: true
+        dvr_enabled:
+          type: boolean
+          readOnly: true
+        dvr_window:
+          type: integer
+          readOnly: true
+          description: Seconds viewers can rewind, up to 4 hours
+        record:
+          type: boolean
+          readOnly: true
+          description: Turn each broadcast into a VOD
+        latency_mode:
+          allOf:
+          - $ref: '#/components/schemas/LatencyModeEnum'
+          readOnly: true
+        player:
+          type: integer
+          readOnly: true
+          nullable: true
+        domains:
+          readOnly: true
+        ip_geo:
+          readOnly: true
+        watermark:
+          readOnly: true
+          description: Watermark layers
+        watermark_template:
+          type: integer
+          readOnly: true
+          nullable: true
+        is_sample:
+          type: boolean
+          readOnly: true
+          description: 'Demo data: never polled for health or ended by the health
+            check'
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: Latest broadcast
+        ended_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        end_reason:
+          type: string
+          readOnly: true
+        key_rotated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        stream_key_masked:
+          type: string
+          readOnly: true
+        ingest:
+          allOf:
+          - $ref: '#/components/schemas/Ingest'
+          readOnly: true
+        viewers:
+          type: integer
+          readOnly: true
+        current_session:
+          allOf:
+          - $ref: '#/components/schemas/LiveSession'
+          nullable: true
+          readOnly: true
+        last_session:
+          allOf:
+          - $ref: '#/components/schemas/LiveSession'
+          nullable: true
+          readOnly: true
+      required:
+      - chat_mode
+      - created_at
+      - current_session
+      - description
+      - domains
+      - dvr_enabled
+      - dvr_window
+      - end_reason
+      - ended_at
+      - id
+      - ingest
+      - ip_geo
+      - is_sample
+      - key_rotated_at
+      - last_session
+      - latency_mode
+      - player
+      - record
+      - scheduled_at
+      - slow_mode_seconds
+      - started_at
+      - status
+      - stream_key_masked
+      - title
+      - updated_at
+      - viewers
+      - watermark
+      - watermark_template
     Me:
       type: object
       properties:
@@ -8517,6 +10479,36 @@ components:
       - name
       - role
       - slug
+    ModeEnum:
+      enum:
+      - anonymous
+      - authenticated
+      - 'off'
+      type: string
+      description: |-
+        * `anonymous` - anonymous
+        * `authenticated` - authenticated
+        * `off` - off
+    Mute:
+      type: object
+      properties:
+        author_id:
+          type: string
+        author_name:
+          type: string
+          maxLength: 40
+        until:
+          type: string
+          format: date-time
+          nullable: true
+          description: 'Empty: until unmuted'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author_id
+      - created_at
     Offline:
       type: object
       properties:
@@ -8780,6 +10772,71 @@ components:
           nullable: true
         offline:
           description: 'Only {"allowed": false} for now'
+    PatchedSavePollRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/PollKindEnum'
+        question:
+          type: string
+          minLength: 1
+          maxLength: 200
+        options:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+          maxItems: 6
+          minItems: 2
+        correct_option:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: 'Quizzes: the right answer''s index'
+    PatchedSaveStreamRequest:
+      type: object
+      description: Create (``title`` required) or update (only the fields sent).
+      properties:
+        title:
+          type: string
+          minLength: 4
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 5000
+        scheduled_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: A future time makes the stream scheduled
+        chat_mode:
+          $ref: '#/components/schemas/ChatModeEnum'
+        slow_mode_seconds:
+          type: integer
+          maximum: 300
+          minimum: 0
+        dvr_enabled:
+          type: boolean
+        dvr_window:
+          type: integer
+          maximum: 14400
+          minimum: 60
+        record:
+          type: boolean
+        latency_mode:
+          $ref: '#/components/schemas/LatencyModeEnum'
+        player:
+          type: integer
+          nullable: true
+        domains:
+          description: 'Sites that may embed the stream: ''a.com, *.b.com'' or a list'
+        ip_geo: {}
+        watermark:
+          description: Watermark layers
+        watermark_template_id:
+          type: integer
+          nullable: true
     PatchedSaveWatchTimeRuleRequest:
       type: object
       properties:
@@ -9146,6 +11203,16 @@ components:
       - feature
       - gated
       - required_plan
+    PlanRef:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required:
+      - id
+      - name
     PlayerDefaults:
       type: object
       properties:
@@ -9270,6 +11337,82 @@ components:
       - updated_at
       - watermark
       - watermark_template
+    Poll:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/PollKindEnum'
+        question:
+          type: string
+          maxLength: 200
+        options:
+          description: 2 to 6 answer texts
+        correct_option:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+          description: 'Quizzes: index of the right answer'
+        status:
+          $ref: '#/components/schemas/PollStatusEnum'
+        revealed:
+          type: boolean
+          description: Results (and a quiz's answer) shown to viewers
+        opened_at:
+          type: string
+          format: date-time
+          nullable: true
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        results:
+          allOf:
+          - $ref: '#/components/schemas/PollResults'
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - question
+      - results
+    PollKindEnum:
+      enum:
+      - poll
+      - quiz
+      type: string
+      description: |-
+        * `poll` - Poll
+        * `quiz` - Quiz
+    PollResults:
+      type: object
+      properties:
+        counts:
+          type: array
+          items:
+            type: integer
+        total:
+          type: integer
+      required:
+      - counts
+      - total
+    PollStatusEnum:
+      enum:
+      - draft
+      - open
+      - closed
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `open` - Open
+        * `closed` - Closed
     PosterFrameRequest:
       type: object
       properties:
@@ -9401,6 +11544,33 @@ components:
       - clamped
       - end
       - start
+    RecordingStatusEnum:
+      enum:
+      - 'off'
+      - pending
+      - processing
+      - ready
+      - failed
+      type: string
+      description: |-
+        * `off` - Not recorded
+        * `pending` - Waiting for the last segments
+        * `processing` - Processing
+        * `ready` - Ready
+        * `failed` - Failed
+    RecordingVideo:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        status:
+          type: string
+      required:
+      - id
+      - status
+      - title
     Rendition:
       type: object
       properties:
@@ -9479,6 +11649,16 @@ components:
         * `uploader` - Uploader
         * `analyst` - Analyst
         * `billing` - Billing
+    RotatedKey:
+      type: object
+      properties:
+        stream_key:
+          type: string
+        ingest:
+          $ref: '#/components/schemas/Ingest'
+      required:
+      - ingest
+      - stream_key
     RotatedSecret:
       type: object
       properties:
@@ -9492,6 +11672,22 @@ components:
       required:
       - previous_secret_expires_at
       - secret
+    RtmpIngest:
+      type: object
+      properties:
+        server:
+          type: string
+          description: 'OBS: Settings, Stream, Server'
+        stream_key:
+          type: string
+          description: 'OBS: Stream key (masked except right after create or rotate)'
+        url:
+          type: string
+          description: Server and key in one URL, for encoders that take one
+      required:
+      - server
+      - stream_key
+      - url
     RuleFolder:
       type: object
       properties:
@@ -9567,6 +11763,76 @@ components:
           nullable: true
         offline:
           description: 'Only {"allowed": false} for now'
+    SavePollRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/PollKindEnum'
+        question:
+          type: string
+          minLength: 1
+          maxLength: 200
+        options:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+          maxItems: 6
+          minItems: 2
+        correct_option:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: 'Quizzes: the right answer''s index'
+      required:
+      - options
+      - question
+    SaveStreamRequest:
+      type: object
+      description: Create (``title`` required) or update (only the fields sent).
+      properties:
+        title:
+          type: string
+          minLength: 4
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 5000
+        scheduled_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: A future time makes the stream scheduled
+        chat_mode:
+          $ref: '#/components/schemas/ChatModeEnum'
+        slow_mode_seconds:
+          type: integer
+          maximum: 300
+          minimum: 0
+        dvr_enabled:
+          type: boolean
+        dvr_window:
+          type: integer
+          maximum: 14400
+          minimum: 60
+        record:
+          type: boolean
+        latency_mode:
+          $ref: '#/components/schemas/LatencyModeEnum'
+        player:
+          type: integer
+          nullable: true
+        domains:
+          description: 'Sites that may embed the stream: ''a.com, *.b.com'' or a list'
+        ip_geo: {}
+        watermark:
+          description: Watermark layers
+        watermark_template_id:
+          type: integer
+          nullable: true
+      required:
+      - title
     SaveWatchTimeRuleRequest:
       type: object
       properties:
@@ -9674,6 +11940,94 @@ components:
             maxLength: 50
           description: Addresses or CIDR ranges
           maxItems: 100
+    SendMessageRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 600
+      required:
+      - text
+    SessionChat:
+      type: object
+      properties:
+        mode:
+          $ref: '#/components/schemas/ModeEnum'
+        url:
+          type: string
+          nullable: true
+          description: WebSocket URL with the chat token; null when chat is off
+        token:
+          type: string
+          nullable: true
+        canSend:
+          type: boolean
+        needsName:
+          type: boolean
+          description: 'Anonymous mode: pick a display name first'
+        name:
+          type: string
+          nullable: true
+          description: Display name, when already known
+        slowMode:
+          type: integer
+          description: Seconds between a viewer's messages
+        maxLength:
+          type: integer
+      required:
+      - canSend
+      - maxLength
+      - mode
+      - name
+      - needsName
+      - slowMode
+      - token
+      - url
+    SessionLive:
+      type: object
+      properties:
+        streamId:
+          type: string
+        status:
+          type: string
+          description: live while the encoder publishes
+        startedAt:
+          type: string
+          format: date-time
+          nullable: true
+        latencyMode:
+          $ref: '#/components/schemas/SessionLiveLatencyModeEnum'
+        segmentSeconds:
+          type: integer
+        dvr:
+          $ref: '#/components/schemas/SessionLiveDvr'
+      required:
+      - dvr
+      - latencyMode
+      - segmentSeconds
+      - startedAt
+      - status
+      - streamId
+    SessionLiveDvr:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        window:
+          type: integer
+          description: Seconds viewers can rewind
+      required:
+      - enabled
+      - window
+    SessionLiveLatencyModeEnum:
+      enum:
+      - low
+      - normal
+      type: string
+      description: |-
+        * `low` - low
+        * `normal` - normal
     SessionRequestRequest:
       type: object
       properties:
@@ -9740,12 +12094,33 @@ components:
           additionalProperties: {}
         encryption:
           type: string
+        isLive:
+          type: boolean
+          description: True for a live stream's session
+        live:
+          allOf:
+          - $ref: '#/components/schemas/SessionLive'
+          nullable: true
+          description: Live streams only
+        dvrWindow:
+          type: integer
+          nullable: true
+          description: Seconds of DVR (0 when DVR is off); null for videos
+        chat:
+          allOf:
+          - $ref: '#/components/schemas/SessionChat'
+          nullable: true
+          description: Live streams only
       required:
       - captions
       - chapters
+      - chat
+      - dvrWindow
       - encryption
       - expiresAt
+      - isLive
       - license
+      - live
       - poster
       - sessionToken
       - sources
@@ -9797,6 +12172,54 @@ components:
           type: integer
       required:
       - id
+    SlowMode:
+      type: object
+      properties:
+        seconds:
+          type: integer
+          maximum: 300
+          minimum: 0
+      required:
+      - seconds
+    SlowModeRequest:
+      type: object
+      properties:
+        seconds:
+          type: integer
+          maximum: 300
+          minimum: 0
+      required:
+      - seconds
+    SrtIngest:
+      type: object
+      properties:
+        url:
+          type: string
+      required:
+      - url
+    StreamHealth:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/LiveStatusEnum'
+        viewers:
+          type: integer
+        peak_viewers:
+          type: integer
+        session:
+          allOf:
+          - $ref: '#/components/schemas/LiveSession'
+          nullable: true
+        samples:
+          type: array
+          items:
+            $ref: '#/components/schemas/HealthSample'
+      required:
+      - peak_viewers
+      - samples
+      - session
+      - status
+      - viewers
     Subscription:
       type: object
       properties:

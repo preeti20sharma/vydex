@@ -1,7 +1,7 @@
 """Public REST API v1 routes (``Authorization: Apisecret <key>``).
 
 Videos, folders, files, policies, webhooks and OTPs (phases 5 and 6), analytics and the player's
-heartbeat (7); live (8) is added by its phase. ``/v1/openapi.json`` serves the public OpenAPI document.
+heartbeat (7), live streams (8). ``/v1/openapi.json`` serves the public OpenAPI document.
 """
 
 from django.urls import path
@@ -11,6 +11,7 @@ from rest_framework.permissions import AllowAny
 from apps.analytics.urls import public_urlpatterns as analytics
 from apps.core.views import public_api_root
 from apps.developers.urls import public_urlpatterns as developers
+from apps.live.urls import public_urlpatterns as live
 from apps.playback.urls import public_urlpatterns as playback
 from apps.videos.urls import public_urlpatterns as videos
 from config.openapi import PUBLIC_SCHEMA_SETTINGS
@@ -32,4 +33,5 @@ urlpatterns = [
     *playback,
     *developers,
     *analytics,
+    *live,
 ]

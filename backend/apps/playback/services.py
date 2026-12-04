@@ -66,7 +66,19 @@ def build_claims(org: Organization, video: Video, given: ClaimInput) -> dict[str
         raise bad(
             "video_not_ready", "This video is still processing. Try again when it is ready.", 409
         )
+    return {
+        "org": str(org.pk),
+        "video": video.pk,
+        "vid": video.public_id,
+        **viewer_claims(org, given),
+    }
 
+
+def viewer_claims(org: Organization, given: ClaimInput) -> dict[str, Any]:
+    """The validated rules, watermark, player and viewer of an OTP: everything but what it
+    plays. Shared by video OTPs and live-stream OTPs (``apps.live.playback``)."""
+    if isinstance(given.offline, dict) and given.offline.get("allowed") is True:
+        raise bad("offline_unavailable", "Offline playback is not available on this plan yet.")
     try:
         layers = watermark.parse(given.watermark)
     except watermark.WatermarkError as exc:
@@ -93,9 +105,6 @@ def build_claims(org: Organization, video: Video, given: ClaimInput) -> dict[str
         player = profile.pk
 
     return {
-        "org": str(org.pk),
-        "video": video.pk,
-        "vid": video.public_id,
         "domains": domains,
         "ipGeo": ip_geo,
         "userId": str(given.user_id or "")[:128],

@@ -117,5 +117,9 @@ PUBLIC_SCHEMA_SETTINGS: dict[str, Any] = {
         {"name": "Policies", "description": "Reusable OTP rules, referenced as `policyId`."},
         {"name": "Webhooks", "description": "Signed event notifications to your server."},
         {"name": "Analytics", "description": "Views and watch time per video and per viewer."},
+        {
+            "name": "Live",
+            "description": "Live streams: RTMP or SRT ingest, encrypted HLS, DVR, chat, recordings.",
+        },
     ],
 }

@@ -1047,6 +1047,565 @@ paths:
                     message: Too many requests for this API key. Retry in 2 s.
                   summary: rate_limited
           description: Rate limited; see Retry-After
+  /v1/live:
+    post:
+      operationId: create_live_stream
+      description: |-
+        **Key level:** `editor` or higher.
+
+        Create a stream and its ingest settings. `streamKey` is in this answer only: store it, or rotate it from the dashboard. Point OBS (or any RTMP or SRT encoder) at `ingest.rtmp.server` with `ingest.rtmp.streamKey`, or at `ingest.srt.url`. Needs a live plan or the trial (`402 live_unavailable` otherwise).
+      summary: Create a live stream
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: 'Any unique string up to 255 characters (a UUID works). Retrying
+          with the same key within 24 hours returns the first response with `Idempotent-Replayed:
+          true` instead of creating a second object.'
+      tags:
+      - Live
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiSaveLiveStreamRequest'
+            examples:
+              WeeklyClass:
+                value:
+                  title: Weekly class
+                  dvr: true
+                  record: true
+                  chatMode: authenticated
+                summary: Weekly class
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApiSaveLiveStreamRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApiSaveLiveStreamRequest'
+        required: true
+      security:
+      - Apisecret: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiCreatedLiveStream'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '402':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                StorageLimit:
+                  value:
+                    code: storage_limit
+                    message: This file is larger than your remaining storage. Free
+                      up space or upgrade.
+                  summary: storage_limit
+          description: Plan limit reached
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyInProgress:
+                  value:
+                    code: idempotency_in_progress
+                    message: A request with this Idempotency-Key is still being processed.
+                  summary: idempotency_in_progress
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyMismatch:
+                  value:
+                    code: idempotency_mismatch
+                    message: This Idempotency-Key was already used with a different
+                      request.
+                  summary: idempotency_mismatch
+          description: Idempotency-Key reused with a different request
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/live/{stream_id}:
+    get:
+      operationId: get_live_stream
+      description: |-
+        **Key level:** `viewer` or higher.
+
+        Status (`idle`, `live`, `ended` or `scheduled`), settings, ingest (key masked), the current or latest broadcast and the recordings of the last 10.
+      summary: Get a live stream
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        description: Stream id
+        required: true
+      tags:
+      - Live
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiLiveStream'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+    delete:
+      operationId: delete_live_stream
+      description: |-
+        **Key level:** `editor` or higher.
+
+        Delete a stream that is not live (`409 stream_live` otherwise; stop it first). Recordings already in your video library are kept.
+      summary: Delete a live stream
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        description: Stream id
+        required: true
+      tags:
+      - Live
+      security:
+      - Apisecret: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                IdempotencyInProgress:
+                  value:
+                    code: idempotency_in_progress
+                    message: A request with this Idempotency-Key is still being processed.
+                  summary: idempotency_in_progress
+          description: Conflict
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/live/{stream_id}/otp:
+    post:
+      operationId: create_live_otp
+      description: |-
+        **Key level:** `otpCreator` or higher.
+
+        Mint a one-time password for one viewer of a live stream. It takes the same fields as a video OTP (`policyId`, `annotate`, `whitelisthref`, `ipGeo`, `userId`, ...); the stream's own watermark and site rules fill in what you leave out. The OTP can be minted before the stream starts, but playback only begins once it is `live`. `userId` becomes the viewer's chat identity in `authenticated` chat.
+      summary: Create a live OTP
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        description: Stream id
+        required: true
+      tags:
+      - Live
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OtpRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OtpRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OtpRequestRequest'
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtpResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                Invalid:
+                  value:
+                    code: invalid
+                    message: Some fields are invalid.
+                  summary: invalid
+          description: Invalid request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '402':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                StorageLimit:
+                  value:
+                    code: storage_limit
+                    message: This file is larger than your remaining storage. Free
+                      up space or upgrade.
+                  summary: storage_limit
+          description: Plan limit reached
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/live/{stream_id}/start:
+    post:
+      operationId: start_live_stream
+      description: |-
+        **Key level:** `editor` or higher.
+
+        Make a scheduled or ended stream `idle`, so the encoder can connect. The stream goes `live` when video arrives. Calling it on a live stream changes nothing.
+      summary: Start a live stream
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        description: Stream id
+        required: true
+      tags:
+      - Live
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiLiveStream'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '402':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                StorageLimit:
+                  value:
+                    code: storage_limit
+                    message: This file is larger than your remaining storage. Free
+                      up space or upgrade.
+                  summary: storage_limit
+          description: Plan limit reached
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
+  /v1/live/{stream_id}/stop:
+    post:
+      operationId: stop_live_stream
+      description: |-
+        **Key level:** `editor` or higher.
+
+        Disconnect the encoder and end the broadcast (`ended`). With recording on, the recording is made next and `live:recording_ready` fires when it can play. Start the stream again before the encoder reconnects.
+      summary: Stop a live stream
+      parameters:
+      - in: path
+        name: stream_id
+        schema:
+          type: string
+        description: Stream id
+        required: true
+      tags:
+      - Live
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiLiveStream'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotAuthenticated:
+                  value:
+                    code: not_authenticated
+                    message: Authentication credentials were not provided.
+                  summary: not_authenticated
+          description: Missing or unknown key
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                PermissionDenied:
+                  value:
+                    code: permission_denied
+                    message: This API key needs the editor permission level or higher.
+                  summary: permission_denied
+          description: Key level too low
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                NotFound:
+                  value:
+                    code: not_found
+                    message: Not found.
+                  summary: not_found
+          description: Not found, or owned by another organization
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RateLimited:
+                  value:
+                    code: rate_limited
+                    message: Too many requests for this API key. Retry in 2 s.
+                  summary: rate_limited
+          description: Rate limited; see Retry-After
   /v1/policy:
     get:
       operationId: list_policies
@@ -3636,6 +4195,86 @@ components:
       required:
       - events
       - url
+    ApiCreatedLiveStream:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 32-character stream id
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/LiveStatusEnum'
+        scheduledAt:
+          type: string
+          format: date-time
+          nullable: true
+        chatMode:
+          $ref: '#/components/schemas/ChatModeEnum'
+        dvr:
+          allOf:
+          - $ref: '#/components/schemas/ApiDvr'
+          readOnly: true
+        record:
+          type: boolean
+        latencyMode:
+          $ref: '#/components/schemas/LatencyModeEnum'
+        playerId:
+          type: integer
+          nullable: true
+        whitelisthref:
+          type: array
+          items:
+            type: string
+        ingest:
+          allOf:
+          - $ref: '#/components/schemas/ApiIngest'
+          readOnly: true
+        startedAt:
+          type: string
+          format: date-time
+          nullable: true
+        endedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        session:
+          allOf:
+          - $ref: '#/components/schemas/ApiLiveSession'
+          nullable: true
+          readOnly: true
+        recordings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiLiveSession'
+          readOnly: true
+        streamKey:
+          type: string
+          description: Shown once
+      required:
+      - chatMode
+      - createdAt
+      - description
+      - dvr
+      - endedAt
+      - id
+      - ingest
+      - latencyMode
+      - playerId
+      - record
+      - recordings
+      - scheduledAt
+      - session
+      - startedAt
+      - status
+      - streamKey
+      - title
+      - whitelisthref
     ApiCreatedUpload:
       type: object
       properties:
@@ -3720,6 +4359,17 @@ components:
           type: integer
       required:
       - count
+    ApiDvr:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        windowSeconds:
+          type: integer
+          description: How far viewers can rewind, up to 14400
+      required:
+      - enabled
+      - windowSeconds
     ApiError:
       type: object
       properties:
@@ -3922,6 +4572,122 @@ components:
           nullable: true
       required:
       - url
+    ApiIngest:
+      type: object
+      properties:
+        rtmp:
+          $ref: '#/components/schemas/ApiRtmp'
+        srt:
+          $ref: '#/components/schemas/SrtIngest'
+      required:
+      - rtmp
+      - srt
+    ApiLiveSession:
+      type: object
+      properties:
+        id:
+          type: integer
+        status:
+          $ref: '#/components/schemas/LiveSessionStatusEnum'
+        startedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: string
+          format: date-time
+          nullable: true
+        endReason:
+          type: string
+        peakViewers:
+          type: integer
+        recording:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+      required:
+      - endReason
+      - endedAt
+      - id
+      - peakViewers
+      - recording
+      - startedAt
+      - status
+    ApiLiveStream:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 32-character stream id
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/LiveStatusEnum'
+        scheduledAt:
+          type: string
+          format: date-time
+          nullable: true
+        chatMode:
+          $ref: '#/components/schemas/ChatModeEnum'
+        dvr:
+          allOf:
+          - $ref: '#/components/schemas/ApiDvr'
+          readOnly: true
+        record:
+          type: boolean
+        latencyMode:
+          $ref: '#/components/schemas/LatencyModeEnum'
+        playerId:
+          type: integer
+          nullable: true
+        whitelisthref:
+          type: array
+          items:
+            type: string
+        ingest:
+          allOf:
+          - $ref: '#/components/schemas/ApiIngest'
+          readOnly: true
+        startedAt:
+          type: string
+          format: date-time
+          nullable: true
+        endedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        session:
+          allOf:
+          - $ref: '#/components/schemas/ApiLiveSession'
+          nullable: true
+          readOnly: true
+        recordings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiLiveSession'
+          readOnly: true
+      required:
+      - chatMode
+      - createdAt
+      - description
+      - dvr
+      - endedAt
+      - id
+      - ingest
+      - latencyMode
+      - playerId
+      - record
+      - recordings
+      - scheduledAt
+      - session
+      - startedAt
+      - status
+      - title
+      - whitelisthref
     ApiParams:
       type: object
       properties:
@@ -4045,6 +4811,20 @@ components:
           maxItems: 20
       required:
       - title
+    ApiRtmp:
+      type: object
+      properties:
+        server:
+          type: string
+        streamKey:
+          type: string
+          description: Masked except in the create and rotate answers
+        url:
+          type: string
+      required:
+      - server
+      - streamKey
+      - url
     ApiSaveFolderRequest:
       type: object
       properties:
@@ -4058,6 +4838,48 @@ components:
           description: null = root
       required:
       - name
+    ApiSaveLiveStreamRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 4
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 5000
+        scheduledAt:
+          type: string
+          format: date-time
+          nullable: true
+        chatMode:
+          $ref: '#/components/schemas/ChatModeEnum'
+        dvr:
+          type: boolean
+          description: DVR (rewind while live)
+        dvrWindow:
+          type: integer
+          maximum: 14400
+          minimum: 60
+        record:
+          type: boolean
+          description: Record each broadcast to a VOD
+        latencyMode:
+          $ref: '#/components/schemas/LatencyModeEnum'
+        player:
+          type: integer
+          nullable: true
+          description: Player profile
+        whitelisthref:
+          description: 'Sites that may embed it: ''a.com, *.b.com'' or a list'
+        ipGeo: {}
+        annotate:
+          description: Watermark layers
+        watermarkTemplateId:
+          type: integer
+          nullable: true
+      required:
+      - title
     ApiSavePolicyRequest:
       type: object
       description: Create needs ``name``; update changes only the fields sent.
@@ -4429,6 +5251,16 @@ components:
       - events
       - id
       - url
+    ChatModeEnum:
+      enum:
+      - anonymous
+      - authenticated
+      - 'off'
+      type: string
+      description: |-
+        * `anonymous` - Anonymous (viewers pick a name)
+        * `authenticated` - Authenticated (the OTP's userId and name)
+        * `off` - Off
     HeatmapBucket:
       type: object
       properties:
@@ -4441,6 +5273,34 @@ components:
       required:
       - start
       - views
+    LatencyModeEnum:
+      enum:
+      - low
+      - normal
+      type: string
+      description: |-
+        * `low` - Low latency
+        * `normal` - Normal
+    LiveSessionStatusEnum:
+      enum:
+      - active
+      - ended
+      type: string
+      description: |-
+        * `active` - Live
+        * `ended` - Ended
+    LiveStatusEnum:
+      enum:
+      - idle
+      - live
+      - ended
+      - scheduled
+      type: string
+      description: |-
+        * `idle` - Ready for the encoder
+        * `live` - Live
+        * `ended` - Ended
+        * `scheduled` - Scheduled
     Offline:
       type: object
       properties:
@@ -4494,6 +5354,13 @@ components:
       required:
       - otp
       - playbackInfo
+    SrtIngest:
+      type: object
+      properties:
+        url:
+          type: string
+      required:
+      - url
     VideoStatusEnum:
       enum:
       - uploading
@@ -4562,3 +5429,5 @@ tags:
   description: Signed event notifications to your server.
 - name: Analytics
   description: Views and watch time per video and per viewer.
+- name: Live
+  description: 'Live streams: RTMP or SRT ingest, encrypted HLS, DVR, chat, recordings.'

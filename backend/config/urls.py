@@ -1,4 +1,4 @@
-"""Main URL conf: dashboard API, auth, admin, OpenAPI docs, health checks.
+"""Main URL conf: dashboard API, auth, admin, OpenAPI docs, health checks, internal live hooks.
 
 The public API also lives under /v1/ here for local development; in production it is served at
 the root of ``PUBLIC_API_HOST`` (see ``apps.core.middleware.PublicApiHostMiddleware``).
@@ -21,6 +21,7 @@ dashboard_api = [
     path("", include("apps.playback.urls")),
     path("", include("apps.developers.urls")),
     path("", include("apps.analytics.urls")),
+    path("live/", include("apps.live.urls")),
 ]
 
 urlpatterns = [
@@ -32,6 +33,8 @@ urlpatterns = [
     path("api/auth/", include("allauth.headless.urls")),
     path("api/auth/accounts/", include("allauth.urls")),
     path("v1/", include("config.urls_public_v1")),
+    # MediaMTX and the live transcoder; never routed by the public edge (nginx answers 404).
+    path("internal/live/", include("apps.live.hooks")),
     path("api/site/", include("apps.support.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(

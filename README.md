@@ -113,7 +113,7 @@ docker compose -f infra/docker-compose.yml exec web python manage.py seed_demo
 | uploader@vaultstream.dev | Uploader | `vaultstream-demo-2026` |
 | analyst@vaultstream.dev | Analyst | `vaultstream-demo-2026` |
 
-Demo Academy is on the Growth plan for a year and has one pending invitation (`new.editor@vaultstream.dev`, Admin). A second user, `trial@vaultstream.dev` (same password), owns **Tara's account**, which is on the free trial, so you can see the trial banner and limits. All demo addresses are already verified. Demo Academy also has a small library: nested folders, tags and seven videos covering every status, one of them in trash. These are records only, with no media files, so they have no posters and cannot be played. Upload a real file to see the pipeline. For playback, seeding also adds two player profiles, a watermark template, chapters and English captions on *Welcome to Demo Academy*, and an API key named **Demo server** (OTP creator level). The key's secret is printed once, the first time you run `seed_demo`; revoke it and make a new one in **Developers** if you lose it.
+Demo Academy is on the Growth plan for a year and has one pending invitation (`new.editor@vaultstream.dev`, Admin). A second user, `trial@vaultstream.dev` (same password), owns **Tara's account**, which is on the free trial, so you can see the trial banner and limits. All demo addresses are already verified. Demo Academy also has a small library: nested folders, tags and seven videos covering every status, one of them in trash. These are records only, with no media files, so they have no posters and cannot be played. Upload a real file to see the pipeline. For playback, seeding also adds two player profiles, a watermark template, chapters and English captions on *Welcome to Demo Academy*, and an API key named **Demo server** (OTP creator level). The key's secret is printed once, the first time you run `seed_demo`; revoke it and make a new one in **Developers** if you lose it. Demo Academy also gets a Live Growth plan and four sample live streams (see [Live streaming](#live-streaming)); the key of *Studio test stream* is printed once too.
 
 The command refuses to run when `DEBUG` is off unless you pass `--allow-production`.
 
@@ -287,6 +287,11 @@ Segments are 4 seconds. Content keys exist only in Postgres (`license.ContentKey
 - **Other:** keyboard shortcuts, resume prompt, logo, end screen, and error states that say what went wrong.
 - **Watermark:** drawn on a canvas inside a closed shadow root. Moving layers jump to a new place every interval. If the overlay is removed or hidden, it is rebuilt at once, and repeated tampering stops playback.
 - **Size:** the app is about 84 KB gzipped, against a 150 KB budget that `pnpm build` enforces. Shaka is a separate chunk of about 250 KB.
+- **Heartbeats:** the player sends `start`, `heartbeat`, `pause`, `seek`, `ended` and `error` events, timed by the interval the server returns.
+  - Each carries the time actually played (`watchedSeconds`), the current rendition, buffer, dropped frames and client signals.
+  - When the page is hidden or closed, the last event goes out with `sendBeacon` (text/plain).
+  - A `stop` reply pauses playback, tears down the engine and shows the server's message.
+  - A 401 stops heartbeats, a 429 waits for `Retry-After`, and demo mode sends none.
 - **Demo mode:** `?demo=1` plays a fake timeline with no video. The dashboard uses it to preview themes and watermarks over `postMessage`.
 
 **`player.js`** ([frontend/packages/player-sdk](frontend/packages/player-sdk)) is about 2 KB gzipped and is served at `{PLAYER_URL}/v1/player.js`.
@@ -325,7 +330,6 @@ Segments are 4 seconds. Content keys exist only in Postgres (`license.ContentKey
 
 **Not in this phase.** These are not included yet:
 - Widevine, FairPlay and PlayReady. They need a licensed multi-DRM vendor, which is a paid service that hasn't been chosen. `apps/license/providers.py` has the `DrmProvider` interface ready for one.
-- The player does not send heartbeats yet, and the dashboard has no analytics, piracy or security pages yet (Phase 7, frontend). The backend for them is in [Analytics and piracy](#analytics-and-piracy).
 
 **Testing playback locally.** The seeded videos have no media files, so the session answers `video_unavailable` for them. To play a real video, upload one with Docker running, or run the media tools locally. `apps/videos/tests/test_pipeline_real.py` then packages a real clip and plays it through the OTP, session, media proxy and license endpoints, checking that the key the license service releases decrypts the stream. It runs in CI.
 
@@ -422,7 +426,7 @@ Register up to 20 endpoints per organization with `POST /v1/hooks` or in the das
 | `poster:uploaded` | A poster was uploaded or picked from a frame |
 | `caption:uploaded` | A caption track was uploaded or written |
 | `caption:generated` | An automatic caption track is ready |
-| `live:started`, `live:ended`, `live:recording_ready` | Live streams (defined now, emitted from Phase 8) |
+| `live:started`, `live:ended`, `live:recording_ready` | Live streams (see [Live streaming](#live-streaming)) |
 | `security:blocked` | A playback was refused as piracy evidence (`kind: "session"`: off-whitelist site, reused OTP, blocked viewer, concurrent limit), or a userId or IP was blocked (`kind: "entity"`). See [Analytics and piracy](#analytics-and-piracy) |
 
 **Payload.** Each delivery is a JSON `POST`: `{"hookId": 7, "event": "video:ready", "time": 1767225600, "payload": {...}}`. Video events carry the same object as `GET /v1/videos/{id}`, and caption events add `caption: {id, language, label, source, status}`. Video events go out only after the database change commits.
@@ -492,6 +496,19 @@ export function verify(secret, headers, rawBody) {
 
 Both stores answer the same questions. `apps/analytics/tests/test_store_contract.py` runs one suite against each. The ClickHouse half skips when no server answers on `CLICKHOUSE_HOST`; CI runs it against a ClickHouse service container.
 
+**In the dashboard.**
+- **Overview:** views, watch hours, bandwidth, storage and blocked playbacks, with 30-day charts. A new account sees clearly labelled sample data, and a "Get started" checklist tracks real progress.
+- **Analytics** (`/analytics`): seven tabs.
+  - Tabs: bandwidth and storage, video usage, views, per-video views with a watch heatmap, watch time, devices and browsers, and blocked playback.
+  - Period, folder, video and user filters stay in the URL, and tables are sortable.
+  - Plan-gated features show a blurred sample that links to Billing.
+- **Piracy tracker** (`/piracy`):
+  - Ranks viewers by risk, with a priority filter, search, pagination and CSV export. Each viewer opens a timeline.
+  - Warn, block (by IP or user ID) and unblock need the *Manage security* permission and a confirmation.
+  - Blocks, scoring rules and watch-time rules have their own tabs.
+- **Security** (`/security`): the domain whitelist and its override, country and IP rules, FairPlay certificate upload for iOS and Safari, and the time-limited original-download switch.
+- **Docs guides:** `/analytics`, `/piracy-protection` and `/account-security`.
+
 **Ingest.**
 - **Heartbeats:** the player posts `POST /v1/playback/heartbeat` every 10 seconds (`ANALYTICS_HEARTBEAT_INTERVAL`), and on start, pause, seek, end and error. The body is `{sessionToken, event, position, watchedSeconds, rendition: {height, bitrate}, bufferSeconds, droppedFrames, error: {code, message}, signals: {webdriver, headless, devtools, encryptedMedia, visibility}}`. The token may come as `Authorization: Bearer` instead, and JSON sent as `text/plain` is accepted, so `navigator.sendBeacon` works when the page closes.
 - **What the server trusts:** the session token decides the organization, video and viewer; the body can't change them. `watchedSeconds` is capped at the time since the previous heartbeat plus 2 seconds, and at 30. Each session has its own token bucket (`HEARTBEAT_RATE_PER_MINUTE`, `HEARTBEAT_RATE_BURST`); over it, the answer is `429 rate_limited`.
@@ -551,6 +568,171 @@ Both stores answer the same questions. `apps/analytics/tests/test_store_contract
 
 **Demo data.** `seed_demo` adds 30 days of playback for Demo Academy, refused sessions, findings at every priority, three blocks, a warning and a watch-time rule. Later runs add nothing.
 
+## Live streaming
+
+Encoders publish RTMP or SRT to MediaMTX. Viewers watch encrypted HLS from the media bucket, through the same OTP, playback session and license flow as videos, and they can chat and answer polls. Each broadcast can be recorded into the video library. Everything here is open source and runs on your own servers.
+
+**Plans.** Live needs a current live subscription (`kind: "live"` in [plans.json](plans.json), catalog `live`) or the free trial, which includes every live feature. Without either, the API answers `402 live_unavailable`, and the ingest hook refuses encoders. Each plan feature gates one setting, and a gated setting answers `402 plan_feature_unavailable`:
+
+| Feature | Gates | Lowest plan with it |
+| --- | --- | --- |
+| `latency` | `latency_mode: low` | Live Growth |
+| `dvr` | DVR | Live Starter |
+| `recording` | Recording to VOD | Live Starter |
+| `chat` | Any chat mode other than `off` | Live Starter |
+| `polls` | Polls and quizzes | Live Growth |
+
+The plan's `concurrentViewers` limit refuses new viewers with `403 viewer_limit`.
+
+**Going live with OBS.**
+1. Create a stream in the dashboard, or with `POST /v1/live`. The stream key is shown only once; rotate it if you lose it.
+2. In OBS, open **Settings, Stream**. Choose **Custom**, set **Server** to the RTMP server (`rtmp://localhost:1935/live` locally, from `LIVE_RTMP_INGEST_URL`), and paste the stream key, which looks like `{stream id}?key=lsk_…`.
+3. In **Output**, set the keyframe interval to 2 s, with x264 or a hardware encoder and AAC audio at 48 kHz. Up to 1080p30 at 4 to 6 Mbps works well.
+4. For SRT, use the SRT URL instead: `srt://host:8890?streamid=publish:live/{id}:{id}:{key}&pkt_size=1316&latency=2000000`.
+5. Click **Start Streaming**. The stream turns `live` within a few seconds. Dashboards see `live.status` and `live.health` events on the notifications socket.
+
+**How it works.**
+
+```
+OBS ──RTMP/SRT──► MediaMTX ──auth hook──► Django /internal/live/auth (stream key, plan)
+                     │ runOnReady
+                     ▼
+     python -m workers.live run (same container)
+       ├─ ffprobe the stream (local RTSP)
+       ├─ POST /internal/live/ready  ─► LiveSession + per-session ContentKey + the job
+       ├─ ffmpeg: 1080/720/480/360 H.264+AAC, fMP4 HLS, AES-128, keyframes every segment
+       ├─ upload loop ─► s3://media/live/{stream}/{session}/hls/…  (segments, then playlists, then master)
+       ├─ POST /internal/live/stats every 5 s (fps, speed)
+       └─ on exit: last upload, then hls/_done_{run}
+                     │ runOnNotReady
+                     ▼
+     POST /internal/live/not-ready ─► session ended ─► record_session (media queue)
+```
+
+- **Where the transcoder runs.** It runs inside the MediaMTX container. That is the `live` target of [backend/Dockerfile](backend/Dockerfile): the media worker image with FFmpeg plus the MediaMTX binary. The config is [infra/mediamtx/mediamtx.yml](infra/mediamtx/mediamtx.yml).
+  - **One process per broadcast.** MediaMTX starts one process for each broadcast (`runOnReady`) and restarts it if it crashes (`runOnReadyRestart`).
+  - **Restarts resume the broadcast.** A restarted process resumes the same session and key with a new `run`. Its segment numbers start at `(run - 1) × 1,000,000`, so they never collide with earlier runs.
+  - **Scaling.** Scale ingest by running more of these containers behind a TCP/UDP load balancer.
+- **Hooks.** `/internal/live/{auth,ready,not-ready,stats}` need `LIVE_HOOK_SECRET`, sent as the `X-Live-Hook-Secret` header or the `secret` query parameter. With the secret empty, every call is refused.
+  - **Keep them private.** nginx answers 404 for `/internal/`, and production must not route it either. Production settings exempt the hooks from the HTTPS redirect, so MediaMTX can call them over the private network. Add the hook host (for example `web`) to `DJANGO_ALLOWED_HOSTS`.
+  - **Reconnects.** An encoder that drops can reconnect to its ended stream within `LIVE_RECONNECT_GRACE` (120 s).
+  - **Who can read from MediaMTX.** Reads are allowed only from `LIVE_READ_NETWORKS`. In practice that is the transcoder over local RTSP. MediaMTX's own HLS and WebRTC servers are off.
+- **Latency.** FFmpeg writes whole segments, not LL-HLS partial segments.
+  - **`low`:** 1-second segments with `-tune zerolatency`, about 3 to 6 s behind the encoder.
+  - **`normal`:** 4-second segments, about 12 to 20 s behind.
+- **DVR.** With DVR on, the playlist keeps `dvr_window` seconds (60 s to 4 h; 30 min by default) and the session's `dvrWindow` tells the player how far back to allow. With DVR off, the playlist keeps about 30 s.
+- **Health.** Celery Beat runs `workers.live.poll_health` every `LIVE_HEALTH_SECONDS` (10). It reads MediaMTX `/v3/paths/list` and stores a sample per broadcast, keeping the last 90. It pushes `{"type": "live.health", streamId, sessionId, sample, viewers, peakViewers}` to the org group.
+  - **Sample fields:** bitrate, fps, keyframe interval, readers, viewers, transcoder speed, and `issues`. The issues are `no_data`, `keyframe_interval` (over 4 s), `low_fps` (under 20) and `transcoder_slow` (under 0.9×).
+  - **Lost broadcasts.** A broadcast whose path has vanished 3 polls in a row ends as `lost`.
+- **Viewers.** Heartbeats from live sessions count viewers in 15-second buckets (`apps.analytics.liveness.stream_seen`). The count is in the API, the health samples and `peak_viewers`.
+
+**Playback.**
+- **Getting a session.** `POST /v1/live/{id}/otp` takes the same body as a video OTP, including `policyId`. The stream's own domains, IP/country rules, watermark and player fill in whatever the request leaves out.
+- **Starting it.** The player starts the session with the usual `POST /v1/playback/session`. A session can start only while the stream is `live`. Otherwise the answer is `409 stream_not_live`, `stream_scheduled` or `stream_ended`.
+- **Keys.** A live session's `kids` holds only its own broadcast's key. The license service refuses any other kid with `key_not_allowed`. It also refuses once the broadcast's segments are deleted (`404 stream_unavailable`) or the live plan ends (`403 plan_inactive`).
+- **Caching.** Live manifests are proxied with `Cache-Control: no-cache` and cached for 1 s.
+- **What the session response adds:**
+
+```json
+{
+  "isLive": true,
+  "dvrWindow": 1800,
+  "live": {"streamId": "…", "status": "live", "startedAt": "…", "latencyMode": "normal",
+           "segmentSeconds": 4, "dvr": {"enabled": true, "window": 1800}},
+  "chat": {"mode": "anonymous", "url": "wss://api…/ws/live/{id}/chat?token=…", "token": "…",
+           "canSend": true, "needsName": true, "name": null, "slowMode": 0, "maxLength": 300}
+}
+```
+
+For videos, these keys are `"isLive": false` and `null`. `sources.dash` and `thumbnails` are `null` for live. Player heartbeats may send `isLive: true`; the field is informational, because the session already knows.
+
+**Chat.** There are three modes:
+- **`anonymous`:** viewers pick a display name first.
+- **`authenticated`:** only viewers whose OTP has a `userId` can send, under the OTP's `name` (or the userId). Everyone else can read.
+- **`off`:** the socket is closed with code 4403.
+
+The chat token in the session is signed and lasts as long as the session. It names the stream and an opaque author id. The author id comes from the userId, or else from the device, so reloading the page doesn't escape a mute.
+
+How messages are handled:
+- **Text:** plain text, at most 300 characters, with control characters removed. Clients must escape it when they render it.
+- **History:** new connections get the last 50 messages.
+- **Rate limits:** sends and votes are limited per connection by a token bucket (`CHAT_RATE_PER_MINUTE` 20, burst `CHAT_RATE_BURST` 5). Slow mode adds a per-viewer delay of 0 to 300 s.
+
+**Polls and quizzes.**
+- **Lifecycle:** `draft → open → closed`. Only drafts can be edited.
+- **Votes:** each viewer gets one vote per poll; a second vote answers `already_voted`.
+- **Results:** they go out live, at most once a second per poll, and a trailing update always sends the final count.
+- **Quizzes:** viewers don't see a quiz's results or right answer until a moderator closes it and then reveals it.
+
+**Chat protocol.** Every frame is JSON with a `type`. The close codes are 4401 (bad or missing token or login), 4403 (chat off, or no *Manage live* permission) and 4404 (unknown stream).
+
+Viewer socket: `ws(s)://{api}/ws/live/{streamId}/chat?token={chat.token}`. It accepts the player's origin and `LIVE_CHAT_ALLOWED_ORIGINS`.
+
+| Direction | Message |
+| --- | --- |
+| server → | `{"type":"hello","role":"viewer","stream":{id,title,status},"chat":{mode,slowMode,maxLength},"me":{id,name,canSend,reason,needsName,muted,mutedUntil},"history":[message…],"polls":[poll…]}` |
+| → server | `{"type":"set_name","name":"Ada"}` (anonymous mode) → `{"type":"me","name":"Ada"}` |
+| → server | `{"type":"send","text":"Hello"}` → everyone gets `{"type":"message","message":{id,author:{id,name,role},text,createdAt}}` |
+| → server | `{"type":"vote","pollId":3,"option":1}` → `{"type":"vote_ok","pollId":3,"option":1}` |
+| → server | `{"type":"ping"}` → `{"type":"pong"}` |
+| server → | `{"type":"poll","poll":{id,kind,question,options,status,revealed,results:{counts,total}\|null,totalVotes,correctOption,openedAt,closedAt,myVote}}`, `{"type":"poll_removed","id"}` |
+| server → | `{"type":"message_deleted","id"}`, `{"type":"chat_cleared"}`, `{"type":"chat_settings","mode","slowMode"}`, `{"type":"stream_status","status"}` |
+| server → | `{"type":"muted","until"}` and `{"type":"unmuted"}` (to the muted viewer only) |
+| server → | `{"type":"error","code","message","retryAfter"?}`. The codes are `name_required`, `invalid_name`, `name_fixed`, `read_only`, `chat_off`, `muted`, `slow_mode`, `rate_limited`, `empty`, `too_long`, `poll_not_found`, `poll_closed`, `invalid_option`, `already_voted`, `invalid_vote`, `stream_unavailable` and `unknown_type`. |
+
+Moderator socket: `ws(s)://{api}/ws/live/{streamId}/moderate/`. It uses the dashboard session cookie, needs *Manage live* in the stream's organization, and accepts the app's own hosts only.
+
+| Direction | Message |
+| --- | --- |
+| server → | `{"type":"hello","role":"moderator","stream","chat","me":{id,name},"history":[message with author.userId…],"polls":[poll with results and correctOption…],"mutes":[{authorId,name,until,createdAt}],"viewers"}` |
+| → server | `{"type":"send","text"}`, `{"type":"delete","messageId"}`, `{"type":"mute","authorId","minutes"?}` (empty means until unmuted), `{"type":"unmute","authorId"}`, `{"type":"slow_mode","seconds"}`, `{"type":"clear"}`, `{"type":"ping"}` |
+| server → | Every viewer event, in the moderator view: author `userId`, and quiz results and `correctOption` before the reveal. Also `{"type":"muted","mute":{…}}` and `{"type":"unmuted","authorId"}`. Errors use the same shape, plus `message_not_found`, `invalid_author`, `invalid_minutes`, `invalid_slow_mode` and `live_unavailable`. |
+
+**Recording to VOD.**
+- **When it runs.** When a recorded broadcast ends, `workers.live.record_session` runs on the media queue. It waits for the transcoder's `_done` marker, or for `LIVE_RECORDING_WAIT` (300 s).
+- **What it builds.** It decrypts the top rendition's segments with the broadcast's key, joins each run's init and segments, and remuxes them with `ffmpeg -c copy` into one MP4. No clear copy is ever stored in the media bucket.
+- **Where it goes.** The MP4 becomes a video in the root folder **Live recordings**, with params `liveStreamId` and `liveSessionId`, and goes through the normal pipeline.
+- **When it's ready.** The broadcast's recording status moves `pending → processing → ready` (or `failed`), and `live:recording_ready` fires. Its payload is the stream object plus `sessionId` and `video`.
+- **Plan limits.** Video plan limits apply. An account with a live plan but no video plan still keeps its recordings. Note that a video plan is what lets recordings play as videos.
+- **Cleanup.** Live segments are deleted `LIVE_SEGMENT_RETENTION_HOURS` (24) after a broadcast ends (`cleanup_sessions`, hourly). A recording still waiting holds them for one more period. Deleting a stream deletes its segments; its recordings stay.
+
+**Public API** (tag *Live*):
+- `POST /v1/live` (editor): create a stream. The answer includes `streamKey`, shown once. Idempotent with `Idempotency-Key`.
+- `GET /v1/live/{id}` (viewer): status, settings, ingest with the key masked, the current or latest broadcast, and the last 10 recordings.
+- `POST /v1/live/{id}/start` (editor): makes a scheduled or ended stream `idle`, so encoders can connect.
+- `POST /v1/live/{id}/stop` (editor): kicks the publisher through the MediaMTX API and ends the stream.
+- `DELETE /v1/live/{id}` (editor): `409 stream_live` while live.
+- `POST /v1/live/{id}/otp` (otpCreator): a viewer OTP.
+
+**Webhooks:** `live:started` and `live:ended` (the stream object plus `sessionId`), and `live:recording_ready`.
+
+**Dashboard API** (`/api/app/live/`; reading needs *View content*, changes need *Manage live*):
+- **Access:** `access/` returns the plan, its features, `concurrent_viewers` and the plan to upgrade to.
+- **Streams:** `streams/?tab=active|scheduled|past` (GET, POST), and `streams/{id}/` (GET, PATCH, DELETE).
+  - **Fields:** title, description, `scheduled_at` (a future time makes the stream `scheduled`), `chat_mode`, `slow_mode_seconds`, `dvr_enabled`, `dvr_window`, `record`, `latency_mode`, `player`, `domains`, `ip_geo`, `watermark` and `watermark_template_id`.
+  - **Locked while live:** latency, DVR and recording can't change while the stream is live (`409 stream_live`).
+- **Per stream:** `rotate-key/`, `start/`, `stop/`, `preview-otp/`, `health/` (status, viewers, peak and samples) and `sessions/`.
+- **Moderation:**
+  - `chat/` (GET history with `before` and `include_deleted`; POST sends as moderator), `chat/{messageId}/` (DELETE) and `chat/clear/`.
+  - `mutes/` (GET, and POST `{author_id, minutes}`), `mutes/{authorId}/` (DELETE) and `slow-mode/` (PUT `{seconds}`).
+- **Polls:** `polls/` (CRUD), plus `polls/{id}/open/`, `close/` and `reveal/`.
+
+**Local setup.**
+- **Start it.** `docker compose -f infra/docker-compose.yml up -d` builds the `mediamtx` service from the `live` target and sets `LIVE_HOOK_URL=http://web:8000/internal/live`. Both containers share `LIVE_HOOK_SECRET`.
+- **Publish.** Point OBS at `rtmp://localhost:1935/live`.
+- **Demo data.** `seed_demo` adds a Live Growth plan to Demo Academy and four streams:
+  - **Office hours (sample):** looks live, with health history, chat, an open poll and a draft quiz. It refuses real encoders.
+  - **Studio test stream:** for OBS. Its key is printed once.
+  - **Spring launch Q&A:** scheduled.
+  - **A past webinar:** its recording is in **Live recordings**.
+
+**Settings:** `MEDIAMTX_API_URL`, `LIVE_RTMP_INGEST_URL`, `LIVE_SRT_INGEST_URL`, `LIVE_HOOK_SECRET`, `LIVE_HOOK_URL`, `LIVE_TRANSCODER_INPUT`, `LIVE_CHAT_WS_URL`, `LIVE_CHAT_ALLOWED_ORIGINS`, `LIVE_INTERNAL_READS`, `LIVE_READ_NETWORKS`, `LIVE_RECONNECT_GRACE`, `LIVE_RECORDING_WAIT`, `LIVE_SEGMENT_RETENTION_HOURS`, `LIVE_HEALTH_SECONDS`, `CHAT_RATE_PER_MINUTE` and `CHAT_RATE_BURST` (see [.env.example](.env.example)). `check --deploy` notes when `LIVE_HOOK_SECRET` is empty (live ingest off, `live.I001`) and warns when it is short or the development value (`live.W001`).
+
+**Not yet.**
+- **No LL-HLS parts.** There are no `EXT-X-PART` partial segments (see Latency).
+- **AES-128 only.** Live is AES-128 HLS only; multi-DRM is the Phase 11 adapter.
+- **Dashboard and player.** The dashboard pages and the player's live UI are built in the Phase 8 frontend.
+
 ## Marketing site
 
 The site in [frontend/apps/site](frontend/apps/site) is a Next.js static export: `pnpm build` writes plain HTML to `out/`, which any static host or the nginx container can serve. After the build, [scripts/check-links.mjs](frontend/apps/site/scripts/check-links.mjs) fails it if any internal link, sitemap URL or Open Graph image is missing.
@@ -595,8 +777,8 @@ Testimonials, customer stories, logos, home metrics and the comparison scores ar
 | 4 | Upload pipeline, transcode and packaging, video library, video drawer | Done |
 | 5 | OTP API, playback session, player, watermark, captions, embed, `player.js` SDK | Done |
 | 6 | API keys, full REST API, webhooks, policies, docs site | Done |
-| 7 | Analytics ingest (ClickHouse), dashboards, piracy tracker | In progress (backend done) |
-| 8 | Live streaming, chat, polls, recording to VOD | Planned |
+| 7 | Analytics ingest (ClickHouse), dashboards, piracy tracker | Done |
+| 8 | Live streaming, chat, polls, recording to VOD | In progress (backend done) |
 | 9 | Billing, usage metering, top-ups, invoices, team seats | Planned |
 | 10 | Free tools | Done |
 | 11 | Multi-DRM adapter, mobile SDK stubs, WordPress plugin | Planned |

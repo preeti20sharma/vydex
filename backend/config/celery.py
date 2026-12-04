@@ -4,7 +4,7 @@ Queues
   media      FFmpeg probe/transcode/thumbnails (CPU or GPU heavy, concurrency 1-2 per box)
   packaging  Shaka Packager + encryption
   captions   faster-whisper transcription
-  default    emails, webhooks, analytics flushes and piracy rules, maintenance
+  default    emails, webhooks, analytics flushes and piracy rules, maintenance, live health
 
 Run a worker per queue group, e.g.
   celery -A config worker -Q media,packaging -c 2
@@ -29,6 +29,8 @@ QUEUE_NAMES = ("media", "packaging", "captions", "default")
 
 app.conf.task_queues = tuple(Queue(name, Exchange(name), routing_key=name) for name in QUEUE_NAMES)
 app.conf.task_routes = {
+    # Exact names win over the patterns below.
+    "workers.live.record_session": {"queue": "media"},
     "workers.media.*": {"queue": "media"},
     "workers.packaging.*": {"queue": "packaging"},
     "workers.captions.*": {"queue": "captions"},
@@ -36,6 +38,7 @@ app.conf.task_routes = {
     "workers.emails.*": {"queue": "default"},
     "workers.maintenance.*": {"queue": "default"},
     "workers.analytics.*": {"queue": "default"},
+    "workers.live.*": {"queue": "default"},
 }
 
 app.conf.beat_schedule = {
@@ -64,6 +67,15 @@ app.conf.beat_schedule = {
         "task": "workers.analytics.run_piracy_rules",
         "schedule": crontab(minute=f"*/{int(os.environ.get('PIRACY_RULES_MINUTES', '5'))}"),
     },
+    "live-health": {
+        "task": "workers.live.poll_health",
+        "schedule": float(os.environ.get("LIVE_HEALTH_SECONDS", "10")),
+        "options": {"expires": 20},
+    },
+    "live-cleanup": {
+        "task": "workers.live.cleanup_sessions",
+        "schedule": crontab(minute=40),
+    },
     "expire-original-downloads": {
         "task": "workers.analytics.expire_original_downloads",
         "schedule": crontab(minute=20),
@@ -78,4 +90,5 @@ app.conf.imports = (
     "workers.emails",
     "workers.maintenance",
     "workers.analytics",
+    "workers.live",
 )

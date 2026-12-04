@@ -69,6 +69,7 @@ EDIT: Perms = [*BASE, requires(Capability.EDIT_CONTENT)]
 PLAYER: Perms = [*BASE, requires(Capability.MANAGE_PLAYER)]
 SECURITY: Perms = [*BASE, requires(Capability.MANAGE_SECURITY)]
 MANIFEST_CACHE_SECONDS = 300
+LIVE_MANIFEST_CACHE_SECONDS = 1
 
 
 def _org(request: Request) -> Organization:
@@ -204,6 +205,8 @@ def media(request: HttpRequest, token: str, path: str) -> HttpResponse:
     if content_type is None:
         return HttpResponseRedirect(delivery.redirect_url(key))
 
+    # A live stream's playlists change with every segment: cache them for a second at most.
+    live = bool(session.get("live"))
     cache_key = f"manifest:{key}"
     text = cache.get(cache_key)
     if text is None:
@@ -211,13 +214,14 @@ def media(request: HttpRequest, token: str, path: str) -> HttpResponse:
         if data is None:
             return _json_error("not_found", "Not found.", 404)
         text = data.decode("utf-8")
-        cache.set(cache_key, text, timeout=MANIFEST_CACHE_SECONDS)
+        cache.set(
+            cache_key, text, timeout=LIVE_MANIFEST_CACHE_SECONDS if live else MANIFEST_CACHE_SECONDS
+        )
     ingest.manifest_fetched(session)
     if path.endswith(".m3u8"):
         text = delivery.rewrite_hls(text, token)
-    return HttpResponse(
-        text, content_type=content_type, headers={"Cache-Control": "private, max-age=60"}
-    )
+    cache_control = "no-cache" if live else "private, max-age=60"
+    return HttpResponse(text, content_type=content_type, headers={"Cache-Control": cache_control})
 
 
 @require_GET

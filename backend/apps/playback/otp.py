@@ -56,8 +56,13 @@ def _sign(payload: str) -> str:
     return _b64(hmac.new(key, payload.encode(), hashlib.sha256).digest())
 
 
-def playback_info(public_id: str) -> str:
-    payload = _b64(json.dumps({"videoId": public_id}, separators=(",", ":")).encode())
+def playback_info(public_id: str, *, live: bool = False) -> str:
+    """``{"videoId"}`` for a video; a live stream's adds ``"isLive": true`` (``videoId`` is then
+    the stream id), so the player knows before it starts the session."""
+    data: dict[str, Any] = {"videoId": public_id}
+    if live:
+        data["isLive"] = True
+    payload = _b64(json.dumps(data, separators=(",", ":")).encode())
     return f"{payload}.{_sign(payload)}"
 
 

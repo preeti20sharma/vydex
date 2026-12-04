@@ -44,6 +44,18 @@ def _session(request: HttpRequest) -> tuple[dict[str, Any] | None, JsonResponse 
     session = sessions.lookup(_token(request))
     if session is None:
         return None, _error("session_invalid", "The playback session has expired.", 401)
+    if session.get("live"):
+        # A live stream's session: keys of that broadcast only (``kids``), while its segments
+        # are still stored and the organization still has live in its plan.
+        from apps.live import playback as live_playback
+
+        if not live_playback.broadcast_alive(session["liveSession"]):
+            return None, _error(
+                "stream_unavailable", "This live stream is no longer available.", 404
+            )
+        if not live_playback.live_plan_ok(session["org"]):
+            return None, _error("plan_inactive", "This video can't be played right now.", 403)
+        return session, None
     if not sessions.video_alive(session["video"], session["version"]):
         return None, _error("video_unavailable", "This video is no longer available.", 404)
     if not sessions.plan_in_force(session["org"]):
