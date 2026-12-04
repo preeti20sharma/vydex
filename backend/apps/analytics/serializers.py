@@ -88,6 +88,32 @@ class HeartbeatResponseSerializer(serializers.Serializer):
     )
 
 
+class IntegritySerializer(serializers.Serializer):
+    sessionToken = serializers.CharField(
+        max_length=100,
+        required=False,
+        help_text="From POST /v1/playback/session (or send Authorization: Bearer)",
+    )
+    platform = serializers.ChoiceField(
+        choices=["android", "ios"],
+        help_text="android: a Play Integrity token; ios: an App Attest assertion",
+    )
+    token = serializers.CharField(max_length=16384, help_text="The platform's verdict token")
+    appId = serializers.CharField(
+        max_length=255, required=False, allow_blank=True, help_text="Package name or bundle id"
+    )
+
+
+class IntegrityResponseSerializer(serializers.Serializer):
+    verdict = serializers.ChoiceField(
+        choices=["unverified", "verified", "failed"],
+        help_text="Always unverified in stub mode",
+    )
+    mode = serializers.CharField(help_text="APP_INTEGRITY_MODE")
+    provider = serializers.ChoiceField(choices=["play_integrity", "app_attest"])
+    message = serializers.CharField()
+
+
 # ============================================================================= analytics tabs
 
 
@@ -559,10 +585,21 @@ class FairPlayCertificateSerializer(serializers.Serializer):
     sha256 = serializers.CharField()
 
 
+class DrmProviderStatusSerializer(serializers.Serializer):
+    name = serializers.CharField(allow_null=True, help_text="DRM_PROVIDER; null for none")
+    label = serializers.CharField(allow_null=True)  # type: ignore[assignment]
+    configured = serializers.BooleanField(help_text="Real DRM is on")
+    systems = serializers.ListField(child=serializers.CharField())
+    persistent_licenses = serializers.BooleanField(help_text="Offline downloads are possible")
+
+
 class FairPlayStatusSerializer(serializers.Serializer):
     available = serializers.BooleanField()
-    status = serializers.CharField()
+    status = serializers.ChoiceField(
+        choices=["provider_required", "plan_excluded", "certificate_required", "ready"]
+    )
     message = serializers.CharField()
+    provider = DrmProviderStatusSerializer()
     certificate = FairPlayCertificateSerializer(allow_null=True)
 
 

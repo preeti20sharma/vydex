@@ -10,6 +10,7 @@ from . import storage
 from .models import Folder, MediaFile, Rendition, Video
 
 ENCRYPTION_LABEL = "Encrypted (AES-128 HLS, ClearKey DASH)"
+DRM_LABEL = "DRM (Widevine, PlayReady, FairPlay)"
 
 
 def _media_url(media: MediaFile | None) -> str | None:
@@ -101,7 +102,17 @@ class VideoSerializer(serializers.ModelSerializer):
         return (user.full_name or user.email) if user else None
 
     def get_encryption(self, obj: Video) -> str:
-        return ENCRYPTION_LABEL
+        """How the current version is packaged: the Encrypted tier, or DRM keys from the
+        provider (``apps.license.providers``). The library annotates ``drm_packaged``."""
+        packaged = getattr(obj, "drm_packaged", None)
+        if packaged is None:
+            from apps.license.models import ContentKey
+            from apps.license.providers import DRM_WRAPPING
+
+            packaged = ContentKey.unscoped.filter(
+                video=obj, version=obj.version, wrapping=DRM_WRAPPING
+            ).exists()
+        return DRM_LABEL if packaged else ENCRYPTION_LABEL
 
 
 class VideoPageSerializer(serializers.Serializer):

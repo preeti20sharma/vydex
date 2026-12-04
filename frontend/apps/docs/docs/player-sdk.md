@@ -34,20 +34,21 @@ contents. It is about 2 KB gzipped and has no dependencies.
 
 ## Methods
 
-| Method                 | Does                                                             |
-| ---------------------- | ---------------------------------------------------------------- |
-| `play()`               | Start or resume playback                                         |
-| `pause()`              | Pause                                                            |
-| `seek(seconds)`        | Jump to a time                                                   |
-| `setSpeed(rate)`       | Change the playback speed, like `1.5`                            |
-| `setQuality(height)`   | Pick a rendition by height, like `720`, or `'auto'` for adaptive |
-| `getCurrentTime()`     | A promise of the current time in seconds                         |
-| `getDuration()`        | A promise of the duration in seconds                             |
-| `state()`              | A promise of the full state (below)                              |
-| `on(event, listener)`  | Listen to an event. Returns a function that removes the listener |
-| `off(event, listener)` | Remove a listener                                                |
-| `destroy()`            | Stop listening to the iframe and drop queued commands            |
-| `ready`                | A property: `true` once the video has loaded                     |
+| Method                 | Does                                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------- |
+| `play()`               | Start or resume playback                                                                       |
+| `pause()`              | Pause                                                                                          |
+| `seek(seconds)`        | Jump to a time                                                                                 |
+| `setSpeed(rate)`       | Change the playback speed, like `1.5`                                                          |
+| `setQuality(height)`   | Pick a rendition by height, like `720`, or `'auto'` for adaptive                               |
+| `getCurrentTime()`     | A promise of the current time in seconds                                                       |
+| `getDuration()`        | A promise of the duration in seconds                                                           |
+| `state()`              | A promise of the full state (below)                                                            |
+| `on(event, listener)`  | Listen to an event. Returns a function that removes the listener                               |
+| `off(event, listener)` | Remove a listener                                                                              |
+| `destroy()`            | Stop listening to the iframe and drop queued commands                                          |
+| `ready`                | A property: `true` once the video has loaded                                                   |
+| `reportIntegrity(v)`   | Mobile apps: send `{ platform, token, appId }` (see [Mobile SDKs](/mobile-sdks#app-integrity)) |
 
 `state()` resolves to:
 
@@ -69,15 +70,16 @@ about.
 
 ## Events
 
-| Event           | Data                        | Fired when                           |
-| --------------- | --------------------------- | ------------------------------------ |
-| `ready`         | `{ duration, qualities }`   | The video has loaded and can play    |
-| `play`          | none                        | Playback starts or resumes           |
-| `pause`         | none                        | Playback pauses                      |
-| `timeupdate`    | `{ currentTime, duration }` | Up to 4 times a second while playing |
-| `ended`         | none                        | The video reached the end            |
-| `error`         | `{ code, message }`         | Playback failed after it had started |
-| `qualitychange` | `{ height }`                | The rendition being played changed   |
+| Event           | Data                        | Fired when                            |
+| --------------- | --------------------------- | ------------------------------------- |
+| `ready`         | `{ duration, qualities }`   | The video has loaded and can play     |
+| `play`          | none                        | Playback starts or resumes            |
+| `pause`         | none                        | Playback pauses                       |
+| `timeupdate`    | `{ currentTime, duration }` | Up to 4 times a second while playing  |
+| `ended`         | none                        | The video reached the end             |
+| `error`         | `{ code, message }`         | Playback failed after it had started  |
+| `qualitychange` | `{ height }`                | The rendition being played changed    |
+| `integrity`     | `{ verdict, provider }`     | An app integrity verdict was recorded |
 
 ## Security
 

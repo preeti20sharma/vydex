@@ -1665,7 +1665,7 @@ paths:
       description: |-
         **Key level:** `editor` or higher.
 
-        A reusable set of OTP rules. `name` is required. Pass the id as `policyId` in `POST /v1/videos/{id}/otp`. The policy fills in what the OTP request leaves out; every field the request sends (`ttl`, `whitelisthref`, `ipGeo`, `annotate` or `watermarkTemplateId`, `player`) replaces the policy's value for that field. `offline.allowed` must be false until offline playback is available.
+        A reusable set of OTP rules. `name` is required. Pass the id as `policyId` in `POST /v1/videos/{id}/otp`. The policy fills in what the OTP request leaves out; every field the request sends (`ttl`, `whitelisthref`, `ipGeo`, `annotate` or `watermarkTemplateId`, `player`) replaces the policy's value for that field. `offline` (`{"allowed": true, "rentalSeconds": 86400}`) is accepted only when a DRM provider with persistent licenses is configured and the plan includes offline downloads; otherwise it is refused with `offline_unavailable`.
       summary: Create a policy
       parameters:
       - in: header
@@ -5306,7 +5306,10 @@ components:
       properties:
         allowed:
           type: boolean
-          description: Always false until offline playback arrives
+          description: Offline downloads; needs a DRM provider with persistent licenses
+        rentalSeconds:
+          type: integer
+          description: How long a download plays, from the first offline license
       required:
       - allowed
     OtpRequestRequest:
@@ -5343,7 +5346,11 @@ components:
         policyId:
           type: string
           maxLength: 64
-        offline: {}
+        offline:
+          description: '{"allowed": true, "rentalSeconds": 86400} lets your app download
+            the video for offline playback (3600 to 31536000 seconds, default 7 days).
+            Needs a DRM provider with persistent licenses, a plan with offline downloads
+            and a DRM-packaged video; otherwise it is refused with offline_unavailable.'
     OtpResponse:
       type: object
       properties:

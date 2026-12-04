@@ -583,11 +583,24 @@ export function securitySettings(overrides: Record<string, unknown> = {}) {
   };
 }
 
-export function fairplay(certificate: Record<string, unknown> | null = null) {
+const NO_PROVIDER = {
+  name: null,
+  label: null,
+  configured: false,
+  systems: [] as string[],
+  persistent_licenses: false,
+};
+
+export function fairplay(
+  certificate: Record<string, unknown> | null = null,
+  overrides: Record<string, unknown> = {},
+) {
   return {
     available: false,
     status: 'provider_required',
     message: 'FairPlay needs a multi-DRM provider, which is not configured yet.',
+    provider: NO_PROVIDER,
     certificate,
+    ...overrides,
   };
 }

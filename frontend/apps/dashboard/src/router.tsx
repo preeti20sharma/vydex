@@ -12,18 +12,9 @@ import { SignupPage } from './auth/SignupPage';
 import { TwoFactorPage } from './auth/TwoFactorPage';
 import { VerifyEmailPage } from './auth/VerifyEmailPage';
 import { OverviewPage } from './pages/OverviewPage';
-import { NotFoundPage, PlaceholderPage } from './pages/PlaceholderPage';
+import { NotFoundPage } from './pages/PlaceholderPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TeamPage } from './pages/TeamPage';
-
-/** Pages that later phases build; each links here from the sidebar already. */
-const LATER: { path: string; title: string; description: string }[] = [
-  {
-    path: 'integrations',
-    title: 'Integrations',
-    description: 'WordPress, Moodle and LMS setup guides.',
-  },
-];
 
 export const routes: RouteObject[] = [
   {
@@ -127,10 +118,12 @@ export const routes: RouteObject[] = [
           },
           { path: 'team', element: <TeamPage /> },
           { path: 'settings', element: <SettingsPage /> },
-          ...LATER.map((p) => ({
-            path: p.path,
-            element: <PlaceholderPage title={p.title} description={p.description} />,
-          })),
+          {
+            path: 'integrations',
+            lazy: async () => ({
+              Component: (await import('./pages/integrations/IntegrationsPage')).IntegrationsPage,
+            }),
+          },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

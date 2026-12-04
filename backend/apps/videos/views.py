@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime, time
 from typing import Any, cast
 
-from django.db.models import Count, Prefetch, Q, QuerySet
+from django.db.models import Count, Exists, OuterRef, Prefetch, Q, QuerySet
 from django.http import Http404
 from django.utils import timezone
 from django.utils.dateparse import parse_date
@@ -27,6 +27,8 @@ from apps.accounts.models import Organization, User
 from apps.core.pagination import DefaultPagination
 from apps.core.permissions import HasActiveOrganization, requires
 from apps.core.roles import Capability
+from apps.license.models import ContentKey
+from apps.license.providers import DRM_WRAPPING
 
 from . import services
 from .models import FileKind, Folder, MediaFile, Tag, Video
@@ -82,11 +84,20 @@ def _error(exc: services.VideoError) -> Response:
 
 
 def library() -> QuerySet[Video]:
-    return Video.objects.select_related("poster", "created_by", "folder").prefetch_related(
-        "tags",
-        Prefetch(
-            "files", queryset=MediaFile.objects.filter(kind=FileKind.POSTER), to_attr="poster_files"
-        ),
+    drm_keys = ContentKey.unscoped.filter(
+        video=OuterRef("pk"), version=OuterRef("version"), wrapping=DRM_WRAPPING
+    )
+    return (
+        Video.objects.select_related("poster", "created_by", "folder")
+        .prefetch_related(
+            "tags",
+            Prefetch(
+                "files",
+                queryset=MediaFile.objects.filter(kind=FileKind.POSTER),
+                to_attr="poster_files",
+            ),
+        )
+        .annotate(drm_packaged=Exists(drm_keys))
     )
 
 

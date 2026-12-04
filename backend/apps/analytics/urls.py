@@ -41,6 +41,7 @@ urlpatterns = [
 # out of the public API document (it lives under /v1/playback/).
 public_urlpatterns = [
     path("playback/heartbeat", views.HeartbeatView.as_view(), name="playback-heartbeat"),
+    path("playback/integrity", views.IntegrityView.as_view(), name="playback-integrity"),
     path(
         "analytics/videos/<str:video_id>",
         public_views.VideoAnalyticsView.as_view(),

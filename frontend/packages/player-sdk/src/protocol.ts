@@ -15,8 +15,15 @@ export type PlayerCommand =
   | { type: 'setSpeed'; rate: number }
   | { type: 'setQuality'; height: number | 'auto' }
   | { type: 'getState'; requestId: string }
+  /**
+   * Mobile SDKs: an app integrity verdict token (Play Integrity on Android, App Attest on iOS)
+   * for the player to send with its playback session. Answered by an `integrity` event.
+   */
+  | { type: 'integrity'; platform: IntegrityPlatform; token: string; appId?: string }
   /** Dashboard previews only (`?demo=1`). A real playback session ignores it. */
   | { type: 'preview'; theme?: Partial<PlayerTheme>; watermark?: WatermarkLayer[] };
+
+export type IntegrityPlatform = 'android' | 'ios';
 
 export interface PlayerState {
   currentTime: number;
@@ -38,6 +45,8 @@ export type PlayerEvent =
   | { type: 'ended' }
   | { type: 'error'; code: string; message: string }
   | { type: 'qualitychange'; height: number }
+  /** `unverified` until the server verifies verdicts; `error` when it could not be sent. */
+  | { type: 'integrity'; verdict: string; provider: string | null }
   | ({ type: 'state'; requestId: string } & PlayerState);
 
 export interface Envelope<T> {

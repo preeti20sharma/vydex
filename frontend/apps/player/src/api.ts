@@ -40,6 +40,17 @@ export interface SessionChat {
   maxLength: number;
 }
 
+export type DrmSystem = 'widevine' | 'playready' | 'fairplay';
+
+/** Real DRM for this session; `systems` is empty on the Encrypted (AES-128/ClearKey) tier. */
+export interface SessionDrm {
+  provider: string | null;
+  systems: DrmSystem[];
+  licenseUrls: Partial<Record<DrmSystem, string>>;
+  fairplayCertificateUrl: string | null;
+  offline: { allowed: boolean; rentalSeconds: number };
+}
+
 export interface Session {
   sessionToken: string;
   expiresAt: string;
@@ -64,7 +75,10 @@ export interface Session {
   chapters: Chapter[];
   watermark: WatermarkLayer[];
   theme: Partial<PlayerTheme>;
+  /** "Encrypted" or "DRM (Widevine, PlayReady, FairPlay)". */
   encryption: string;
+  /** Absent from servers before DRM support; treated as no DRM. */
+  drm?: SessionDrm;
   /** Live streams: HLS only, no duration; VOD sessions send false and nulls below. */
   isLive?: boolean;
   /** Seconds viewers can rewind; 0 when DVR is off. */

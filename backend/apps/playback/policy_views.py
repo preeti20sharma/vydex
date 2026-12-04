@@ -129,7 +129,9 @@ MERGE_NOTE = (
     "Pass the id as `policyId` in `POST /v1/videos/{id}/otp`. The policy fills in what the OTP "
     "request leaves out; every field the request sends (`ttl`, `whitelisthref`, `ipGeo`, "
     "`annotate` or `watermarkTemplateId`, `player`) replaces the policy's value for that field. "
-    "`offline.allowed` must be false until offline playback is available."
+    '`offline` (`{"allowed": true, "rentalSeconds": 86400}`) is accepted only when a DRM '
+    "provider with persistent licenses is configured and the plan includes offline downloads; "
+    "otherwise it is refused with `offline_unavailable`."
 )
 
 

@@ -13,8 +13,10 @@ to apply, runs the OTP's own rules, then ``check`` for the account-wide lists:
 **Original-file download** can be switched on for 24 hours; the admins get an email and it
 switches itself off (``workers.analytics.expire_original_downloads``).
 
-**FairPlay** needs a multi-DRM provider (Phase 11). Until then the certificate upload only
-validates and stores the certificate, encrypted.
+**FairPlay** needs a multi-DRM provider (``DRM_PROVIDER``, ``apps.license.providers``), a plan
+that includes it (the trial leaves it out) and the account's Apple certificate, which the upload
+validates and stores encrypted. ``fairplay_status`` reports which of those is missing; the
+license service serves the stored certificate to players (``/v1/fairplay/certificate``).
 """
 
 from __future__ import annotations
@@ -47,11 +49,26 @@ if TYPE_CHECKING:
 CACHE_SECONDS = 60
 ORIGINAL_DOWNLOAD_HOURS = 24
 MAX_CERTIFICATE_BYTES = 64 * 1024
-FAIRPLAY_MESSAGE = (
-    "FairPlay (Safari and iOS) needs a multi-DRM provider, which is not configured yet "
-    "(Phase 11). Until then Safari plays the AES-128 encrypted HLS stream. You can upload "
-    "your Apple FairPlay certificate now; it is validated and stored encrypted."
-)
+FAIRPLAY_MESSAGES = {
+    "provider_required": (
+        "FairPlay (Safari and iOS) needs a multi-DRM provider, which is not configured for this "
+        "deployment. Until one is, Safari plays the AES-128 encrypted HLS stream. You can upload "
+        "your Apple FairPlay certificate now; it is validated and stored encrypted."
+    ),
+    "plan_excluded": (
+        "Your plan doesn't include FairPlay, so Safari and iOS play the AES-128 encrypted HLS "
+        "stream. The certificate is kept and used once you're on a plan with FairPlay."
+    ),
+    "certificate_required": (
+        "A DRM provider with FairPlay is configured. Upload your Apple FairPlay certificate to "
+        "turn FairPlay on for Safari and iOS."
+    ),
+    "ready": (
+        "FairPlay is on: Safari and iOS viewers of videos packaged with DRM get FairPlay "
+        "licenses through the provider."
+    ),
+}
+FAIRPLAY_MESSAGE = FAIRPLAY_MESSAGES["provider_required"]
 
 
 def bad(code: str, message: str, status: int = 400) -> ServiceError:
@@ -260,7 +277,11 @@ def expire_original_downloads() -> int:
 # ============================================================================= FairPlay
 
 
-def fairplay_status(row: SecuritySettings | None) -> dict[str, Any]:
+def fairplay_status(org: Organization, row: SecuritySettings | None) -> dict[str, Any]:
+    """FairPlay for this account: ``provider_required``, ``plan_excluded``,
+    ``certificate_required`` or ``ready`` (the only one where ``available`` is true)."""
+    from apps.license import drm, providers
+
     certificate = None
     if row is not None and row.fairplay_certificate:
         certificate = {
@@ -268,10 +289,20 @@ def fairplay_status(row: SecuritySettings | None) -> dict[str, Any]:
             "uploaded_at": row.fairplay_uploaded_at,
             **row.fairplay_info,
         }
+    provider = providers.describe()
+    if providers.FAIRPLAY not in provider["systems"]:
+        status = "provider_required"
+    elif not drm.fairplay_allowed(str(org.pk)):
+        status = "plan_excluded"
+    elif certificate is None:
+        status = "certificate_required"
+    else:
+        status = "ready"
     return {
-        "available": False,
-        "status": "provider_required",
-        "message": FAIRPLAY_MESSAGE,
+        "available": status == "ready",
+        "status": status,
+        "message": FAIRPLAY_MESSAGES[status],
+        "provider": provider,
         "certificate": certificate,
     }
 

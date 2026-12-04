@@ -28,6 +28,19 @@ import { daysUntil, formatTimeLeft, useTimeLeft } from './helpers';
 
 // ----------------------------------------------------------------------------- FairPlay
 
+const FAIRPLAY_STATUS: Record<string, string> = {
+  provider_required: 'Provider required',
+  plan_excluded: 'Not in your plan',
+  certificate_required: 'Certificate required',
+  ready: 'Available',
+};
+
+const SYSTEM_LABELS: Record<string, string> = {
+  widevine: 'Widevine',
+  playready: 'PlayReady',
+  fairplay: 'FairPlay',
+};
+
 const STEPS = [
   {
     title: 'Join the Apple Developer Program',
@@ -85,15 +98,11 @@ export function FairPlayTab({ planExcludes }: { planExcludes: boolean }) {
         <CardHeader
           title="FairPlay status"
           action={
-            fp.available ? (
-              <Badge tone="success" dot label="Available" />
-            ) : (
-              <Badge
-                tone="warning"
-                dot
-                label={fp.status === 'provider_required' ? 'Provider required' : fp.status}
-              />
-            )
+            <Badge
+              tone={fp.available ? 'success' : 'warning'}
+              dot
+              label={FAIRPLAY_STATUS[fp.status] ?? fp.status}
+            />
           }
         />
         <div className="grid gap-3 text-sm text-text-muted">
@@ -108,7 +117,28 @@ export function FairPlayTab({ planExcludes }: { planExcludes: boolean }) {
               soon as a provider is in place.
             </p>
           ) : null}
-          {planExcludes ? (
+          <dl
+            className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1"
+            aria-label="DRM provider"
+          >
+            <dt className="font-semibold text-text">DRM provider</dt>
+            <dd>{fp.provider.name ? (fp.provider.label ?? fp.provider.name) : 'None'}</dd>
+            <dt className="font-semibold text-text">Provider status</dt>
+            <dd>
+              {!fp.provider.name
+                ? 'Not set for this deployment'
+                : fp.provider.configured
+                  ? 'Configured'
+                  : 'Not configured (settings missing)'}
+            </dd>
+            <dt className="font-semibold text-text">DRM systems</dt>
+            <dd>
+              {fp.provider.systems.length
+                ? fp.provider.systems.map((s) => SYSTEM_LABELS[s] ?? s).join(', ')
+                : 'None'}
+            </dd>
+          </dl>
+          {planExcludes && fp.status !== 'plan_excluded' ? (
             <Alert severity="info">
               Your current plan doesn’t include FairPlay. You can still upload the certificate; it
               is used once you’re on a plan with FairPlay.

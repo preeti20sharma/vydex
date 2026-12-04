@@ -41,7 +41,7 @@ from apps.core.roles import Capability
 from apps.developers import ratelimit
 from apps.videos.models import Folder, Video
 
-from . import gating, ingest, piracy, queries, samples, security
+from . import gating, ingest, integrity, piracy, queries, samples, security
 from .models import BlockedEntity, PiracyFinding, SecuritySettings, WatchTimeRule
 from .serializers import (
     BandwidthSerializer,
@@ -53,6 +53,8 @@ from .serializers import (
     FairPlayUploadSerializer,
     HeartbeatResponseSerializer,
     HeartbeatSerializer,
+    IntegrityResponseSerializer,
+    IntegritySerializer,
     OverviewSerializer,
     PiracySettingsSerializer,
     PiracySummarySerializer,
@@ -169,6 +171,46 @@ class HeartbeatView(APIView):
         if d["event"] in ("start", "heartbeat"):
             piracy.check_sharing(session)
         return Response({"interval": interval, "stop": None}, headers=no_store)
+
+
+class IntegrityView(APIView):
+    """A mobile SDK's app integrity verdict for its playback session (``apps.analytics.integrity``).
+    In stub mode it is recorded as an ``app_integrity`` security event, verdict ``unverified``."""
+
+    authentication_classes: list[Any] = []
+    permission_classes = [AllowAny]
+    throttle_classes: list[Any] = []  # the session's heartbeat bucket instead (below)
+
+    @extend_schema(
+        operation_id="playback_integrity",
+        request=IntegritySerializer,
+        responses={200: IntegrityResponseSerializer},
+        tags=["Playback"],
+    )
+    def post(self, request: Request) -> Response:
+        from apps.playback import sessions
+
+        data = dict(request.data) if isinstance(request.data, dict) else {}
+        header = request.headers.get("Authorization", "")
+        if not data.get("sessionToken") and header.lower().startswith("bearer "):
+            data["sessionToken"] = header[7:].strip()
+        serializer = IntegritySerializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        d = serializer.validated_data
+        session = sessions.lookup(d.get("sessionToken", ""))
+        if session is None or not session.get("sid"):
+            raise ServiceError("session_invalid", "The playback session has expired.", 401)
+        decision = ratelimit.take(f"hb:{session['sid']}", "heartbeat")
+        if not decision.allowed:
+            return Response(
+                {"code": "rate_limited", "message": "Too many requests for this session."},
+                status=429,
+                headers={"Retry-After": str(decision.retry_after)},
+            )
+        answer = integrity.record(
+            session, platform=d["platform"], token=d["token"], app_id=d.get("appId", "")
+        )
+        return Response(answer, headers={"Cache-Control": "no-store"})
 
 
 # ============================================================================= analytics tabs
@@ -641,7 +683,7 @@ class OriginalDownloadView(APIView):
 
 
 class FairPlayView(APIView):
-    """FairPlay status and the Apple certificate (stored encrypted until Phase 11 uses it)."""
+    """FairPlay status (provider, plan, certificate) and the Apple certificate, stored encrypted."""
 
     permission_classes = SECURITY
     parser_classes = [MultiPartParser, FormParser, JSONParser]
@@ -649,7 +691,7 @@ class FairPlayView(APIView):
     @extend_schema(responses=FairPlayStatusSerializer)
     def get(self, request: Request) -> Response:
         row = SecuritySettings.objects.first()
-        return Response(security.fairplay_status(row))
+        return Response(security.fairplay_status(_org(request), row))
 
     @extend_schema(request=FairPlayUploadSerializer, responses=FairPlayStatusSerializer)
     def post(self, request: Request) -> Response:
@@ -661,9 +703,9 @@ class FairPlayView(APIView):
         row = security.upload_fairplay(
             _org(request), upload.read(), upload.name or "", user=_user(request), request=request
         )
-        return Response(security.fairplay_status(row))
+        return Response(security.fairplay_status(_org(request), row))
 
     @extend_schema(request=None, responses=FairPlayStatusSerializer)
     def delete(self, request: Request) -> Response:
         security.delete_fairplay(_org(request), user=_user(request), request=request)
-        return Response(security.fairplay_status(SecuritySettings.objects.first()))
+        return Response(security.fairplay_status(_org(request), SecuritySettings.objects.first()))

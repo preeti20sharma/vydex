@@ -94,7 +94,9 @@ class Policy(TenantModel):
         PlayerProfile, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
     offline = models.JSONField(
-        default=_offline_default, blank=True, help_text="Offline playback arrives in Phase 11"
+        default=_offline_default,
+        blank=True,
+        help_text='{"allowed": bool, "rentalSeconds": int}; needs persistent DRM licenses',
     )
 
     class Meta:

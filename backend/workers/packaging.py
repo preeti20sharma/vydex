@@ -1,12 +1,19 @@
 """Packaging tasks on the ``packaging`` queue (the media worker image, which has FFmpeg and Shaka
 Packager).
 
-``package`` writes two encrypted packages of the same renditions, each with its own content key:
+``package`` writes two encrypted packages of the same renditions, each with its own content key.
+
+Without a DRM provider (the "Encrypted" tier), keys we generate and wrap in ``ContentKey``:
   hls/   master.m3u8 + {240p,…}/index.m3u8 + AES-128 TS segments (FFmpeg HLS muxer)
   dash/  manifest.mpd + CMAF segments, CENC with a raw key signalled as ClearKey (Shaka Packager)
 
-Multi-DRM (Widevine, PlayReady, FairPlay through a provider) arrives in phase 11 behind the
-``DrmProvider`` adapter; until then the dashboard labels this tier "Encrypted", not "DRM".
+With a configured DRM provider (``DRM_PROVIDER``) and a plan that includes DRM, keys from
+``provider.get_keys(content_id)``, one per package (the key itself is not stored: the row records
+the key id with ``wrapping="drm"``):
+  hls/   master.m3u8 + {240p,…}/index.m3u8 + CMAF segments, CBCS for FairPlay (Shaka Packager)
+  dash/  manifest.mpd + CMAF segments, CENC with Widevine and PlayReady PSSH (Shaka Packager)
+
+Live broadcasts are packaged by ``workers.live`` and stay on AES-128 HLS.
 """
 
 from __future__ import annotations
@@ -18,8 +25,10 @@ from celery import shared_task
 from django.conf import settings
 from django.utils import timezone
 
+from apps.license import drm
 from apps.license.keys import generate_key, unwrap, wrap
 from apps.license.models import ContentKey
+from apps.license.providers import CENC_SYSTEMS, DRM_WRAPPING, DrmProvider, drm_provider
 from apps.videos import encoding, signals, storage
 from apps.videos.models import Package, Rendition, Video, VideoStatus
 from apps.videos.pipeline import Reporter, load, run, set_status, workdir
@@ -34,8 +43,10 @@ def content_key(video: Video, package: str) -> tuple[ContentKey, bytes]:
     existing = ContentKey.unscoped.filter(
         video=video, version=video.version, package=package
     ).first()
-    if existing is not None:
+    if existing is not None and existing.wrapping != DRM_WRAPPING:
         return existing, unwrap(existing.encrypted_key, existing.wrapping)
+    if existing is not None:  # a DRM key from a run when DRM was on: start again without it
+        existing.delete()
     generated = generate_key()
     encrypted, wrapping = wrap(generated.key)
     row = ContentKey.unscoped.create(
@@ -49,6 +60,40 @@ def content_key(video: Video, package: str) -> tuple[ContentKey, bytes]:
         iv=generated.iv if package == Package.HLS else "",
     )
     return row, generated.key
+
+
+def drm_key(video: Video, package: str, provider: DrmProvider) -> encoding.DrmKey:
+    """The provider's key for one package. The row keeps only the key id, so the session knows
+    the package is DRM-protected; the key stays with the provider."""
+    got = provider.get_keys(drm.content_id(video, package))
+    ContentKey.unscoped.update_or_create(
+        video=video,
+        version=video.version,
+        package=package,
+        defaults={
+            "organization_id": video.organization_id,
+            "kid": got.kid,
+            "encrypted_key": "",
+            "wrapping": DRM_WRAPPING,
+            "iv": got.iv if package == Package.HLS else "",
+        },
+    )
+    fairplay = got.systems.get("fairplay")
+    return encoding.DrmKey(
+        kid_hex=got.kid,
+        key_hex=got.key.hex(),
+        iv_hex=got.iv if package == Package.HLS else "",
+        pssh_hex=got.pssh_hex(CENC_SYSTEMS) if package == Package.DASH else "",
+        key_uri=fairplay.key_uri if fairplay and package == Package.HLS else "",
+    )
+
+
+def drm_for(video: Video) -> DrmProvider | None:
+    """The DRM provider to package this video with, or None for the Encrypted tier."""
+    provider = drm_provider()
+    if provider is None or not drm.drm_allowed(str(video.organization_id)):
+        return None
+    return provider
 
 
 def hls_key_uri(kid: str) -> str:
@@ -81,6 +126,38 @@ def _record(
     )
 
 
+def _hls_aes(
+    video: Video,
+    d: Path,
+    hls_root: Path,
+    inputs: list[tuple[encoding.Target, str]],
+    audio: str | None,
+    report: Reporter,
+) -> None:
+    """HLS with AES-128 (FFmpeg's HLS muxer), one rendition at a time."""
+    hls_key, hls_secret = content_key(video, Package.HLS)
+    key_file = d / "keys" / "hls.key"
+    key_file.parent.mkdir(parents=True, exist_ok=True)
+    key_file.write_bytes(hls_secret)
+    key_info = d / "keys" / "hls.keyinfo"
+    key_info.write_text(encoding.hls_key_info(hls_key_uri(hls_key.kid), str(key_file), hls_key.iv))
+    variants = []
+    for i, (target, src) in enumerate(inputs):
+        out = hls_root / target.rung.name
+        out.mkdir(parents=True, exist_ok=True)
+        run(
+            encoding.hls_rendition_command(
+                settings.FFMPEG_BIN, src, audio, str(key_info), out.as_posix()
+            ),
+            timeout=settings.TRANSCODE_TIMEOUT,
+        )
+        variants.append(encoding.HlsVariant(target, f"{target.rung.name}/index.m3u8"))
+        report(0.15 + 0.35 * (i + 1) / len(inputs))
+    (hls_root / "master.m3u8").write_text(encoding.hls_master(variants, video.has_audio))
+    # The key file must never be uploaded next to the segments.
+    key_file.unlink()
+
+
 @shared_task(base=PipelineTask, name="workers.packaging.package")
 def package(video_pk: int, version: int, *_header_results: object) -> None:
     video = load(video_pk, version)
@@ -105,31 +182,22 @@ def package(video_pk: int, version: int, *_header_results: object) -> None:
             audio = str(audio_path)
         report(0.15, force=True)
 
-        # HLS, AES-128.
-        hls_key, hls_secret = content_key(video, Package.HLS)
-        key_file = d / "keys" / "hls.key"
-        key_file.parent.mkdir(parents=True, exist_ok=True)
-        key_file.write_bytes(hls_secret)
-        key_info = d / "keys" / "hls.keyinfo"
-        key_info.write_text(
-            encoding.hls_key_info(hls_key_uri(hls_key.kid), str(key_file), hls_key.iv)
-        )
+        provider = drm_for(video)
         hls_root = d / "hls"
-        variants = []
-        for i, (target, src) in enumerate(inputs):
-            out = hls_root / target.rung.name
-            out.mkdir(parents=True, exist_ok=True)
+        if provider is None:
+            _hls_aes(video, d, hls_root, inputs, audio, report)
+        else:
+            hls_root.mkdir(parents=True, exist_ok=True)
             run(
-                encoding.hls_rendition_command(
-                    settings.FFMPEG_BIN, src, audio, str(key_info), out.as_posix()
+                encoding.fairplay_hls_package_command(
+                    settings.SHAKA_PACKAGER_BIN,
+                    inputs,
+                    audio,
+                    hls_root.as_posix(),
+                    drm_key(video, Package.HLS, provider),
                 ),
                 timeout=settings.TRANSCODE_TIMEOUT,
             )
-            variants.append(encoding.HlsVariant(target, f"{target.rung.name}/index.m3u8"))
-            report(0.15 + 0.35 * (i + 1) / len(inputs))
-        (hls_root / "master.m3u8").write_text(encoding.hls_master(variants, video.has_audio))
-        # The key file must never be uploaded next to the segments.
-        key_file.unlink()
         storage.upload_tree(hls_root, media, f"{base}hls/")
         for target, _ in inputs:
             _record(
@@ -142,21 +210,28 @@ def package(video_pk: int, version: int, *_header_results: object) -> None:
             )
         report(0.6, force=True)
 
-        # DASH, ClearKey (CENC).
-        dash_key, dash_secret = content_key(video, Package.DASH)
+        # DASH: ClearKey (CENC with our key), or CENC with the provider's key and PSSH.
         dash_root = d / "dash"
         dash_root.mkdir()
-        run(
-            encoding.dash_package_command(
+        if provider is None:
+            dash_key, dash_secret = content_key(video, Package.DASH)
+            command = encoding.dash_package_command(
                 settings.SHAKA_PACKAGER_BIN,
                 inputs,
                 audio,
                 dash_root.as_posix(),
                 dash_key.kid,
                 dash_secret.hex(),
-            ),
-            timeout=settings.TRANSCODE_TIMEOUT,
-        )
+            )
+        else:
+            command = encoding.drm_dash_package_command(
+                settings.SHAKA_PACKAGER_BIN,
+                inputs,
+                audio,
+                dash_root.as_posix(),
+                drm_key(video, Package.DASH, provider),
+            )
+        run(command, timeout=settings.TRANSCODE_TIMEOUT)
         storage.upload_tree(dash_root, media, f"{base}dash/")
         for target, _ in inputs:
             _record(

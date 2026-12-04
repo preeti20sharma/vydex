@@ -55,7 +55,7 @@ The HTTP status tells you what kind of problem it is:
 | 400    | `invalid_language`                                                      | A caption language is not a code like `en`, `hi` or `pt-BR`           |
 | 400    | `invalid_captions`                                                      | A caption file is not valid SRT or WebVTT                             |
 | 400    | `file_too_large`                                                        | A caption file is over 2 MB                                           |
-| 400    | `offline_unavailable`                                                   | `offline.allowed: true` is not available yet                          |
+| 400    | `offline_unavailable`, `invalid_offline`                                | Offline downloads need DRM with persistent licenses; see [DRM](/drm)  |
 | 400    | `https_required`, `private_address`, `unresolvable_host`, `invalid_url` | A webhook URL can't be used                                           |
 | 400    | `invalid_events`                                                        | A webhook needs at least one known event                              |
 | 400    | `invalid_idempotency_key`                                               | The `Idempotency-Key` header is longer than 255 characters            |

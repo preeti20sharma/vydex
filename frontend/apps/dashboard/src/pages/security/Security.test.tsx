@@ -190,6 +190,60 @@ describe('Security: iOS/Safari playback', () => {
   });
 });
 
+describe('Security: DRM provider status', () => {
+  it('shows the configured provider and FairPlay as available', async () => {
+    mockServer({
+      ...BASE,
+      'GET /api/app/security/fairplay/': {
+        body: fairplay(CERT, {
+          available: true,
+          status: 'ready',
+          message: 'FairPlay is on.',
+          provider: {
+            name: 'mock',
+            label: 'Mock DRM (testing only)',
+            configured: true,
+            systems: ['widevine', 'playready', 'fairplay'],
+            persistent_licenses: true,
+          },
+        }),
+      },
+    });
+    renderApp('/security?tab=ios');
+
+    expect(await screen.findByText('Available')).toBeInTheDocument();
+    const provider = screen.getByLabelText('DRM provider');
+    expect(provider).toHaveTextContent('Mock DRM (testing only)');
+    expect(provider).toHaveTextContent('Configured');
+    expect(provider).toHaveTextContent('Widevine, PlayReady, FairPlay');
+  });
+
+  it('labels a plan without FairPlay and a provider with missing settings', async () => {
+    mockServer({
+      ...BASE,
+      'GET /api/app/security/fairplay/': {
+        body: fairplay(null, {
+          status: 'plan_excluded',
+          message: 'Your plan doesn’t include FairPlay.',
+          provider: {
+            name: 'ezdrm',
+            label: 'EZDRM',
+            configured: false,
+            systems: [],
+            persistent_licenses: false,
+          },
+        }),
+      },
+    });
+    renderApp('/security?tab=ios');
+
+    expect(await screen.findByText('Not in your plan')).toBeInTheDocument();
+    expect(screen.getByLabelText('DRM provider')).toHaveTextContent(
+      'Not configured (settings missing)',
+    );
+  });
+});
+
 describe('Security: advanced', () => {
   it('turns original downloads on only after confirming, and counts down', async () => {
     const user = userEvent.setup({ delay: null });

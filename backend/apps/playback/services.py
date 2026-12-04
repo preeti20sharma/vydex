@@ -6,7 +6,7 @@ built by ``build_claims`` so the three paths apply the same validation.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from typing import Any
 from urllib.parse import urlencode
@@ -19,6 +19,7 @@ from django.utils import timezone
 from apps.accounts.models import Organization, User
 from apps.core import audit
 from apps.core.exceptions import ServiceError
+from apps.license import drm
 from apps.videos import captions, signals
 from apps.videos.models import Chapter, Subtitle, Video, VideoStatus
 
@@ -55,30 +56,55 @@ class ClaimInput:
     extra: dict[str, Any] = field(default_factory=dict)
 
 
+def _offline_claims(org: Organization, video: Video, given: ClaimInput) -> dict[str, Any]:
+    """``offline`` from the request (strict: refused when unavailable) or from its policy (left
+    out when unavailable for this video, so one policy can serve DRM and non-DRM videos)."""
+    from_policy = bool(given.extra.get("offline_from_policy"))
+    try:
+        offline = drm.parse_offline(given.offline, org)
+        if offline["allowed"] and not drm.video_has_drm(video):
+            raise bad(
+                "offline_unavailable",
+                "This video is not packaged with DRM, so it can't be downloaded for offline "
+                "playback.",
+            )
+    except ServiceError:
+        if from_policy:
+            return {"allowed": False}
+        raise
+    return offline
+
+
 def build_claims(org: Organization, video: Video, given: ClaimInput) -> dict[str, Any]:
     """Validate the input and turn it into OTP claims. A ``policy_id`` must already be merged in
-    (``apps.playback.policies.apply``); it is recorded in the claims for reference."""
-    if isinstance(given.offline, dict) and given.offline.get("allowed") is True:
-        raise bad("offline_unavailable", "Offline playback is not available on this plan yet.")
+    (``apps.playback.policies.apply``); it is recorded in the claims for reference.
+
+    ``offline`` is accepted only when the DRM provider issues persistent licenses, the plan
+    includes offline downloads and the video is packaged with DRM (``apps.license.drm``)."""
+    offline = _offline_claims(org, video, given)
     if video.deleted_at is not None:
         raise bad("video_not_found", "No video with this id.", 404)
     if video.status != VideoStatus.READY:
         raise bad(
             "video_not_ready", "This video is still processing. Try again when it is ready.", 409
         )
-    return {
+    claims = {
         "org": str(org.pk),
         "video": video.pk,
         "vid": video.public_id,
-        **viewer_claims(org, given),
+        **viewer_claims(org, replace(given, offline=None)),
     }
+    if offline["allowed"]:
+        claims["offline"] = offline
+    return claims
 
 
 def viewer_claims(org: Organization, given: ClaimInput) -> dict[str, Any]:
     """The validated rules, watermark, player and viewer of an OTP: everything but what it
-    plays. Shared by video OTPs and live-stream OTPs (``apps.live.playback``)."""
+    plays. Shared by video OTPs and live-stream OTPs (``apps.live.playback``), which never allow
+    offline playback (``build_claims`` handles a video's ``offline`` before calling this)."""
     if isinstance(given.offline, dict) and given.offline.get("allowed") is True:
-        raise bad("offline_unavailable", "Offline playback is not available on this plan yet.")
+        raise bad("offline_unavailable", "Live streams can't be downloaded for offline playback.")
     try:
         layers = watermark.parse(given.watermark)
     except watermark.WatermarkError as exc:

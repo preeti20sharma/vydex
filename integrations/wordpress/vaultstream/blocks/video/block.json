@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "vaultstream/video",
+  "title": "Vaultstream video",
+  "category": "embed",
+  "icon": "video-alt3",
+  "description": "A protected video. Each page view gets a fresh one-time playback token from your server.",
+  "keywords": ["video", "drm", "secure"],
+  "textdomain": "vaultstream",
+  "attributes": {
+    "videoId": { "type": "string", "default": "" },
+    "player": { "type": "string", "default": "" },
+    "ratio": { "type": "string", "default": "16:9" },
+    "title": { "type": "string", "default": "" },
+    "watermark": { "type": "boolean" }
+  },
+  "supports": { "html": false, "align": ["wide", "full"] }
+}

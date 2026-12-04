@@ -13,6 +13,11 @@ event, and its heartbeats keep it live for the concurrent-session checks.
 
 A session token is 32 random bytes, kept only as a SHA-256 hash. The license service and the media
 proxy accept it until it expires (``PLAYBACK_SESSION_TTL``).
+
+**DRM.** A video packaged with a DRM provider's keys gets a ``drm`` block listing the systems the
+session may use (``apps.license.drm``) and their license URLs, and the ``encryption`` label
+"DRM (Widevine, PlayReady, FairPlay)"; other videos say "Encrypted". A DRM-packaged video with no
+usable provider is refused with ``503 drm_unavailable``: it has no Encrypted-tier package.
 """
 
 from __future__ import annotations
@@ -32,14 +37,16 @@ from apps.analytics import ingest, piracy, security
 from apps.billing import metering
 from apps.billing.services import current_subscription
 from apps.core.exceptions import ServiceError
+from apps.license import drm
 from apps.license.models import ContentKey
+from apps.license.providers import DRM_WRAPPING
 from apps.videos import storage
 from apps.videos.models import Chapter, FileKind, MediaFile, Subtitle, Video, VideoStatus
 
 from . import delivery, otp, rules, theme, watermark
 from .models import PlayerProfile
 
-ENCRYPTION_LABEL = "Encrypted: AES-128 (HLS) / ClearKey CENC (DASH)"
+ENCRYPTION_LABEL = drm.ENCRYPTED_LABEL
 PLAN_CACHE_SECONDS = 60
 
 
@@ -150,14 +157,19 @@ def start(
     ctx = ingest.viewer_context(viewer, claims, video.public_id)
     check_viewer(org_id, claims, viewer, ctx)
 
-    keys = {
-        k.package: k.kid
-        for k in ContentKey.unscoped.filter(video=video, version=video.version).only(
-            "package", "kid"
+    rows = list(
+        ContentKey.unscoped.filter(video=video, version=video.version).only(
+            "package", "kid", "wrapping", "version", "video_id"
         )
-    }
-    if not keys:
+    )
+    if not rows:
         raise _refuse("video_unavailable", "This video is no longer available.", 404)
+    session_drm = drm.for_video(org_id, video, rows)
+    if session_drm.packaged and not session_drm.systems:
+        raise _refuse("drm_unavailable", "This video can't be played right now.", 503)
+    # Keys the Encrypted-tier endpoints may release: never the DRM provider's.
+    clear_kids = sorted(r.kid for r in rows if r.wrapping != DRM_WRAPPING)
+    packages = {r.package for r in rows}
 
     token = secrets.token_urlsafe(32)
     ttl = int(settings.PLAYBACK_SESSION_TTL)
@@ -169,7 +181,13 @@ def start(
         "vid": video.public_id,
         "version": video.version,
         "prefix": prefix,
-        "kids": sorted(keys.values()),
+        "kids": clear_kids,
+        "drm": {
+            "systems": session_drm.systems,
+            "contentIds": session_drm.content_ids,
+            "kids": session_drm.kids,
+        },
+        "offline": claims.get("offline") or {"allowed": False},
         "ip": viewer.ip,
         "userId": claims.get("userId") or "",
         "exp": exp,
@@ -178,7 +196,7 @@ def start(
     }
     cache.set(_key(token), session, timeout=ttl)
     ingest.session_started(session)
-    return _response(video, claims, session, token, viewer, player, set(keys))
+    return _response(video, claims, session, token, viewer, player, packages, session_drm)
 
 
 def store(token: str, session: dict[str, Any], ttl: int) -> None:
@@ -229,6 +247,7 @@ def _response(
     viewer: Viewer,
     player: Any,
     packages: set[str],
+    session_drm: drm.SessionDrm,
 ) -> dict[str, Any]:
     expires_at = datetime.fromtimestamp(session["exp"], tz=UTC)
     prefix = session["prefix"]
@@ -293,7 +312,8 @@ def _response(
         "chapters": chapters,
         "watermark": layers,
         "theme": _profile(session["org"], claims.get("player") or player),
-        "encryption": ENCRYPTION_LABEL,
+        "drm": drm.response_block(session_drm, session["offline"], license_base),
+        "encryption": drm.label(session_drm.systems),
         "isLive": False,
         "live": None,
         "dvrWindow": None,

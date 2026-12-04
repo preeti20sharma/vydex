@@ -12,12 +12,17 @@ OTP request field      Policy field                  Rule
 ``annotate`` or        ``watermark`` or              either request field replaces the
 ``watermarkTemplateId`` ``watermark_template``        policy's watermark (layers or template)
 ``player``             ``player``                    request, else policy
-``offline``            ``offline``                   always disabled until Phase 11
+``offline``            ``offline``                   request, else policy (see below)
 =====================  ============================  =========================================
 
 "Sends" means present and not null: an empty string or list is sent, so ``"whitelisthref": ""``
 removes the policy's domain rule for that OTP. Viewer fields (``userId``, ``name``, ``email``) are
 never part of a policy.
+
+**Offline.** A policy may allow offline playback (``{"allowed": true, "rentalSeconds": n}``) only
+when the DRM provider issues persistent licenses and the plan includes offline downloads
+(``apps.license.drm.parse_offline``). Applied to an OTP, a policy's offline rule is dropped for a
+video that is not packaged with DRM, while the same rule sent in the request is refused.
 """
 
 from __future__ import annotations
@@ -45,14 +50,10 @@ def bad(code: str, message: str, status: int = 400) -> ServiceError:
     return ServiceError(code, message, status)
 
 
-def _offline(value: Any) -> dict[str, Any]:
-    if value in (None, "", {}):
-        return {"allowed": False}
-    if not isinstance(value, dict):
-        raise bad("invalid_offline", 'offline must be an object like {"allowed": false}.')
-    if value.get("allowed") is True:
-        raise bad("offline_unavailable", "Offline playback is not available on this plan yet.")
-    return {"allowed": False}
+def _offline(value: Any, org: Organization) -> dict[str, Any]:
+    from apps.license.drm import parse_offline
+
+    return parse_offline(value, org)
 
 
 def save_policy(
@@ -121,7 +122,7 @@ def save_policy(
                 raise bad("player_not_found", "No player profile with this id.", 404)
             policy.player = profile
     if "offline" in data or creating:
-        policy.offline = _offline(data.get("offline"))
+        policy.offline = _offline(data.get("offline"), org)
     try:
         with transaction.atomic():
             policy.save()
@@ -191,6 +192,9 @@ def apply(org: Organization, given: ClaimInput, ttl: int | None) -> tuple[ClaimI
             merged.watermark_template_id = policy.watermark_template_id
     if merged.player is None and policy.player_id:
         merged.player = policy.player_id
+    if merged.offline is None and (policy.offline or {}).get("allowed"):
+        merged.offline = dict(policy.offline)
+        merged.extra = {**merged.extra, "offline_from_policy": True}
     if ttl is None and policy.ttl:
         ttl = policy.ttl
     return merged, ttl

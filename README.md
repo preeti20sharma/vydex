@@ -21,6 +21,9 @@ frontend/           pnpm workspace
   packages/ui       Design tokens, MUI theme, Tailwind preset, components, Storybook
   packages/api-client   Typed client generated from the OpenAPI schema
   packages/player-sdk   postMessage protocol for host pages
+  packages/mobile-sdk-react-native   React Native SDK (preview): WebView player, typed stubs
+sdks/flutter/       Flutter SDK (preview), outside the pnpm workspace
+integrations/       WordPress plugin (integrations/wordpress/vaultstream)
 infra/              Docker Compose, nginx, MediaMTX, ClickHouse init, Terraform (AWS)
 .github/workflows/  CI
 ```
@@ -44,7 +47,7 @@ cp .env.example .env      # dev defaults match infra/docker-compose.yml
 ```
 
 The backend reads `.env` from the repo root. [.env.example](.env.example) lists every variable, grouped and commented.
-DRM-vendor keys are placeholders: no paid vendor has been chosen yet. Payments use the manual provider (bank transfer, marked paid by staff); see [Billing](#billing).
+DRM vendor settings are commented out: no paid vendor has been chosen, and the vendor adapters are documented stubs (see [DRM and integrations](#drm-and-integrations)). Payments use the manual provider (bank transfer, marked paid by staff); see [Billing](#billing).
 
 ### 2. Data stores
 
@@ -217,7 +220,7 @@ Each task reports its progress. The tasks' progress is combined and pushed to th
 - **HLS** uses MPEG-TS segments encrypted with AES-128 by FFmpeg's HLS muxer, for Safari and iOS. Shaka Packager has no whole-segment AES-128 mode, which is why FFmpeg packages HLS.
 - **DASH** uses CMAF segments with CENC, signalled as ClearKey and packaged by Shaka Packager, for every browser with Media Source Extensions.
 
-Segments are 4 seconds. Content keys exist only in Postgres (`license.ContentKey`), wrapped with `FIELD_ENCRYPTION_KEY` (Fernet) or AWS KMS (`KMS_KEY_ID`). They are never written to a bucket. The HLS key URI points at `{LICENSE_URL}/v1/keys/{kid}`, which the license service serves only to a live playback session (see [Secure playback](#secure-playback)). `check --deploy` fails if neither key setting is configured (`license.E001`) or if the Fernet key is invalid (`license.E002`). Storage counts the source and both packages. Widevine, FairPlay and PlayReady come with the multi-DRM adapter in Phase 11.
+Segments are 4 seconds. Content keys exist only in Postgres (`license.ContentKey`), wrapped with `FIELD_ENCRYPTION_KEY` (Fernet) or AWS KMS (`KMS_KEY_ID`). They are never written to a bucket. The HLS key URI points at `{LICENSE_URL}/v1/keys/{kid}`, which the license service serves only to a live playback session (see [Secure playback](#secure-playback)). `check --deploy` fails if neither key setting is configured (`license.E001`) or if the Fernet key is invalid (`license.E002`). Storage counts the source and both packages. With a DRM provider configured, new videos are packaged with CENC (DASH) and CBCS (HLS) instead; see [DRM and integrations](#drm-and-integrations).
 
 **Library.**
 - **Folders** nest up to 8 levels.
@@ -246,7 +249,7 @@ Segments are 4 seconds. Content keys exist only in Postgres (`license.ContentKey
    | `player` | Player profile id |
    | `policyId` | Apply a saved [security policy](#security-policies); the fields you send win over it |
 
-   `offline.allowed: true` is refused with `offline_unavailable` until Phase 11.
+   `offline: {"allowed": true, "rentalSeconds": 86400}` allows offline downloads only with a DRM provider that issues persistent licenses (see [Offline](#drm-and-integrations)); otherwise it is refused with `offline_unavailable`.
 2. **The page embeds the player**: `<iframe src="{PLAYER_URL}/v1/?otp=...&playbackInfo=..." allow="encrypted-media; autoplay; fullscreen; picture-in-picture" allowfullscreen>`. Display options: `primaryColor`, `ccLanguage`, `autoplay=1` (starts muted), `controls=on|off|native`, `loop`, `litemode`, `t` (start second), `speed`, `player=<profile id>`.
 3. **The player starts a session**: `POST /v1/playback/session` with the OTP and the embedding page's origin (`location.ancestorOrigins`, else `document.referrer`). The server checks, in order:
    - the OTP is valid and matches `playbackInfo`;
@@ -328,8 +331,7 @@ Segments are 4 seconds. Content keys exist only in Postgres (`license.ContentKey
   - **Usage:** a 30-day chart of requests, errors and 429s, and a per-key table with sparklines.
 - **Video drawer:** the **Subtitles** tab uploads, edits and (when enabled) generates caption tracks. The **Chapters** tab edits chapters.
 
-**Not in this phase.** These are not included yet:
-- Widevine, FairPlay and PlayReady. They need a licensed multi-DRM vendor, which is a paid service that hasn't been chosen. `apps/license/providers.py` has the `DrmProvider` interface ready for one.
+**DRM.** Widevine, FairPlay and PlayReady go through the multi-DRM adapter described in [DRM and integrations](#drm-and-integrations). No paid vendor is chosen, so the vendor adapters are stubs and playback uses the Encrypted tier unless `DRM_PROVIDER=mock` is set for testing.
 
 **Testing playback locally.** The seeded videos have no media files, so the session answers `video_unavailable` for them. To play a real video, upload one with Docker running, or run the media tools locally. `apps/videos/tests/test_pipeline_real.py` then packages a real clip and plays it through the OTP, session, media proxy and license endpoints, checking that the key the license service releases decrypts the stream. It runs in CI.
 
@@ -396,7 +398,7 @@ The audit log records changes made with a key and adds the key's prefix to the e
 
 ### Security policies
 
-A policy is a named, reusable set of OTP rules: `ttl`, `whitelisthref` (domains), `ipGeo`, a watermark (`annotate` layers or `watermarkTemplateId`, not both), `player`, and `offline`, which stays `{"allowed": false}` until Phase 11. Manage policies with `/v1/policy`, or in the dashboard at `/api/app/policies/` (reading needs view rights, changes need *Manage security*). Pass `policyId` in an OTP request to apply one.
+A policy is a named, reusable set of OTP rules: `ttl`, `whitelisthref` (domains), `ipGeo`, a watermark (`annotate` layers or `watermarkTemplateId`, not both), `player`, and `offline` (needs a DRM provider with persistent licenses). Manage policies with `/v1/policy`, or in the dashboard at `/api/app/policies/` (reading needs view rights, changes need *Manage security*). Pass `policyId` in an OTP request to apply one.
 
 **How a policy merges into an OTP request.** The policy fills in what the request leaves out. Any field the request sends wins, whole, over the policy's value:
 
@@ -407,7 +409,7 @@ A policy is a named, reusable set of OTP rules: `ttl`, `whitelisthref` (domains)
 | `ipGeo` | IP and country rules | The request's object replaces the policy's (not merged key by key) |
 | `annotate` or `watermarkTemplateId` | watermark layers or template | Either request field replaces the policy's watermark |
 | `player` | player profile | Request, else policy |
-| `offline` | `offline` | Always refused until Phase 11 |
+| `offline` | `offline` | Request, else policy. A policy's offline is dropped for a video that can't be downloaded; a request's is refused |
 
 "Sends" means present and not null. An empty string or list counts as sent, so `"whitelisthref": ""` drops the policy's domain rule for that OTP. Viewer fields (`userId`, `name`, `email`) never come from a policy. An unknown policy, or another organization's, answers `404 policy_not_found`. The OTP records the policy id it used.
 
@@ -560,7 +562,7 @@ Both stores answer the same questions. `apps/analytics/tests/test_store_contract
 **Account security** (`/api/app/security/`, needs *Manage security*):
 - `settings/`: an account domain whitelist that applies on top of every OTP's whitelist, or replaces them with `override_whitelists`. Country and IP lists in `block` or `allow` mode. Country rules fail closed when the viewer's country is unknown (see `GEOIP_COUNTRY_HEADER`).
 - `original-download/`: turns original-file downloads on for 24 hours. Owners and admins get an email, the audit log records it, and an hourly task turns it off again.
-- `fairplay/`: FairPlay status (it needs a multi-DRM provider, Phase 11) and the Apple certificate upload, which is validated and stored encrypted.
+- `fairplay/`: FairPlay status (`provider_required`, `plan_excluded`, `certificate_required` or `ready`) with the DRM provider's status, and the Apple certificate upload, which is validated and stored encrypted.
 
 **Public API:** `GET /v1/analytics/videos/{id}` and `GET /v1/analytics/users/{userId}`, at the viewer level. The second needs a plan with per-viewer analytics.
 
@@ -730,7 +732,7 @@ Moderator socket: `ws(s)://{api}/ws/live/{streamId}/moderate/`. It uses the dash
 
 **Not yet.**
 - **No LL-HLS parts.** There are no `EXT-X-PART` partial segments (see Latency).
-- **AES-128 only.** Live is AES-128 HLS only; multi-DRM is the Phase 11 adapter.
+- **AES-128 only.** Live is AES-128 HLS only; DRM for live streams is future work (sessions return an empty `drm` block).
 - **Dashboard and player.** The dashboard pages and the player's live UI are built in the Phase 8 frontend.
 
 **Dashboard.** The Live page (`/app/live`) lists streams under three tabs:
@@ -824,10 +826,57 @@ Testimonials, customer stories, logos, home metrics and the comparison scores ar
 
 **Docs site** ([frontend/apps/docs](frontend/apps/docs)) is Docusaurus.
 - **Build:** `pnpm build` first runs `scripts/copy-openapi.mjs`, which copies `backend/openapi-public.yml` to `static/`. The copy is checked in, and the build fails if neither file exists. It then generates the API reference under `/api` with docusaurus-plugin-openapi-docs.
-- **Guides:** Quickstart, Authentication, Playback flow, Uploading, OTPs and policies, Webhooks, Rate limits and idempotency, Errors, Player URL parameters, `player.js`, and Captions and chapters.
+- **Guides:** Quickstart, Authentication, Playback flow, Uploading, OTPs and policies, Live streaming, Account security, DRM, Analytics, Piracy protection, Webhooks, Rate limits and idempotency, Errors, Player URL parameters, `player.js`, Captions and chapters, WordPress, Moodle and LMS, and Mobile SDKs (preview).
 - **Hosts:** the brand name and example hosts come from `brand.json`. Set `DOCS_API_URL` and `DOCS_PLAYER_URL` to change the hosts. Dashboard docs links use `VITE_DOCS_URL`.
 
 **Book a demo and chat.** The floating "Book a demo" button opens `NEXT_PUBLIC_DEMO_CALENDAR_URL` in a modal. With no calendar set, it links to the contact form. The chat launcher supports `none` and `link` (any support URL). An embedded chat widget needs a vendor, which has not been chosen yet.
+
+## DRM and integrations
+
+**DRM providers.** `DRM_PROVIDER` picks one implementation of `DrmProvider` in [apps/license/providers.py](backend/apps/license/providers.py): `get_keys(content_id)` returns the content key, key id and PSSH data for packaging, and `license_proxy(request)` turns a CDM's license challenge into a license.
+
+| `DRM_PROVIDER` | What happens |
+| --- | --- |
+| `none` (default), `clearkey` | The **Encrypted** tier: AES-128 HLS and ClearKey DASH, keys from `license.ContentKey` |
+| `mock` | Deterministic keys (HMAC of `DRM_MOCK_SECRET`, else `SECRET_KEY`) and a fake JSON license. Persistent licenses, so offline can be tested. For tests and local development only: `check --deploy` refuses it (`license.E003`) |
+| `pallycon`, `ezdrm`, `axinom`, `buydrm` | Documented stubs. Each lists the `DRM_*` settings a real adapter needs and raises `ProviderNotConfigured`; no vendor API is called. `check --deploy` warns (`license.W001`) and playback stays on the Encrypted tier. An unknown name fails the check (`license.E004`) |
+
+To add a vendor, implement `get_keys` and `license_proxy` in its class and return `True` from `configured()`; nothing else changes.
+
+**Packaging.** With a configured provider, the packaging worker stores a DRM key row per video and package (`wrapping="drm"`, content id `{video}-v{version}-{cenc|cbcs}`) and runs Shaka Packager with raw-key encryption:
+- **DASH:** `--protection_scheme cenc` with Widevine and PlayReady PSSH boxes.
+- **HLS:** `--protection_scheme cbcs` for FairPlay, with an `skd://` key URI.
+
+DRM key rows are never released by the ClearKey or AES-128 key endpoints. Without a provider, packaging is unchanged. A DRM-packaged video has no unprotected fallback: if the provider goes away, its sessions are refused with `drm_unavailable` (503) until it is back or the video is re-packaged. The command lines are unit-tested in `apps/videos/tests/test_encoding.py`.
+
+**Playback.** The session response has an `encryption` label ("Encrypted" or "DRM (Widevine, PlayReady, FairPlay)") and a `drm` block: `provider`, `systems`, `licenseUrls`, `fairplayCertificateUrl` and `offline`. The player configures Shaka's DRM servers with the session token as `Authorization: Bearer` and loads the FairPlay certificate, preferring DRM, then ClearKey, then AES-128 HLS.
+
+**License endpoints** (license host, or `/license/` on the API in development):
+- `POST /v1/widevine`, `POST /v1/playready`, `POST /v1/fairplay`: the raw CDM challenge (up to 64 KB). The session checks run first, then `provider.license_proxy`. Answers `503 drm_unavailable` without a provider, `403 drm_not_enabled` when the video isn't packaged for that system, and `502 license_failed` when the provider fails.
+- `GET /v1/fairplay/certificate`: the Apple certificate uploaded on the Security page (stored encrypted), as `application/pkix-cert`.
+- FairPlay is refused with `402 plan_feature_unavailable` on plans that exclude it (the trial does).
+
+**Offline.** `offline: {"allowed": true, "rentalSeconds": n}` in an OTP or policy (3600 to 31536000 seconds, default 7 days) needs a provider with persistent licenses, a plan with `offline`, and a DRM-packaged video. Otherwise a request is refused with `offline_unavailable` (or `402 plan_feature_unavailable`); a policy's offline is dropped quietly so one policy can serve every video. A license requested with `?offline=1` is persistent; the rental starts at the first persistent license, and later licenses carry the time left until it runs out (`rental_expired`). With the mock provider this is fully implemented and tested ([apps/license/tests/test_drm.py](backend/apps/license/tests/test_drm.py)).
+
+**Mobile SDKs (preview).**
+- React Native: [frontend/packages/mobile-sdk-react-native](frontend/packages/mobile-sdk-react-native). Flutter: [sdks/flutter/vaultstream_player](sdks/flutter/vaultstream_player).
+- Each has a WebView player (OTP and `playbackInfo` props, the same player profile and theme, an event bridge mirroring `player.js`), a typed native player API, an offline API (`download`, `listDownloads`, `deleteDownload`, `rentalExpiry`) that reports "not implemented", and an app integrity hook. Each has a README.
+- **Integrity:** `POST /v1/playback/integrity` (session token as Bearer or `sessionToken`) records an `app_integrity` security event with the verdict `unverified` while `APP_INTEGRITY_MODE=stub`. Verdicts are sent through the player (a new `integrity` `player.js` command), so the app never handles the session token.
+- The Flutter package can't be built or tested in this repository's CI, which has no Flutter SDK.
+
+**WordPress plugin** ([integrations/wordpress/vaultstream](integrations/wordpress/vaultstream), PHP 8.1+, GPL-2.0-or-later):
+- `[vaultstream id="VIDEO_ID" player="3" ttl="600" watermark="off" ratio="4:3" title="..."]` and a dynamic block that shares the render callback.
+- Gets a fresh OTP per page view, from the API with the stored secret (option with autoload off, never printed) or from the site owner's own endpoint. Never caches OTPs, and sets `DONOTCACHEPAGE`.
+- Watermarks with the WordPress user's name, email and ID. Settings page with capability and nonce checks; output escaped; translatable.
+- Tests: `composer install && vendor/bin/phpunit` in the plugin folder (they stub the few WordPress functions used). `readme.txt` is in the WordPress format.
+
+**Moodle and other LMSs.** No plugin code: the docs page `/lms` and the dashboard's Integrations page describe a Moodle URL resource that opens a small watch page on your server, which mints the OTP with the learner's details.
+
+**Dashboard.** **Integrations** (`/app/integrations`) has WordPress (install, settings, shortcode examples), Moodle and LMS, and the React Native and Flutter SDKs marked "Preview". **Security › iOS/Safari playback** shows the DRM provider, its systems and the FairPlay status. The docs have DRM, WordPress, Moodle and LMS, and Mobile SDKs pages.
+
+**Settings:** `DRM_PROVIDER`, `DRM_MOCK_SECRET`, the `DRM_PALLYCON_*`, `DRM_EZDRM_*`, `DRM_AXINOM_*` and `DRM_BUYDRM_*` vendor settings, and `APP_INTEGRITY_MODE` (all commented out in [.env.example](.env.example)).
+
+**Not yet.** Real vendor adapters (no paid vendor chosen), DRM for live streams, the native mobile players, offline downloads in the SDKs, and integrity verdict verification.
 
 ## Build phases
 
@@ -843,7 +892,7 @@ Testimonials, customer stories, logos, home metrics and the comparison scores ar
 | 8 | Live streaming, chat, polls, recording to VOD | Done |
 | 9 | Billing, usage metering, top-ups, invoices, team seats, support | Done |
 | 10 | Free tools | Done |
-| 11 | Multi-DRM adapter, mobile SDK stubs, WordPress plugin | Planned |
+| 11 | Multi-DRM adapter, mobile SDK stubs, WordPress plugin | Done |
 | 12 | Hardening: e2e, load test, accessibility audit, performance budget | Planned |
 
 ## Version pins

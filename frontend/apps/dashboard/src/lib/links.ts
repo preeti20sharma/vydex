@@ -19,6 +19,10 @@ export const DOCS = {
   piracy: '/piracy-protection',
   accountSecurity: '/account-security',
   live: '/live-streaming',
+  drm: '/drm',
+  mobileSdks: '/mobile-sdks',
+  wordpress: '/wordpress',
+  lms: '/lms',
   apiReference: '/api',
 } as const;
 

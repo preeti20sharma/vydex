@@ -24,6 +24,7 @@ const sidebars: SidebarsConfig = {
         'otp-and-policies',
         'live-streaming',
         'account-security',
+        'drm',
         'analytics',
         'piracy-protection',
         'webhooks',
@@ -36,6 +37,12 @@ const sidebars: SidebarsConfig = {
       label: 'Player',
       collapsible: false,
       items: ['player-parameters', 'player-sdk', 'captions-and-chapters'],
+    },
+    {
+      type: 'category',
+      label: 'Integrations',
+      collapsible: false,
+      items: ['wordpress', 'lms', 'mobile-sdks'],
     },
     {
       type: 'category',

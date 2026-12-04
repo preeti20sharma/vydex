@@ -1,13 +1,20 @@
 /**
- * Loads the session's stream into the <video>: DASH with ClearKey when the browser supports it,
- * otherwise HLS with AES-128 (Shaka decrypts with WebCrypto). Live streams are HLS only, with
- * Shaka's live sync holding the playhead near the edge. Shaka is loaded on demand so the
- * player's first paint does not wait for it.
+ * Loads the session's stream into the <video>, preferring the strongest protection the browser
+ * can play:
  *
- * Every license and key request carries the session token; in CDN delivery mode every request to
- * the CDN carries its signature.
+ * 1. real DRM when the session lists systems (`session.drm`): Widevine or PlayReady on the CENC
+ *    DASH package, else FairPlay on the CBCS HLS package (with the account's certificate);
+ * 2. DASH with ClearKey;
+ * 3. HLS with AES-128 (Shaka decrypts with WebCrypto; Safari without MSE plays it natively).
+ *
+ * A DRM-packaged video has no ClearKey or AES-128 package, so a browser with none of its systems
+ * gets a clear "unsupported" error. Live streams are HLS only, with Shaka's live sync holding the
+ * playhead near the edge. Shaka is loaded on demand so the player's first paint does not wait.
+ *
+ * Every license, key and certificate request carries the session token; in CDN delivery mode
+ * every request to the CDN carries its signature.
  */
-import type { Session } from './api';
+import type { DrmSystem, Session } from './api';
 import { PlaybackError, withCdnQuery } from './api';
 import type { SeekRange } from './live';
 
@@ -40,21 +47,97 @@ export interface EngineEvents {
 const MP4_VIDEO = 'video/mp4; codecs="avc1.42E01E"';
 const MP4_AUDIO = 'audio/mp4; codecs="mp4a.40.2"';
 
-export async function clearKeySupported(): Promise<boolean> {
+/** EME key system names for the session's DRM systems. */
+export const KEY_SYSTEMS: Record<DrmSystem, string> = {
+  widevine: 'com.widevine.alpha',
+  playready: 'com.microsoft.playready',
+  fairplay: 'com.apple.fps',
+};
+
+/** Whether the browser offers an EME key system for CMAF content. */
+export async function keySystemSupported(keySystem: string): Promise<boolean> {
   if (typeof navigator === 'undefined' || !navigator.requestMediaKeySystemAccess) return false;
+  const config: MediaKeySystemConfiguration =
+    keySystem === KEY_SYSTEMS.fairplay
+      ? { initDataTypes: ['sinf', 'skd'], videoCapabilities: [{ contentType: 'video/mp4' }] }
+      : {
+          initDataTypes: keySystem === 'org.w3.clearkey' ? ['cenc', 'keyids'] : ['cenc'],
+          videoCapabilities: [{ contentType: MP4_VIDEO }],
+          audioCapabilities: [{ contentType: MP4_AUDIO }],
+        };
   try {
-    await navigator.requestMediaKeySystemAccess('org.w3.clearkey', [
-      {
-        initDataTypes: ['cenc', 'keyids'],
-        videoCapabilities: [{ contentType: MP4_VIDEO }],
-        audioCapabilities: [{ contentType: MP4_AUDIO }],
-      },
-    ]);
+    await navigator.requestMediaKeySystemAccess(keySystem, [config]);
     return true;
   } catch {
     return false;
   }
 }
+
+export function clearKeySupported(): Promise<boolean> {
+  return keySystemSupported('org.w3.clearkey');
+}
+
+/** What to load when the session offers real DRM. */
+export interface DrmChoice {
+  manifest: string;
+  /** Shaka `drm.servers`: key system -> license URL. */
+  servers: Record<string, string>;
+  /** FairPlay: where Shaka fetches the account's Apple certificate. */
+  certificateUri: string | null;
+}
+
+/**
+ * The DRM to play with: null when the session has no DRM systems (play ClearKey or AES-128),
+ * 'unsupported' when it has some but the browser offers none of them.
+ */
+export async function chooseDrm(
+  session: Pick<Session, 'drm' | 'sources' | 'isLive'>,
+  supported: (keySystem: string) => Promise<boolean> = keySystemSupported,
+): Promise<DrmChoice | null | 'unsupported'> {
+  const drm = session.drm;
+  if (session.isLive || !drm || drm.systems.length === 0) return null;
+  const { dash, hls } = session.sources;
+  if (dash) {
+    const servers: Record<string, string> = {};
+    for (const system of ['widevine', 'playready'] as const) {
+      const url = drm.licenseUrls[system];
+      if (drm.systems.includes(system) && url && (await supported(KEY_SYSTEMS[system]))) {
+        servers[KEY_SYSTEMS[system]] = url;
+      }
+    }
+    if (Object.keys(servers).length > 0) return { manifest: dash, servers, certificateUri: null };
+  }
+  const fairplay = drm.licenseUrls.fairplay;
+  if (
+    hls &&
+    fairplay &&
+    drm.systems.includes('fairplay') &&
+    (await supported(KEY_SYSTEMS.fairplay))
+  ) {
+    return {
+      manifest: hls,
+      servers: { [KEY_SYSTEMS.fairplay]: fairplay },
+      certificateUri: drm.fairplayCertificateUrl,
+    };
+  }
+  return 'unsupported';
+}
+
+/** Shaka's `drm` configuration for a choice, or ClearKey for the Encrypted tier. */
+export function drmConfig(choice: DrmChoice | null, session: Pick<Session, 'license'>) {
+  if (!choice) return { servers: { 'org.w3.clearkey': session.license.clearkey } };
+  const advanced: Record<string, { serverCertificateUri: string }> = {};
+  if (choice.certificateUri) {
+    advanced[KEY_SYSTEMS.fairplay] = { serverCertificateUri: choice.certificateUri };
+  }
+  return { servers: choice.servers, advanced };
+}
+
+const drmUnsupported = () =>
+  new PlaybackError(
+    'drm_unsupported',
+    'This video is protected with DRM that this browser does not support. Try a current version of Chrome, Edge, Firefox or Safari.',
+  );
 
 let emeProbe: Promise<boolean> | null = null;
 
@@ -171,9 +254,12 @@ export async function createEngine(
 ): Promise<Engine> {
   const { default: shaka } = await import('shaka-player');
   shaka.polyfill.installAll();
+  const hasDrm = !session.isLive && (session.drm?.systems.length ?? 0) > 0;
   if (!shaka.Player.isBrowserSupported()) {
-    const native = nativeHls(video, session);
+    // Native HLS can only play the AES-128 package; DRM needs Shaka's EME handling.
+    const native = hasDrm ? null : nativeHls(video, session);
     if (native) return native;
+    if (hasDrm) throw drmUnsupported();
     throw new PlaybackError(
       'unsupported',
       'This browser cannot play protected video. Try a current version of Chrome, Edge, Firefox or Safari.',
@@ -184,8 +270,17 @@ export async function createEngine(
   await player.attach(video);
   const { RequestType } = shaka.net.NetworkingEngine;
   const token = session.sessionToken;
+  const choice = await chooseDrm(session);
+  if (choice === 'unsupported') {
+    await player.destroy();
+    throw drmUnsupported();
+  }
   player.getNetworkingEngine()?.registerRequestFilter((type, request) => {
-    if (type === RequestType.LICENSE || type === RequestType.KEY) {
+    if (
+      type === RequestType.LICENSE ||
+      type === RequestType.KEY ||
+      type === RequestType.SERVER_CERTIFICATE
+    ) {
       if (!request.uris.some((uri) => uri.includes('session='))) {
         request.headers['Authorization'] = `Bearer ${token}`;
       }
@@ -195,7 +290,7 @@ export async function createEngine(
   player.configure({
     streaming: streamingConfig(session),
     abr: { enabled: true },
-    drm: { servers: { 'org.w3.clearkey': session.license.clearkey } },
+    drm: drmConfig(choice, session),
   });
 
   const heightNow = () => player.getVariantTracks().find((t) => t.active)?.height ?? 0;
@@ -220,7 +315,14 @@ export async function createEngine(
   // Live broadcasts are packaged as HLS only.
   const dash = session.isLive ? null : session.sources.dash;
   let loaded = false;
-  if (dash && (await clearKeySupported())) {
+  if (choice) {
+    try {
+      await player.load(choice.manifest);
+    } catch (error) {
+      throw describeShakaError(error as { code?: number; category?: number; data?: unknown[] });
+    }
+    loaded = true;
+  } else if (dash && (await clearKeySupported())) {
     try {
       await player.load(dash);
       loaded = true;

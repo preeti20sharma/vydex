@@ -41,7 +41,15 @@ class OtpRequestSerializer(serializers.Serializer):
         required=False, allow_blank=True, max_length=20, help_text="Player profile id."
     )
     policyId = serializers.CharField(required=False, allow_blank=True, max_length=64)
-    offline = serializers.JSONField(required=False)
+    offline = serializers.JSONField(
+        required=False,
+        help_text=(
+            '{"allowed": true, "rentalSeconds": 86400} lets your app download the video for '
+            "offline playback (3600 to 31536000 seconds, default 7 days). Needs a DRM provider "
+            "with persistent licenses, a plan with offline downloads and a DRM-packaged video; "
+            "otherwise it is refused with offline_unavailable."
+        ),
+    )
 
     def claim_input(self) -> ClaimInput:
         d = self.validated_data
@@ -103,6 +111,30 @@ class SessionChatSerializer(serializers.Serializer):
     maxLength = serializers.IntegerField()
 
 
+class SessionOfflineSerializer(serializers.Serializer):
+    allowed = serializers.BooleanField(help_text="The app may ask for a persistent license")
+    rentalSeconds = serializers.IntegerField(help_text="0 unless allowed")
+
+
+class SessionDrmLicenseUrlsSerializer(serializers.Serializer):
+    widevine = serializers.CharField(required=False)
+    playready = serializers.CharField(required=False)
+    fairplay = serializers.CharField(required=False)
+
+
+class SessionDrmSerializer(serializers.Serializer):
+    provider = serializers.CharField(allow_null=True, help_text="null on the Encrypted tier")
+    systems = serializers.ListField(
+        child=serializers.ChoiceField(choices=["widevine", "playready", "fairplay"]),
+        help_text="DRM systems this session may use; empty means Encrypted (AES-128/ClearKey)",
+    )
+    licenseUrls = SessionDrmLicenseUrlsSerializer(
+        help_text="POST the CDM's challenge here with Authorization: Bearer <sessionToken>"
+    )
+    fairplayCertificateUrl = serializers.CharField(allow_null=True)
+    offline = SessionOfflineSerializer()
+
+
 class SessionResponseSerializer(serializers.Serializer):
     sessionToken = serializers.CharField()
     expiresAt = serializers.DateTimeField()
@@ -114,7 +146,10 @@ class SessionResponseSerializer(serializers.Serializer):
     chapters = serializers.ListField(child=serializers.DictField())
     watermark = serializers.ListField(child=serializers.DictField())
     theme = serializers.DictField()
-    encryption = serializers.CharField()
+    drm = SessionDrmSerializer()
+    encryption = serializers.CharField(
+        help_text='"Encrypted" (AES-128/ClearKey) or "DRM (Widevine, PlayReady, FairPlay)"'
+    )
     isLive = serializers.BooleanField(help_text="True for a live stream's session")
     live = SessionLiveSerializer(allow_null=True, help_text="Live streams only")
     dvrWindow = serializers.IntegerField(
@@ -349,7 +384,12 @@ class GenerateSubtitleSerializer(serializers.Serializer):
 
 
 class OfflineSerializer(serializers.Serializer):
-    allowed = serializers.BooleanField(help_text="Always false until offline playback arrives")
+    allowed = serializers.BooleanField(
+        help_text="Offline downloads; needs a DRM provider with persistent licenses"
+    )
+    rentalSeconds = serializers.IntegerField(
+        required=False, help_text="How long a download plays, from the first offline license"
+    )
 
 
 class PolicySerializer(serializers.ModelSerializer[Policy]):
@@ -406,7 +446,9 @@ class SavePolicySerializer(serializers.Serializer):
     watermark = serializers.JSONField(required=False, help_text="Watermark layers")
     watermark_template = serializers.IntegerField(required=False, allow_null=True)
     player = serializers.IntegerField(required=False, allow_null=True)
-    offline = serializers.JSONField(required=False, help_text='Only {"allowed": false} for now')
+    offline = serializers.JSONField(
+        required=False, help_text='{"allowed": true, "rentalSeconds": 86400} or {"allowed": false}'
+    )
 
     def service_data(self) -> dict[str, Any]:
         renames = {"watermark_template": "watermark_template_id", "player": "player_id"}

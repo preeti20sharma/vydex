@@ -1,0 +1,32 @@
+{
+  "name": "@vaultstream/mobile-sdk-react-native",
+  "version": "0.1.0-preview",
+  "private": true,
+  "description": "React Native player (WebView preview), native player and offline API surfaces, and app integrity hook.",
+  "license": "UNLICENSED",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@vaultstream/player-sdk": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": ">=19.1.0",
+    "react-native": ">=0.79.0",
+    "react-native-webview": ">=13.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "react": "^19.1.0",
+    "react-native": "0.81.6",
+    "react-native-webview": "14.0.1",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.0"
+  }
+}

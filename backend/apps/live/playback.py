@@ -25,6 +25,7 @@ from django.core.cache import cache
 from apps.accounts.models import Organization
 from apps.analytics import ingest
 from apps.core.exceptions import ServiceError
+from apps.license import drm
 from apps.license.models import ContentKey
 from apps.playback import delivery, otp, policies, watermark
 from apps.playback.services import ClaimInput, player_url, viewer_claims
@@ -199,6 +200,8 @@ def _response(
         "chapters": [],
         "watermark": layers,
         "theme": profile_theme(session["org"], claims.get("player") or player or stream.player_id),
+        # Live streams stay on AES-128 HLS (a fresh key per broadcast); no DRM systems.
+        "drm": drm.none_block(),
         "encryption": ENCRYPTION_LABEL,
         "isLive": True,
         "live": {

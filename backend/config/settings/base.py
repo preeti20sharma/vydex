@@ -468,8 +468,37 @@ OTP_DEFAULT_TTL = env.int("OTP_DEFAULT_TTL", default=300)
 OTP_MAX_TTL = 365 * 24 * 60 * 60  # static (Quick embed) OTPs: one year at most
 # How long a started playback session can fetch keys and segments (seconds).
 PLAYBACK_SESSION_TTL = env.int("PLAYBACK_SESSION_TTL", default=6 * 60 * 60)
+# Multi-DRM provider (apps.license.providers): none (the "Encrypted" AES-128/ClearKey tier),
+# mock (tests and local runs only; check --deploy refuses it), or a vendor stub: pallycon, ezdrm,
+# axinom, buydrm. The vendor classes are documented stubs in this build and keep playback on the
+# Encrypted tier; their settings are listed here so an implementation has a place to read them.
 DRM_PROVIDER = env("DRM_PROVIDER", default="none")
-DRM_PROVIDER_API_KEY = env("DRM_PROVIDER_API_KEY", default="")
+# MockDrmProvider derives its keys from this (default: SECRET_KEY).
+DRM_MOCK_SECRET = env("DRM_MOCK_SECRET", default="")
+DRM_PALLYCON_SITE_ID = env("DRM_PALLYCON_SITE_ID", default="")
+DRM_PALLYCON_SITE_KEY = env("DRM_PALLYCON_SITE_KEY", default="")
+DRM_PALLYCON_ACCESS_KEY = env("DRM_PALLYCON_ACCESS_KEY", default="")
+DRM_PALLYCON_KMS_URL = env("DRM_PALLYCON_KMS_URL", default="")
+DRM_PALLYCON_LICENSE_URL = env("DRM_PALLYCON_LICENSE_URL", default="")
+DRM_EZDRM_USERNAME = env("DRM_EZDRM_USERNAME", default="")
+DRM_EZDRM_PASSWORD = env("DRM_EZDRM_PASSWORD", default="")
+DRM_EZDRM_KEY_URL = env("DRM_EZDRM_KEY_URL", default="")
+DRM_EZDRM_LICENSE_URL = env("DRM_EZDRM_LICENSE_URL", default="")
+DRM_EZDRM_AUTH_SECRET = env("DRM_EZDRM_AUTH_SECRET", default="")
+DRM_AXINOM_TENANT_ID = env("DRM_AXINOM_TENANT_ID", default="")
+DRM_AXINOM_MANAGEMENT_KEY_ID = env("DRM_AXINOM_MANAGEMENT_KEY_ID", default="")
+DRM_AXINOM_MANAGEMENT_KEY = env("DRM_AXINOM_MANAGEMENT_KEY", default="")
+DRM_AXINOM_COMMUNICATION_KEY_ID = env("DRM_AXINOM_COMMUNICATION_KEY_ID", default="")
+DRM_AXINOM_COMMUNICATION_KEY = env("DRM_AXINOM_COMMUNICATION_KEY", default="")
+DRM_AXINOM_LICENSE_URL = env("DRM_AXINOM_LICENSE_URL", default="")
+DRM_BUYDRM_USER_KEY = env("DRM_BUYDRM_USER_KEY", default="")
+DRM_BUYDRM_SIGNING_KEY = env("DRM_BUYDRM_SIGNING_KEY", default="")
+DRM_BUYDRM_KEY_URL = env("DRM_BUYDRM_KEY_URL", default="")
+DRM_BUYDRM_LICENSE_URL = env("DRM_BUYDRM_LICENSE_URL", default="")
+# App integrity verdicts (POST /v1/playback/integrity). "stub" records every verdict as
+# "unverified": verifying Play Integrity or App Attest needs your Google Cloud project and Apple
+# team credentials (free platform services, but they need your own accounts).
+APP_INTEGRITY_MODE = env("APP_INTEGRITY_MODE", default="stub")
 TRASH_RETENTION_DAYS = 7
 
 # ----------------------------------------------------------------------------- public API

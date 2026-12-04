@@ -24,6 +24,7 @@ import { createEngine, type Engine, encryptedMediaAvailable } from './engine';
 import { errorTitle } from './errors';
 import { formatTime, qualityLabel } from './format';
 import { Heartbeat } from './heartbeat';
+import { reportIntegrity } from './integrity';
 import {
   behindLive,
   clampToRange,
@@ -424,6 +425,12 @@ export function Player({
         return;
       case 'preview':
         if (source.kind === 'demo') onPreview?.(command);
+        return;
+      case 'integrity':
+        if (!session) return;
+        void reportIntegrity(session.sessionToken, command).then((answer) =>
+          bridgeRef.current?.send({ type: 'integrity', ...answer }),
+        );
         return;
     }
   };

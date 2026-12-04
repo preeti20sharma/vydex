@@ -51,12 +51,21 @@ These lists apply on top of each OTP's `ipGeo` rules; a viewer must pass both.
 
 ## iOS and Safari playback (FairPlay)
 
-Safari on iPhone, iPad and Mac plays %BRAND% videos today as HLS encrypted with AES-128. Apple's
-FairPlay DRM adds hardware-backed protection, but it needs a multi-DRM license provider. The tab
-shows the FairPlay status as **Provider required** until one is configured for your deployment;
-until then FairPlay is not used for playback.
+Without DRM, Safari on iPhone, iPad and Mac plays %BRAND% videos as HLS encrypted with AES-128.
+Apple's FairPlay DRM adds hardware-backed protection; it needs a multi-DRM license provider
+configured for your deployment (see [DRM](/drm)). The **iOS/Safari playback** tab shows the
+provider, its DRM systems and the FairPlay status:
 
-You can prepare now by uploading your Apple FairPlay certificate:
+| Status               | Meaning                                                                    |
+| -------------------- | -------------------------------------------------------------------------- |
+| Provider required    | No provider with FairPlay is configured; FairPlay is not used for playback |
+| Not in your plan     | Your plan doesn't include FairPlay (the trial doesn't)                     |
+| Certificate required | A provider is ready; upload your certificate to turn FairPlay on           |
+| Available            | Safari and iOS viewers of DRM-packaged videos get FairPlay licenses        |
+
+The player fetches the certificate from the license service
+(`GET /v1/fairplay/certificate`), so you only upload it here. To upload your Apple FairPlay
+certificate:
 
 1. In the [Apple Developer portal](https://developer.apple.com/account/resources/certificates/list),
    request a **FairPlay Streaming** certificate. Apple asks for a certificate signing request and

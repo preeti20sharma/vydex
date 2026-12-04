@@ -2515,8 +2515,8 @@ paths:
   /api/app/security/fairplay/:
     get:
       operationId: security_fairplay_retrieve
-      description: FairPlay status and the Apple certificate (stored encrypted until
-        Phase 11 uses it).
+      description: FairPlay status (provider, plan, certificate) and the Apple certificate,
+        stored encrypted.
       tags:
       - security
       security:
@@ -2530,8 +2530,8 @@ paths:
           description: ''
     post:
       operationId: security_fairplay_create
-      description: FairPlay status and the Apple certificate (stored encrypted until
-        Phase 11 uses it).
+      description: FairPlay status (provider, plan, certificate) and the Apple certificate,
+        stored encrypted.
       tags:
       - security
       requestBody:
@@ -2557,8 +2557,8 @@ paths:
           description: ''
     delete:
       operationId: security_fairplay_destroy
-      description: FairPlay status and the Apple certificate (stored encrypted until
-        Phase 11 uses it).
+      description: FairPlay status (provider, plan, certificate) and the Apple certificate,
+        stored encrypted.
       tags:
       - security
       security:
@@ -5423,6 +5423,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/HeartbeatResponse'
           description: ''
+  /v1/playback/integrity:
+    post:
+      operationId: playback_integrity
+      description: |-
+        A mobile SDK's app integrity verdict for its playback session (``apps.analytics.integrity``).
+        In stub mode it is recorded as an ``app_integrity`` security event, verdict ``unverified``.
+      tags:
+      - Playback
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrityRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IntegrityRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IntegrityRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrityResponse'
+          description: ''
   /v1/playback/session:
     post:
       operationId: start_playback_session
@@ -5509,7 +5538,7 @@ paths:
       description: |-
         **Key level:** `editor` or higher.
 
-        A reusable set of OTP rules. `name` is required. Pass the id as `policyId` in `POST /v1/videos/{id}/otp`. The policy fills in what the OTP request leaves out; every field the request sends (`ttl`, `whitelisthref`, `ipGeo`, `annotate` or `watermarkTemplateId`, `player`) replaces the policy's value for that field. `offline.allowed` must be false until offline playback is available.
+        A reusable set of OTP rules. `name` is required. Pass the id as `policyId` in `POST /v1/videos/{id}/otp`. The policy fills in what the OTP request leaves out; every field the request sends (`ttl`, `whitelisthref`, `ipGeo`, `annotate` or `watermarkTemplateId`, `player`) replaces the policy's value for that field. `offline` (`{"allowed": true, "rentalSeconds": 86400}`) is accepted only when a DRM provider with persistent licenses is configured and the plan includes offline downloads; otherwise it is refused with `offline_unavailable`.
       summary: Create a policy
       parameters:
       - in: header
@@ -10380,6 +10409,32 @@ components:
       - devices
       - os
       - range
+    DrmProviderStatus:
+      type: object
+      properties:
+        name:
+          type: string
+          nullable: true
+          description: DRM_PROVIDER; null for none
+        label:
+          type: string
+          nullable: true
+        configured:
+          type: boolean
+          description: Real DRM is on
+        systems:
+          type: array
+          items:
+            type: string
+        persistent_licenses:
+          type: boolean
+          description: Offline downloads are possible
+      required:
+      - configured
+      - label
+      - name
+      - persistent_licenses
+      - systems
     FairPlayCertificate:
       type: object
       properties:
@@ -10410,9 +10465,11 @@ components:
         available:
           type: boolean
         status:
-          type: string
+          $ref: '#/components/schemas/FairPlayStatusStatusEnum'
         message:
           type: string
+        provider:
+          $ref: '#/components/schemas/DrmProviderStatus'
         certificate:
           allOf:
           - $ref: '#/components/schemas/FairPlayCertificate'
@@ -10421,7 +10478,20 @@ components:
       - available
       - certificate
       - message
+      - provider
       - status
+    FairPlayStatusStatusEnum:
+      enum:
+      - provider_required
+      - plan_excluded
+      - certificate_required
+      - ready
+      type: string
+      description: |-
+        * `provider_required` - provider_required
+        * `plan_excluded` - plan_excluded
+        * `certificate_required` - certificate_required
+        * `ready` - ready
     FairPlayUploadRequest:
       type: object
       properties:
@@ -10705,6 +10775,58 @@ components:
       required:
       - rtmp
       - srt
+    IntegrityRequest:
+      type: object
+      properties:
+        sessionToken:
+          type: string
+          minLength: 1
+          description: 'From POST /v1/playback/session (or send Authorization: Bearer)'
+          maxLength: 100
+        platform:
+          allOf:
+          - $ref: '#/components/schemas/PlatformEnum'
+          description: |-
+            android: a Play Integrity token; ios: an App Attest assertion
+
+            * `android` - android
+            * `ios` - ios
+        token:
+          type: string
+          minLength: 1
+          description: The platform's verdict token
+          maxLength: 16384
+        appId:
+          type: string
+          description: Package name or bundle id
+          maxLength: 255
+      required:
+      - platform
+      - token
+    IntegrityResponse:
+      type: object
+      properties:
+        verdict:
+          allOf:
+          - $ref: '#/components/schemas/VerdictEnum'
+          description: |-
+            Always unverified in stub mode
+
+            * `unverified` - unverified
+            * `verified` - verified
+            * `failed` - failed
+        mode:
+          type: string
+          description: APP_INTEGRITY_MODE
+        provider:
+          $ref: '#/components/schemas/ProviderEnum'
+        message:
+          type: string
+      required:
+      - message
+      - mode
+      - provider
+      - verdict
     Invitation:
       type: object
       properties:
@@ -11712,7 +11834,10 @@ components:
       properties:
         allowed:
           type: boolean
-          description: Always false until offline playback arrives
+          description: Offline downloads; needs a DRM provider with persistent licenses
+        rentalSeconds:
+          type: integer
+          description: How long a download plays, from the first offline license
       required:
       - allowed
     Order:
@@ -11918,7 +12043,11 @@ components:
         policyId:
           type: string
           maxLength: 64
-        offline: {}
+        offline:
+          description: '{"allowed": true, "rentalSeconds": 86400} lets your app download
+            the video for offline playback (3600 to 31536000 seconds, default 7 days).
+            Needs a DRM provider with persistent licenses, a plan with offline downloads
+            and a DRM-packaged video; otherwise it is refused with offline_unavailable.'
     OtpResponse:
       type: object
       properties:
@@ -12166,7 +12295,7 @@ components:
           type: integer
           nullable: true
         offline:
-          description: 'Only {"allowed": false} for now'
+          description: '{"allowed": true, "rentalSeconds": 86400} or {"allowed": false}'
     PatchedSavePollRequest:
       type: object
       properties:
@@ -12709,6 +12838,14 @@ components:
       required:
       - id
       - name
+    PlatformEnum:
+      enum:
+      - android
+      - ios
+      type: string
+      description: |-
+        * `android` - android
+        * `ios` - ios
     PlayerDefaults:
       type: object
       properties:
@@ -12966,6 +13103,14 @@ components:
         * `low` - Low
         * `medium` - Medium
         * `high` - High
+    ProviderEnum:
+      enum:
+      - play_integrity
+      - app_attest
+      type: string
+      description: |-
+        * `play_integrity` - play_integrity
+        * `app_attest` - app_attest
     ProviderInfo:
       type: object
       properties:
@@ -13369,7 +13514,7 @@ components:
           type: integer
           nullable: true
         offline:
-          description: 'Only {"allowed": false} for now'
+          description: '{"allowed": true, "rentalSeconds": 86400} or {"allowed": false}'
     SavePollRequest:
       type: object
       properties:
@@ -13602,6 +13747,43 @@ components:
       - slowMode
       - token
       - url
+    SessionDrm:
+      type: object
+      properties:
+        provider:
+          type: string
+          nullable: true
+          description: null on the Encrypted tier
+        systems:
+          type: array
+          items:
+            $ref: '#/components/schemas/SystemsEnum'
+          description: DRM systems this session may use; empty means Encrypted (AES-128/ClearKey)
+        licenseUrls:
+          allOf:
+          - $ref: '#/components/schemas/SessionDrmLicenseUrls'
+          description: 'POST the CDM''s challenge here with Authorization: Bearer
+            <sessionToken>'
+        fairplayCertificateUrl:
+          type: string
+          nullable: true
+        offline:
+          $ref: '#/components/schemas/SessionOffline'
+      required:
+      - fairplayCertificateUrl
+      - licenseUrls
+      - offline
+      - provider
+      - systems
+    SessionDrmLicenseUrls:
+      type: object
+      properties:
+        widevine:
+          type: string
+        playready:
+          type: string
+        fairplay:
+          type: string
     SessionLive:
       type: object
       properties:
@@ -13646,6 +13828,18 @@ components:
       description: |-
         * `low` - low
         * `normal` - normal
+    SessionOffline:
+      type: object
+      properties:
+        allowed:
+          type: boolean
+          description: The app may ask for a persistent license
+        rentalSeconds:
+          type: integer
+          description: 0 unless allowed
+      required:
+      - allowed
+      - rentalSeconds
     SessionRequestRequest:
       type: object
       properties:
@@ -13710,8 +13904,12 @@ components:
         theme:
           type: object
           additionalProperties: {}
+        drm:
+          $ref: '#/components/schemas/SessionDrm'
         encryption:
           type: string
+          description: '"Encrypted" (AES-128/ClearKey) or "DRM (Widevine, PlayReady,
+            FairPlay)"'
         isLive:
           type: boolean
           description: True for a live stream's session
@@ -13733,6 +13931,7 @@ components:
       - captions
       - chapters
       - chat
+      - drm
       - dvrWindow
       - encryption
       - expiresAt
@@ -14110,6 +14309,16 @@ components:
       required:
       - a
       - b
+    SystemsEnum:
+      enum:
+      - widevine
+      - playready
+      - fairplay
+      type: string
+      description: |-
+        * `widevine` - widevine
+        * `playready` - playready
+        * `fairplay` - fairplay
     Tag:
       type: object
       properties:
@@ -14829,6 +15038,16 @@ components:
       - full_name
       - id
       - name
+    VerdictEnum:
+      enum:
+      - unverified
+      - verified
+      - failed
+      type: string
+      description: |-
+        * `unverified` - unverified
+        * `verified` - verified
+        * `failed` - failed
     Video:
       type: object
       properties:
@@ -14896,6 +15115,9 @@ components:
           readOnly: true
         encryption:
           type: string
+          description: |-
+            How the current version is packaged: the Encrypted tier, or DRM keys from the
+            provider (``apps.license.providers``). The library annotates ``drm_packaged``.
           readOnly: true
         created_by:
           type: string
@@ -15040,6 +15262,9 @@ components:
           readOnly: true
         encryption:
           type: string
+          description: |-
+            How the current version is packaged: the Encrypted tier, or DRM keys from the
+            provider (``apps.license.providers``). The library annotates ``drm_packaged``.
           readOnly: true
         created_by:
           type: string

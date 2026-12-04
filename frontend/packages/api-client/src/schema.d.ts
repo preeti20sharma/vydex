@@ -1322,12 +1322,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description FairPlay status and the Apple certificate (stored encrypted until Phase 11 uses it). */
+        /** @description FairPlay status (provider, plan, certificate) and the Apple certificate, stored encrypted. */
         get: operations["security_fairplay_retrieve"];
         put?: never;
-        /** @description FairPlay status and the Apple certificate (stored encrypted until Phase 11 uses it). */
+        /** @description FairPlay status (provider, plan, certificate) and the Apple certificate, stored encrypted. */
         post: operations["security_fairplay_create"];
-        /** @description FairPlay status and the Apple certificate (stored encrypted until Phase 11 uses it). */
+        /** @description FairPlay status (provider, plan, certificate) and the Apple certificate, stored encrypted. */
         delete: operations["security_fairplay_destroy"];
         options?: never;
         head?: never;
@@ -2248,6 +2248,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/playback/integrity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description A mobile SDK's app integrity verdict for its playback session (``apps.analytics.integrity``).
+         *     In stub mode it is recorded as an ``app_integrity`` security event, verdict ``unverified``.
+         */
+        post: operations["playback_integrity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/playback/session": {
         parameters: {
             query?: never;
@@ -2282,7 +2302,7 @@ export interface paths {
          * Create a policy
          * @description **Key level:** `editor` or higher.
          *
-         *     A reusable set of OTP rules. `name` is required. Pass the id as `policyId` in `POST /v1/videos/{id}/otp`. The policy fills in what the OTP request leaves out; every field the request sends (`ttl`, `whitelisthref`, `ipGeo`, `annotate` or `watermarkTemplateId`, `player`) replaces the policy's value for that field. `offline.allowed` must be false until offline playback is available.
+         *     A reusable set of OTP rules. `name` is required. Pass the id as `policyId` in `POST /v1/videos/{id}/otp`. The policy fills in what the OTP request leaves out; every field the request sends (`ttl`, `whitelisthref`, `ipGeo`, `annotate` or `watermarkTemplateId`, `player`) replaces the policy's value for that field. `offline` (`{"allowed": true, "rentalSeconds": 86400}`) is accepted only when a DRM provider with persistent licenses is configured and the plan includes offline downloads; otherwise it is refused with `offline_unavailable`.
          */
         post: operations["create_policy"];
         delete?: never;
@@ -3574,6 +3594,16 @@ export interface components {
             os: components["schemas"]["BreakdownRow"][];
             countries: components["schemas"]["BreakdownRow"][];
         };
+        DrmProviderStatus: {
+            /** @description DRM_PROVIDER; null for none */
+            name: string | null;
+            label: string | null;
+            /** @description Real DRM is on */
+            configured: boolean;
+            systems: string[];
+            /** @description Offline downloads are possible */
+            persistent_licenses: boolean;
+        };
         FairPlayCertificate: {
             filename: string;
             /** Format: date-time */
@@ -3586,10 +3616,19 @@ export interface components {
         };
         FairPlayStatus: {
             available: boolean;
-            status: string;
+            status: components["schemas"]["FairPlayStatusStatusEnum"];
             message: string;
+            provider: components["schemas"]["DrmProviderStatus"];
             certificate: components["schemas"]["FairPlayCertificate"] | null;
         };
+        /**
+         * @description * `provider_required` - provider_required
+         *     * `plan_excluded` - plan_excluded
+         *     * `certificate_required` - certificate_required
+         *     * `ready` - ready
+         * @enum {string}
+         */
+        FairPlayStatusStatusEnum: "provider_required" | "plan_excluded" | "certificate_required" | "ready";
         FairPlayUploadRequest: {
             /**
              * Format: binary
@@ -3726,6 +3765,35 @@ export interface components {
         Ingest: {
             rtmp: components["schemas"]["RtmpIngest"];
             srt: components["schemas"]["SrtIngest"];
+        };
+        IntegrityRequest: {
+            /** @description From POST /v1/playback/session (or send Authorization: Bearer) */
+            sessionToken?: string;
+            /**
+             * @description android: a Play Integrity token; ios: an App Attest assertion
+             *
+             *     * `android` - android
+             *     * `ios` - ios
+             */
+            platform: components["schemas"]["PlatformEnum"];
+            /** @description The platform's verdict token */
+            token: string;
+            /** @description Package name or bundle id */
+            appId?: string;
+        };
+        IntegrityResponse: {
+            /**
+             * @description Always unverified in stub mode
+             *
+             *     * `unverified` - unverified
+             *     * `verified` - verified
+             *     * `failed` - failed
+             */
+            verdict: components["schemas"]["VerdictEnum"];
+            /** @description APP_INTEGRITY_MODE */
+            mode: string;
+            provider: components["schemas"]["ProviderEnum"];
+            message: string;
         };
         Invitation: {
             readonly id: number;
@@ -4094,8 +4162,10 @@ export interface components {
             readonly created_at: string;
         };
         Offline: {
-            /** @description Always false until offline playback arrives */
+            /** @description Offline downloads; needs a DRM provider with persistent licenses */
             allowed: boolean;
+            /** @description How long a download plays, from the first offline license */
+            rentalSeconds?: number;
         };
         Order: {
             readonly id: number;
@@ -4184,6 +4254,7 @@ export interface components {
             /** @description Player profile id. */
             player?: string;
             policyId?: string;
+            /** @description {"allowed": true, "rentalSeconds": 86400} lets your app download the video for offline playback (3600 to 31536000 seconds, default 7 days). Needs a DRM provider with persistent licenses, a plan with offline downloads and a DRM-packaged video; otherwise it is refused with offline_unavailable. */
             offline?: unknown;
         };
         OtpResponse: {
@@ -4280,7 +4351,7 @@ export interface components {
             watermark?: unknown;
             watermark_template?: number | null;
             player?: number | null;
-            /** @description Only {"allowed": false} for now */
+            /** @description {"allowed": true, "rentalSeconds": 86400} or {"allowed": false} */
             offline?: unknown;
         };
         PatchedSavePollRequest: {
@@ -4503,6 +4574,12 @@ export interface components {
             id: string;
             name: string;
         };
+        /**
+         * @description * `android` - android
+         *     * `ios` - ios
+         * @enum {string}
+         */
+        PlatformEnum: "android" | "ios";
         PlayerDefaults: {
             theme: {
                 [key: string]: unknown;
@@ -4619,6 +4696,12 @@ export interface components {
          * @enum {string}
          */
         PriorityEnum: "none" | "low" | "medium" | "high";
+        /**
+         * @description * `play_integrity` - play_integrity
+         *     * `app_attest` - app_attest
+         * @enum {string}
+         */
+        ProviderEnum: "play_integrity" | "app_attest";
         ProviderInfo: {
             name: string;
             label: string;
@@ -4784,7 +4867,7 @@ export interface components {
             watermark?: unknown;
             watermark_template?: number | null;
             player?: number | null;
-            /** @description Only {"allowed": false} for now */
+            /** @description {"allowed": true, "rentalSeconds": 86400} or {"allowed": false} */
             offline?: unknown;
         };
         SavePollRequest: {
@@ -4876,6 +4959,21 @@ export interface components {
             slowMode: number;
             maxLength: number;
         };
+        SessionDrm: {
+            /** @description null on the Encrypted tier */
+            provider: string | null;
+            /** @description DRM systems this session may use; empty means Encrypted (AES-128/ClearKey) */
+            systems: components["schemas"]["SystemsEnum"][];
+            /** @description POST the CDM's challenge here with Authorization: Bearer <sessionToken> */
+            licenseUrls: components["schemas"]["SessionDrmLicenseUrls"];
+            fairplayCertificateUrl: string | null;
+            offline: components["schemas"]["SessionOffline"];
+        };
+        SessionDrmLicenseUrls: {
+            widevine?: string;
+            playready?: string;
+            fairplay?: string;
+        };
         SessionLive: {
             streamId: string;
             /** @description live while the encoder publishes */
@@ -4897,6 +4995,12 @@ export interface components {
          * @enum {string}
          */
         SessionLiveLatencyModeEnum: "low" | "normal";
+        SessionOffline: {
+            /** @description The app may ask for a persistent license */
+            allowed: boolean;
+            /** @description 0 unless allowed */
+            rentalSeconds: number;
+        };
         SessionRequestRequest: {
             otp: string;
             playbackInfo: string;
@@ -4930,6 +5034,8 @@ export interface components {
             theme: {
                 [key: string]: unknown;
             };
+            drm: components["schemas"]["SessionDrm"];
+            /** @description "Encrypted" (AES-128/ClearKey) or "DRM (Widevine, PlayReady, FairPlay)" */
             encryption: string;
             /** @description True for a live stream's session */
             isLive: boolean;
@@ -5073,6 +5179,13 @@ export interface components {
             a: components["schemas"]["Video"];
             b: components["schemas"]["Video"];
         };
+        /**
+         * @description * `widevine` - widevine
+         *     * `playready` - playready
+         *     * `fairplay` - fairplay
+         * @enum {string}
+         */
+        SystemsEnum: "widevine" | "playready" | "fairplay";
         Tag: {
             name: string;
             video_count: number;
@@ -5371,6 +5484,13 @@ export interface components {
             readonly full_name: string;
             readonly name: string;
         };
+        /**
+         * @description * `unverified` - unverified
+         *     * `verified` - verified
+         *     * `failed` - failed
+         * @enum {string}
+         */
+        VerdictEnum: "unverified" | "verified" | "failed";
         Video: {
             readonly id: string;
             readonly title: string;
@@ -5391,6 +5511,10 @@ export interface components {
             readonly storage_bytes: number;
             readonly thumbnail_url: string | null;
             readonly poster_url: string | null;
+            /**
+             * @description How the current version is packaged: the Encrypted tier, or DRM keys from the
+             *     provider (``apps.license.providers``). The library annotates ``drm_packaged``.
+             */
             readonly encryption: string;
             readonly created_by: string | null;
             /** Format: date-time */
@@ -5431,6 +5555,10 @@ export interface components {
             readonly storage_bytes: number;
             readonly thumbnail_url: string | null;
             readonly poster_url: string | null;
+            /**
+             * @description How the current version is packaged: the Encrypted tier, or DRM keys from the
+             *     provider (``apps.license.providers``). The library annotates ``drm_packaged``.
+             */
             readonly encryption: string;
             readonly created_by: string | null;
             /** Format: date-time */
@@ -10517,6 +10645,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HeartbeatResponse"];
+                };
+            };
+        };
+    };
+    playback_integrity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrityRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["IntegrityRequest"];
+                "multipart/form-data": components["schemas"]["IntegrityRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrityResponse"];
                 };
             };
         };

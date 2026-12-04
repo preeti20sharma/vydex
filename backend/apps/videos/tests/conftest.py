@@ -101,7 +101,6 @@ class FakeTools:
         if name.startswith("ffprobe"):
             return json.dumps(self.probe)
         if name.startswith("packager"):
-            mpd = Path(cmd[cmd.index("--mpd_output") + 1])
             for spec in cmd[1:]:
                 if spec.startswith("in="):
                     init = re.search(r"init_segment=([^,]+)", spec)
@@ -110,7 +109,17 @@ class FakeTools:
                     seg.parent.mkdir(parents=True, exist_ok=True)
                     seg.write_bytes(b"init")
                     (seg.parent / "1.m4s").write_bytes(b"x" * 1000)
-            mpd.write_text("<MPD><ContentProtection/></MPD>")
+                    playlist = re.search(r"playlist_name=([^,]+)", spec)
+                    if playlist:
+                        (seg.parent / Path(playlist.group(1)).name).write_text(
+                            '#EXTM3U\n#EXT-X-KEY:METHOD=SAMPLE-AES,URI="skd://x"\n1.m4s\n'
+                        )
+            if "--mpd_output" in cmd:
+                mpd = Path(cmd[cmd.index("--mpd_output") + 1])
+                mpd.write_text("<MPD><ContentProtection/></MPD>")
+            if "--hls_master_playlist_output" in cmd:
+                master = Path(cmd[cmd.index("--hls_master_playlist_output") + 1])
+                master.write_text("#EXTM3U\n")
             return ""
         # ffmpeg
         out = Path(cmd[-1])

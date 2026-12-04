@@ -9,6 +9,7 @@
  * that iframe's window.
  */
 import {
+  type IntegrityPlatform,
   type PlayerCommand,
   type PlayerEvent,
   type PlayerState,
@@ -72,6 +73,15 @@ export class PlayerClient {
 
   setSpeed(rate: number): void {
     if (Number.isFinite(rate) && rate > 0) this.post({ type: 'setSpeed', rate });
+  }
+
+  /**
+   * Mobile SDKs: send an app integrity verdict token with the player's session (queued until
+   * ready). The player answers with an `integrity` event.
+   */
+  reportIntegrity(verdict: { platform: IntegrityPlatform; token: string; appId?: string }): void {
+    if (!verdict || typeof verdict.token !== 'string' || !verdict.token) return;
+    this.post({ type: 'integrity', ...verdict });
   }
 
   /** A height such as 720, or 'auto' for adaptive quality. */

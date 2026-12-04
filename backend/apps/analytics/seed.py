@@ -171,7 +171,28 @@ def _refusals(org: Organization, now: datetime) -> list[SecurityRow]:
                     blocked=True,
                 )
             )
+    # Mobile SDK integrity verdicts, recorded unverified in stub mode (apps.analytics.integrity).
+    for i, (user_id, platform, app) in enumerate(INTEGRITY):
+        rows.append(
+            SecurityRow(
+                org_id=str(org.pk),
+                reason="app_integrity",
+                ts=now - timedelta(days=i + 1, hours=3),
+                user_id=user_id,
+                ip="198.51.100.44",
+                country="IN",
+                user_agent="okhttp/4.12.0" if platform == "play_integrity" else "CFNetwork/1490",
+                detail=f"unverified {platform} app={app} token=demo{i:012d}",
+                blocked=False,
+            )
+        )
     return rows
+
+
+INTEGRITY = [
+    ("learner-0118", "play_integrity", "com.example.academy"),
+    ("learner-0204", "app_attest", "com.example.academy"),
+]
 
 
 # (viewer, rule, days ago, ip, country, user agent or "", blocked, detail)

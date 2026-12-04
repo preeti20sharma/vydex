@@ -2,10 +2,15 @@
 command lines, progress parsing and the seek-preview index. No I/O here, so all of it is unit tested
 without the binaries.
 
-Packages (MVP "Encrypted" tier, not DRM):
+Packages, "Encrypted" tier (no DRM provider configured):
   HLS   MPEG-TS segments, AES-128 full-segment encryption (FFmpeg's HLS muxer). Plays in Safari
         natively and everywhere else through Shaka Player.
   DASH  CMAF fMP4 segments, CENC with a raw key, signalled as ClearKey (Shaka Packager).
+
+Packages, "DRM" tier (a DRM provider supplies the keys, ``apps.license.providers``):
+  DASH  CMAF fMP4, ``cenc`` scheme, Widevine and PlayReady PSSH (``drm_dash_package_command``).
+  HLS   CMAF fMP4, ``cbcs`` scheme, FairPlay ``skd://`` key URI (``fairplay_hls_package_command``).
+
 Each package has its own content key.
 """
 
@@ -446,3 +451,112 @@ def parse_progress(line: str, duration: float) -> float | None:
     if duration <= 0:
         return None
     return max(0.0, min(1.0, seconds / duration))
+
+
+# ----------------------------------------------------------------------------- DRM packaging
+
+
+@dataclass(frozen=True)
+class DrmKey:
+    """A provider's key for one package, as Shaka Packager's raw-key options need it."""
+
+    kid_hex: str
+    key_hex: str
+    iv_hex: str = ""
+    pssh_hex: str = ""  # concatenated PSSH boxes from the provider; empty = packager makes them
+    key_uri: str = ""  # FairPlay ``skd://`` URI
+
+
+def _raw_key(key: DrmKey) -> list[str]:
+    return [
+        "--enable_raw_key_encryption",
+        "--keys",
+        f"label=:key_id={key.kid_hex}:key={key.key_hex}",
+    ]
+
+
+def drm_dash_package_command(
+    packager: str,
+    videos: list[tuple[Target, str]],
+    audio: str | None,
+    out_dir: str,
+    key: DrmKey,
+) -> list[str]:
+    """Shaka Packager: CMAF + MPD, ``cenc`` with the provider's key, Widevine and PlayReady.
+
+    With the provider's PSSH boxes (``--pssh``) the MPD carries exactly what its license
+    service expects; without them Shaka Packager writes its own Widevine and PlayReady boxes."""
+    streams = [
+        f"in={path},stream=video,init_segment={out_dir}/{t.rung.name}/init.mp4,"
+        f"segment_template={out_dir}/{t.rung.name}/$Number$.m4s"
+        for t, path in videos
+    ]
+    if audio:
+        streams.append(
+            f"in={audio},stream=audio,init_segment={out_dir}/audio/init.mp4,"
+            f"segment_template={out_dir}/audio/$Number$.m4s"
+        )
+    signalling = (
+        ["--pssh", key.pssh_hex] if key.pssh_hex else ["--protection_systems", "Widevine,PlayReady"]
+    )
+    return [
+        packager,
+        *streams,
+        "--segment_duration",
+        str(SEGMENT_SECONDS),
+        *_raw_key(key),
+        "--protection_scheme",
+        "cenc",
+        *signalling,
+        "--clear_lead",
+        "0",
+        "--mpd_output",
+        f"{out_dir}/manifest.mpd",
+    ]
+
+
+def fairplay_hls_package_command(
+    packager: str,
+    videos: list[tuple[Target, str]],
+    audio: str | None,
+    out_dir: str,
+    key: DrmKey,
+) -> list[str]:
+    """Shaka Packager: CMAF + HLS playlists, ``cbcs`` with the provider's key, signalled for
+    FairPlay (``KEYFORMAT="com.apple.streamingkeydelivery"``, ``URI="skd://..."``).
+
+    Writes ``{out_dir}/master.m3u8`` and ``{rung}/index.m3u8`` per rendition, so the media proxy
+    and the session see the same layout as the AES-128 HLS package."""
+    if not key.key_uri:
+        raise ValueError("FairPlay packaging needs the provider's skd:// key URI.")
+    streams = [
+        f"in={path},stream=video,init_segment={out_dir}/{t.rung.name}/init.mp4,"
+        f"segment_template={out_dir}/{t.rung.name}/$Number$.m4s,"
+        f"playlist_name={t.rung.name}/index.m3u8"
+        for t, path in videos
+    ]
+    if audio:
+        streams.append(
+            f"in={audio},stream=audio,init_segment={out_dir}/audio/init.mp4,"
+            f"segment_template={out_dir}/audio/$Number$.m4s,"
+            "playlist_name=audio/index.m3u8,hls_group_id=audio,hls_name=Audio"
+        )
+    iv = ["--iv", key.iv_hex] if key.iv_hex else []
+    return [
+        packager,
+        *streams,
+        "--segment_duration",
+        str(SEGMENT_SECONDS),
+        *_raw_key(key),
+        *iv,
+        "--protection_scheme",
+        "cbcs",
+        "--protection_systems",
+        "FairPlay",
+        "--hls_key_uri",
+        key.key_uri,
+        "--clear_lead",
+        "0",
+        "--hls_master_playlist_output",
+        f"{out_dir}/master.m3u8",
+    ]

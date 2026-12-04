@@ -1,0 +1,25 @@
+name: vaultstream_player
+description: >-
+  Flutter player for Vaultstream protected video (preview): the web player in a WebView with the
+  same profile and events, typed native-player and offline surfaces, and app integrity verdicts.
+version: 0.1.0-preview
+publish_to: none
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.0
+  webview_flutter: ^4.10.0
+  webview_flutter_android: ^4.3.0
+  webview_flutter_wkwebview: ^3.18.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter: {}

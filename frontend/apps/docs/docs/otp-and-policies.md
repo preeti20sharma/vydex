@@ -33,19 +33,19 @@ The answer is `{"otp": "...", "playbackInfo": "..."}`. Put both in the
 
 ## Fields
 
-| Field                 | Type                   | Meaning                                                                                                              |
-| --------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `ttl`                 | integer                | Seconds the OTP can start playback for, 30 to 604800 (7 days). Default 300. A session already running is not cut off |
-| `annotate`            | list, or a JSON string | Watermark layers (below)                                                                                             |
-| `watermarkTemplateId` | integer                | A watermark template saved in the dashboard's Player studio, instead of `annotate`                                   |
-| `whitelisthref`       | string or list         | Websites that may embed the player: `"example.com, *.example.org"` or `["example.com"]`                              |
-| `ipGeo`               | object                 | Country and IP rules (below)                                                                                         |
-| `userId`              | string, up to 128      | Your id for the viewer. Fills `{userId}` in the watermark                                                            |
-| `name`                | string, up to 100      | Fills `{name}`                                                                                                       |
-| `email`               | string, up to 254      | Fills `{email}`                                                                                                      |
-| `player`              | string                 | A player profile id from Player studio; otherwise the default profile is used                                        |
-| `policyId`            | string                 | Apply a saved [policy](#policies)                                                                                    |
-| `offline`             | object                 | Must be `{"allowed": false}` or left out. `true` is refused with `offline_unavailable` for now                       |
+| Field                 | Type                   | Meaning                                                                                                                                  |
+| --------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `ttl`                 | integer                | Seconds the OTP can start playback for, 30 to 604800 (7 days). Default 300. A session already running is not cut off                     |
+| `annotate`            | list, or a JSON string | Watermark layers (below)                                                                                                                 |
+| `watermarkTemplateId` | integer                | A watermark template saved in the dashboard's Player studio, instead of `annotate`                                                       |
+| `whitelisthref`       | string or list         | Websites that may embed the player: `"example.com, *.example.org"` or `["example.com"]`                                                  |
+| `ipGeo`               | object                 | Country and IP rules (below)                                                                                                             |
+| `userId`              | string, up to 128      | Your id for the viewer. Fills `{userId}` in the watermark                                                                                |
+| `name`                | string, up to 100      | Fills `{name}`                                                                                                                           |
+| `email`               | string, up to 254      | Fills `{email}`                                                                                                                          |
+| `player`              | string                 | A player profile id from Player studio; otherwise the default profile is used                                                            |
+| `policyId`            | string                 | Apply a saved [policy](#policies)                                                                                                        |
+| `offline`             | object                 | `{"allowed": true, "rentalSeconds": 86400}` allows offline downloads; needs DRM with persistent licenses ([DRM](/drm#offline-downloads)) |
 
 ### Domains
 
@@ -156,15 +156,15 @@ your organization (`409 duplicate_name`), and an organization can have up to 100
 
 The policy only fills in what the request leaves out. Any field the request sends wins, whole:
 
-| OTP request field                   | Policy field          | Rule                                                                       |
-| ----------------------------------- | --------------------- | -------------------------------------------------------------------------- |
-| `ttl`                               | `ttl`                 | The request's, else the policy's, else 300 seconds                         |
-| `whitelisthref`                     | `whitelisthref`       | The request's list replaces the policy's                                   |
-| `ipGeo`                             | `ipGeo`               | The request's object replaces the policy's; keys are not merged one by one |
-| `annotate` or `watermarkTemplateId` | watermark or template | Either request field replaces the policy's watermark                       |
-| `player`                            | `player`              | The request's, else the policy's                                           |
-| `userId`, `name`, `email`           | (none)                | Always from the request                                                    |
-| `offline`                           | `offline`             | `allowed: true` is refused for now                                         |
+| OTP request field                   | Policy field          | Rule                                                                                           |
+| ----------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------- |
+| `ttl`                               | `ttl`                 | The request's, else the policy's, else 300 seconds                                             |
+| `whitelisthref`                     | `whitelisthref`       | The request's list replaces the policy's                                                       |
+| `ipGeo`                             | `ipGeo`               | The request's object replaces the policy's; keys are not merged one by one                     |
+| `annotate` or `watermarkTemplateId` | watermark or template | Either request field replaces the policy's watermark                                           |
+| `player`                            | `player`              | The request's, else the policy's                                                               |
+| `userId`, `name`, `email`           | (none)                | Always from the request                                                                        |
+| `offline`                           | `offline`             | The request's, else the policy's; the policy's is dropped for a video that can't be downloaded |
 
 "Sends" means the field is present and not `null`. An empty string or list counts as sent, so
 `"whitelisthref": ""` drops the policy's domain rule for that one OTP. For example, with the
@@ -179,15 +179,17 @@ replaces the policy's whole object), for 900 seconds, with the policy's moving e
 
 ## Errors
 
-| Status | `code`                         | Meaning                                                                |
-| ------ | ------------------------------ | ---------------------------------------------------------------------- |
-| 400    | `invalid`                      | A field has the wrong type or range; `details` says which              |
-| 400    | `invalid_rules`                | A domain, country code or IP range could not be read                   |
-| 400    | `invalid_watermark`            | A watermark layer is invalid; the message says which                   |
-| 400    | `offline_unavailable`          | `offline.allowed` was `true`                                           |
-| 404    | `video_not_found`              | No such video in your organization, or it is in the trash              |
-| 404    | `policy_not_found`             | No such policy in your organization                                    |
-| 404    | `watermark_template_not_found` | No such watermark template                                             |
-| 404    | `player_not_found`             | No such player profile                                                 |
-| 409    | `video_not_ready`              | The video is still processing                                          |
-| 429    | `rate_limited`                 | Too many OTP requests; see [rate limits](/rate-limits-and-idempotency) |
+| Status | `code`                         | Meaning                                                                        |
+| ------ | ------------------------------ | ------------------------------------------------------------------------------ |
+| 400    | `invalid`                      | A field has the wrong type or range; `details` says which                      |
+| 400    | `invalid_rules`                | A domain, country code or IP range could not be read                           |
+| 400    | `invalid_watermark`            | A watermark layer is invalid; the message says which                           |
+| 400    | `invalid_offline`              | `offline` isn't `{"allowed": bool, "rentalSeconds": 3600-31536000}`            |
+| 400    | `offline_unavailable`          | Offline needs a DRM provider with persistent licenses and a DRM-packaged video |
+| 402    | `plan_feature_unavailable`     | Your plan doesn't include offline downloads                                    |
+| 404    | `video_not_found`              | No such video in your organization, or it is in the trash                      |
+| 404    | `policy_not_found`             | No such policy in your organization                                            |
+| 404    | `watermark_template_not_found` | No such watermark template                                                     |
+| 404    | `player_not_found`             | No such player profile                                                         |
+| 409    | `video_not_ready`              | The video is still processing                                                  |
+| 429    | `rate_limited`                 | Too many OTP requests; see [rate limits](/rate-limits-and-idempotency)         |
