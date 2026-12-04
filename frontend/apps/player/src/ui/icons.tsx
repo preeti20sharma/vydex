@@ -160,3 +160,8 @@ export const LockIcon = (p: IconProps) => (
     <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
   </Icon>
 );
+export const ChatIcon = (p: IconProps) => (
+  <Icon {...p} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+    <path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5Z" />
+  </Icon>
+);

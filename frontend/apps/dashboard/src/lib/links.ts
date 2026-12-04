@@ -18,6 +18,7 @@ export const DOCS = {
   analytics: '/analytics',
   piracy: '/piracy-protection',
   accountSecurity: '/account-security',
+  live: '/live-streaming',
   apiReference: '/api',
 } as const;
 

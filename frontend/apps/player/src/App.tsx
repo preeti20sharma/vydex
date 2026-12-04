@@ -7,6 +7,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 
 import { PlaybackError, type Session, startSession } from './api';
+import { errorTitle } from './errors';
 import { DemoMedia } from './media';
 import { type DisplayParams, isDemo, parseDisplayParams, parsePlayerParams } from './params';
 import { type CaptionTrack, Player, type PlayerSource } from './Player';
@@ -18,7 +19,7 @@ function Unavailable({ message, code }: { message: string; code?: string }) {
       role="alert"
       className="flex h-full flex-col items-center justify-center gap-2 bg-black p-6 text-center text-white"
     >
-      <p className="text-lg font-bold">Video unavailable</p>
+      <p className="text-lg font-bold">{errorTitle(code ?? '')}</p>
       <p className="max-w-sm text-sm text-white/70">{message}</p>
       {code && <p className="text-xs text-white/40">Code: {code}</p>}
     </div>

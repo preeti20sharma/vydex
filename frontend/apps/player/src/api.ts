@@ -16,6 +16,30 @@ export interface Chapter {
   title: string;
 }
 
+export type StreamStatus = 'idle' | 'live' | 'ended' | 'scheduled';
+
+/** A live session's broadcast: how far back viewers may go and how close to the edge to play. */
+export interface SessionLive {
+  streamId: string;
+  status: StreamStatus;
+  startedAt: string | null;
+  latencyMode: 'low' | 'normal';
+  segmentSeconds: number;
+  dvr: { enabled: boolean; window: number };
+}
+
+/** The live chat socket for this viewer (`url` already carries the token). */
+export interface SessionChat {
+  mode: 'anonymous' | 'authenticated' | 'off';
+  url: string;
+  token: string;
+  canSend: boolean;
+  needsName: boolean;
+  name: string | null;
+  slowMode: number;
+  maxLength: number;
+}
+
 export interface Session {
   sessionToken: string;
   expiresAt: string;
@@ -41,6 +65,18 @@ export interface Session {
   watermark: WatermarkLayer[];
   theme: Partial<PlayerTheme>;
   encryption: string;
+  /** Live streams: HLS only, no duration; VOD sessions send false and nulls below. */
+  isLive?: boolean;
+  /** Seconds viewers can rewind; 0 when DVR is off. */
+  dvrWindow?: number | null;
+  live?: SessionLive | null;
+  chat?: SessionChat | null;
+}
+
+/** The chat socket URL with the token, whether or not the server already put it there. */
+export function chatSocketUrl(chat: Pick<SessionChat, 'url' | 'token'>): string {
+  if (/[?&]token=/.test(chat.url)) return chat.url;
+  return `${chat.url}${chat.url.includes('?') ? '&' : '?'}token=${encodeURIComponent(chat.token)}`;
 }
 
 export class PlaybackError extends Error {

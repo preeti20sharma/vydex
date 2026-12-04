@@ -165,6 +165,19 @@ describe('Heartbeat', () => {
     t.heartbeat.destroy();
   });
 
+  it('marks live sessions with isLive and leaves VOD bodies as they were', async () => {
+    const vod = setup();
+    vod.heartbeat.playingNow();
+    await flush();
+    expect(vod.bodies()[0]).not.toHaveProperty('isLive');
+    vod.heartbeat.destroy();
+
+    const live = setup({ isLive: true });
+    live.heartbeat.playingNow();
+    await flush();
+    expect(live.bodies()[0]).toMatchObject({ event: 'start', isLive: true });
+  });
+
   it('reports errors with their code and message', async () => {
     const t = setup();
     t.heartbeat.error('network', 'The video stopped loading.');

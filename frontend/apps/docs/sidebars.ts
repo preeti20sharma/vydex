@@ -22,6 +22,7 @@ const sidebars: SidebarsConfig = {
       items: [
         'uploading',
         'otp-and-policies',
+        'live-streaming',
         'account-security',
         'analytics',
         'piracy-protection',

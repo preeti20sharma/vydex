@@ -18,7 +18,6 @@ import { TeamPage } from './pages/TeamPage';
 
 /** Pages that later phases build; each links here from the sidebar already. */
 const LATER: { path: string; title: string; description: string }[] = [
-  { path: 'live', title: 'Live', description: 'Create and run secure live streams.' },
   {
     path: 'integrations',
     title: 'Integrations',
@@ -81,6 +80,18 @@ export const routes: RouteObject[] = [
             path: 'player-studio',
             lazy: async () => ({
               Component: (await import('./pages/PlayerStudioPage')).PlayerStudioPage,
+            }),
+          },
+          {
+            path: 'live',
+            lazy: async () => ({
+              Component: (await import('./pages/live/LivePage')).LivePage,
+            }),
+          },
+          {
+            path: 'live/:id',
+            lazy: async () => ({
+              Component: (await import('./pages/live/StreamDetailPage')).StreamDetailPage,
             }),
           },
           {

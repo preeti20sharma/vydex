@@ -13,6 +13,10 @@ export function otpUrl(videoId: string): string {
   return `${API_URL}/v1/videos/${videoId}/otp`;
 }
 
+export function liveOtpUrl(streamId: string): string {
+  return `${API_URL}/v1/live/${streamId}/otp`;
+}
+
 const BODY = {
   ttl: 300,
   userId: 'user-1042',
@@ -21,8 +25,8 @@ const BODY = {
   annotate: [{ type: 'moving', text: '{email} {ip}', opacity: 0.5, size: 15, interval: 5000 }],
 };
 
-export function otpRequestSamples(videoId: string): CodeSample[] {
-  const url = otpUrl(videoId);
+/** `url` defaults to the video OTP endpoint; live streams pass `liveOtpUrl(streamId)`. */
+export function otpRequestSamples(videoId: string, url = otpUrl(videoId)): CodeSample[] {
   const json = JSON.stringify(BODY, null, 2);
   const jsonInline = JSON.stringify(BODY);
   const indent = (text: string, spaces: number) => text.split('\n').join(`\n${' '.repeat(spaces)}`);

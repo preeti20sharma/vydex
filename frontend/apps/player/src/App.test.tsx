@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from './App';
 
+const live = vi.hoisted(() => ({ range: { start: 0, end: 0 } }));
+
 vi.mock('./engine', () => ({
   createEngine: vi.fn(async () => ({
     qualities: () => [1080, 720],
@@ -11,6 +13,7 @@ vi.mock('./engine', () => ({
     isAuto: () => true,
     setQuality: vi.fn(),
     stats: () => ({ height: 720, bitrate: 2_000_000, droppedFrames: 0 }),
+    seekRange: () => live.range,
     destroy: vi.fn(async () => undefined),
   })),
   encryptedMediaAvailable: vi.fn(async () => true),
@@ -239,5 +242,168 @@ describe('player app', () => {
       }),
       '*',
     );
+  });
+});
+
+// ----------------------------------------------------------------------------- live streams
+
+const liveSession = {
+  ...session,
+  video: { id: 'stream1', title: 'Office hours', duration: null, width: null, height: null },
+  sources: {
+    ...session.sources,
+    dash: null,
+    hls: 'http://api/v1/playback/media/tok/hls/master.m3u8',
+  },
+  captions: [],
+  chapters: [],
+  isLive: true,
+  dvrWindow: 1800,
+  live: {
+    streamId: 'stream1',
+    status: 'live',
+    startedAt: '2026-12-04T10:00:00Z',
+    latencyMode: 'normal',
+    segmentSeconds: 4,
+    dvr: { enabled: true, window: 1800 },
+  },
+  chat: null as Record<string, unknown> | null,
+};
+
+class FakeSocket {
+  static all: FakeSocket[] = [];
+  readyState = 0;
+  sent: Record<string, unknown>[] = [];
+  onopen: ((e: Event) => void) | null = null;
+  onmessage: ((e: MessageEvent) => void) | null = null;
+  onclose: ((e: CloseEvent) => void) | null = null;
+  onerror: ((e: Event) => void) | null = null;
+  constructor(readonly url: string) {
+    FakeSocket.all.push(this);
+  }
+  send(data: string) {
+    this.sent.push(JSON.parse(data) as Record<string, unknown>);
+  }
+  close() {
+    this.readyState = 3;
+  }
+  receive(payload: unknown) {
+    this.onmessage?.({ data: JSON.stringify(payload) } as MessageEvent);
+  }
+}
+
+async function renderLive(body: object) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(JSON.stringify(body))),
+  );
+  const utils = render(<App search={`?otp=${otp}&playbackInfo=${info}`} />);
+  await waitFor(() => expect(utils.container.querySelector('video')).not.toBeNull());
+  await act(() => new Promise((r) => setTimeout(r, 10)));
+  return utils;
+}
+
+describe('live streams', () => {
+  beforeEach(() => {
+    live.range = { start: 0, end: 0 };
+    FakeSocket.all = [];
+  });
+
+  it('shows LIVE, a DVR scrubber and Go to live instead of a duration', async () => {
+    await renderLive(liveSession);
+    expect(screen.getByText('Live')).toBeInTheDocument();
+    expect(screen.queryByText(/\/ 0:00/)).not.toBeInTheDocument();
+    expect(screen.getByRole('slider', { name: 'Seek in the live stream' })).toBeInTheDocument();
+    expect(screen.queryByRole('slider', { name: 'Seek' })).not.toBeInTheDocument();
+
+    // The edge moves on: the viewer at 0 is now a minute behind.
+    live.range = { start: 0, end: 60 };
+    const goLive = await screen.findByRole('button', { name: /Go to live/ });
+    expect(screen.getByRole('slider', { name: 'Seek in the live stream' })).toHaveAttribute(
+      'aria-valuetext',
+      '1 minute behind live',
+    );
+    fireEvent.click(goLive);
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
+  });
+
+  it('hides the scrubber when DVR is off', async () => {
+    await renderLive({ ...liveSession, dvrWindow: 0 });
+    expect(screen.getByText('Live')).toBeInTheDocument();
+    expect(screen.queryByRole('slider', { name: /Seek/ })).not.toBeInTheDocument();
+  });
+
+  it('chats, and says when the stream has ended', async () => {
+    vi.stubGlobal('WebSocket', FakeSocket);
+    await renderLive({
+      ...liveSession,
+      chat: {
+        mode: 'anonymous',
+        url: 'ws://api/ws/live/stream1/chat?token=abc',
+        token: 'abc',
+        canSend: true,
+        needsName: true,
+        name: null,
+        slowMode: 0,
+        maxLength: 300,
+      },
+    });
+    const toggle = await screen.findByRole('button', { name: 'Show chat' });
+    const socket = FakeSocket.all[0]!;
+    expect(socket.url).toBe('ws://api/ws/live/stream1/chat?token=abc');
+    socket.readyState = 1;
+    act(() => {
+      socket.onopen?.(new Event('open'));
+      socket.receive({
+        type: 'hello',
+        role: 'viewer',
+        stream: { id: 'stream1', title: 'Office hours', status: 'live' },
+        chat: { mode: 'anonymous', slowMode: 0, maxLength: 300 },
+        me: { id: 'me', name: null, canSend: true, needsName: true, muted: false },
+        history: [
+          {
+            id: 1,
+            author: { id: 'h', name: 'Ada', role: 'moderator' },
+            text: '<script>x</script> hi',
+            createdAt: '2026-12-04T10:00:00Z',
+          },
+        ],
+        polls: [],
+      });
+    });
+    fireEvent.click(toggle);
+    const panel = await screen.findByRole('complementary', { name: 'Live chat' });
+    expect(panel).toHaveTextContent('<script>x</script> hi');
+    expect(panel.querySelector('script')).toBeNull();
+    expect(panel).toHaveTextContent('Host');
+
+    fireEvent.change(screen.getByLabelText(/Pick a display name/), { target: { value: 'Grace' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+    expect(socket.sent).toContainEqual({ type: 'set_name', name: 'Grace' });
+    act(() => socket.receive({ type: 'me', name: 'Grace' }));
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hello all' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(socket.sent).toContainEqual({ type: 'send', text: 'Hello all' });
+
+    act(() => socket.receive({ type: 'stream_status', status: 'ended' }));
+    expect(await screen.findByText('This stream has ended')).toBeInTheDocument();
+  });
+
+  it('explains a stream that has not started', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(
+            JSON.stringify({ code: 'stream_scheduled', message: 'This stream starts at 6 PM.' }),
+            { status: 409 },
+          ),
+        ),
+    );
+    render(<App search={`?otp=${otp}&playbackInfo=${info}`} />);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('This stream hasn’t started yet');
+    expect(alert).toHaveTextContent('This stream starts at 6 PM.');
   });
 });

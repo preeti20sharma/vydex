@@ -38,6 +38,8 @@ export interface HeartbeatOptions {
   onStop: (stop: HeartbeatStop) => void;
   /** Resolves to whether encrypted media (EME) is available; reported once known. */
   encryptedMedia?: () => Promise<boolean>;
+  /** A live stream: heartbeats say so (informational; the session already knows). */
+  isLive?: boolean;
   url?: string;
   fetch?: typeof fetch;
   sendBeacon?: (url: string, data: Blob) => boolean;
@@ -233,6 +235,7 @@ export class Heartbeat {
       bufferSeconds: Math.max(0, Math.round((snap.bufferSeconds || 0) * 10) / 10),
       droppedFrames: Math.max(0, Math.round(snap.droppedFrames || 0)),
       ...(error ? { error } : {}),
+      ...(this.opts.isLive ? { isLive: true } : {}),
       signals: clientSignals(this.eme, this.opts.win ?? window, this.opts.doc ?? document),
     };
   }

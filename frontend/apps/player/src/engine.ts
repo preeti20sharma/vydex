@@ -1,6 +1,7 @@
 /**
  * Loads the session's stream into the <video>: DASH with ClearKey when the browser supports it,
- * otherwise HLS with AES-128 (Shaka decrypts with WebCrypto). Shaka is loaded on demand so the
+ * otherwise HLS with AES-128 (Shaka decrypts with WebCrypto). Live streams are HLS only, with
+ * Shaka's live sync holding the playhead near the edge. Shaka is loaded on demand so the
  * player's first paint does not wait for it.
  *
  * Every license and key request carries the session token; in CDN delivery mode every request to
@@ -8,6 +9,7 @@
  */
 import type { Session } from './api';
 import { PlaybackError, withCdnQuery } from './api';
+import type { SeekRange } from './live';
 
 export interface Engine {
   /** Heights available, highest first. */
@@ -19,6 +21,8 @@ export interface Engine {
   setQuality(height: number | 'auto'): void;
   /** Rendition and health for heartbeats; bitrate in bits per second, 0 when unknown. */
   stats(): EngineStats;
+  /** What can be seeked to; for live streams, the DVR window ending at the live edge. */
+  seekRange(): SeekRange;
   destroy(): Promise<void>;
 }
 
@@ -74,6 +78,36 @@ export function encryptedMediaAvailable(): Promise<boolean> {
   return emeProbe;
 }
 
+/** The media element's own seekable window (native HLS). */
+function nativeSeekRange(video: HTMLVideoElement): SeekRange {
+  const ranges = video.seekable;
+  if (!ranges || ranges.length === 0) return { start: 0, end: 0 };
+  return { start: ranges.start(0), end: ranges.end(ranges.length - 1) };
+}
+
+/**
+ * Buffering and live-sync settings. VOD keeps the defaults it always had; low-latency live keeps
+ * a small buffer and a tight target, normal live sits about three segments behind the edge.
+ */
+export function streamingConfig(session: Pick<Session, 'isLive' | 'live'>) {
+  const retryParameters = { maxAttempts: 3 };
+  if (!session.isLive) return { bufferingGoal: 30, rebufferingGoal: 2, retryParameters };
+  const low = session.live?.latencyMode === 'low';
+  const segment = Math.max(1, session.live?.segmentSeconds || (low ? 1 : 4));
+  return {
+    bufferingGoal: low ? 6 : 20,
+    rebufferingGoal: low ? 0.5 : 2,
+    retryParameters: { maxAttempts: 5 },
+    liveSync: {
+      enabled: true,
+      targetLatency: low ? Math.max(3, segment * 3) : segment * 3,
+      targetLatencyTolerance: low ? 1 : segment,
+      maxPlaybackRate: 1.1,
+      minPlaybackRate: 0.95,
+    },
+  };
+}
+
 function droppedFrames(video: HTMLVideoElement): number {
   return video.getVideoPlaybackQuality?.().droppedVideoFrames ?? 0;
 }
@@ -122,6 +156,7 @@ function nativeHls(video: HTMLVideoElement, session: Session): Engine | null {
       bitrate: 0,
       droppedFrames: droppedFrames(video),
     }),
+    seekRange: () => nativeSeekRange(video),
     destroy: async () => {
       video.removeAttribute('src');
       video.load();
@@ -158,7 +193,7 @@ export async function createEngine(
     request.uris = request.uris.map((uri) => withCdnQuery(uri, session));
   });
   player.configure({
-    streaming: { bufferingGoal: 30, rebufferingGoal: 2, retryParameters: { maxAttempts: 3 } },
+    streaming: streamingConfig(session),
     abr: { enabled: true },
     drm: { servers: { 'org.w3.clearkey': session.license.clearkey } },
   });
@@ -181,7 +216,9 @@ export async function createEngine(
     events.onError(describeShakaError(detail));
   });
 
-  const { dash, hls } = session.sources;
+  const { hls } = session.sources;
+  // Live broadcasts are packaged as HLS only.
+  const dash = session.isLive ? null : session.sources.dash;
   let loaded = false;
   if (dash && (await clearKeySupported())) {
     try {
@@ -239,6 +276,10 @@ export async function createEngine(
           ? stats.droppedFrames
           : droppedFrames(video),
       };
+    },
+    seekRange: () => {
+      const range = player.seekRange();
+      return { start: range.start, end: range.end };
     },
     // The player may tear the engine down early (a blocked viewer) and again on unmount.
     destroy: () => (destroyed ??= player.destroy()),

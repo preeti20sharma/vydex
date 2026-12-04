@@ -7,6 +7,8 @@ import type {
 import {
   type CSSProperties,
   type KeyboardEvent,
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -17,14 +19,27 @@ import {
 import { type Chapter, PlaybackError, type Session, withCdnQuery } from './api';
 import { type Bridge, createBridge } from './bridge';
 import { chapterAt } from './chapters';
+import type { ChatClient } from './chat/client';
 import { createEngine, type Engine, encryptedMediaAvailable } from './engine';
+import { errorTitle } from './errors';
 import { formatTime, qualityLabel } from './format';
 import { Heartbeat } from './heartbeat';
+import {
+  behindLive,
+  clampToRange,
+  EMPTY_RANGE,
+  isAtLiveEdge,
+  liveTolerance,
+  type SeekRange,
+  timeAtFraction,
+  validRange,
+} from './live';
 import type { DemoMedia, MediaLike } from './media';
 import type { DisplayParams } from './params';
 import {
   AirPlayIcon,
   CaptionsIcon,
+  ChatIcon,
   CloseIcon,
   FullscreenIcon,
   LockIcon,
@@ -37,6 +52,7 @@ import {
   SkipIcon,
   VolumeIcon,
 } from './ui/icons';
+import { LiveBadge, LiveScrubber } from './ui/LiveControls';
 import { Menu, type MenuItem } from './ui/Menu';
 import { ProgressBar } from './ui/ProgressBar';
 import { useMediaState } from './useMediaState';
@@ -56,6 +72,12 @@ export type PlayerSource =
   | { kind: 'demo'; media: DemoMedia; tracks: CaptionTrack[]; chapters: Chapter[]; title: string };
 
 type MenuName = 'settings' | 'speed' | 'quality' | 'captions' | null;
+
+// Chat and polls load only for live streams that have them, so videos don't pay for them.
+const ChatPanel = lazy(() => import('./chat/ChatPanel').then((m) => ({ default: m.ChatPanel })));
+const PollOverlay = lazy(() => import('./chat/PollCard').then((m) => ({ default: m.PollOverlay })));
+/** Below this width the chat covers the video instead of sitting beside it. */
+const COMPACT_WIDTH = 640;
 
 const HIDE_CONTROLS_MS = 2600;
 const RESUME_MIN_SECONDS = 10;
@@ -174,6 +196,20 @@ export function Player({
   const state = useMediaState(media);
 
   const session = source.kind === 'session' ? source.session : null;
+  const isLive = !!session?.isLive;
+  const dvrWindow = isLive ? Math.max(0, session?.dvrWindow ?? 0) : 0;
+  const tolerance = liveTolerance(
+    session?.live?.segmentSeconds ?? 4,
+    session?.live?.latencyMode ?? 'normal',
+  );
+  const chatConfig = isLive && session?.chat && session.chat.mode !== 'off' ? session.chat : null;
+  const [range, setRange] = useState<SeekRange>(EMPTY_RANGE);
+  const [streamEnded, setStreamEnded] = useState(false);
+  const [keepWatching, setKeepWatching] = useState(false);
+  const [chatClient, setChatClient] = useState<ChatClient | null>(null);
+  /** null: the default for the player's size (open beside the video, closed when it would cover it). */
+  const [chatOpen, setChatOpen] = useState<boolean | null>(null);
+  const [compact, setCompact] = useState(false);
   const chapters = theme.chapters
     ? session
       ? session.chapters
@@ -264,10 +300,73 @@ export function Player({
     };
   }, [source, params.speed, params.startTime]);
 
+  // ------------------------------------------------------------------ live: edge, chat, end
+  const currentRange = useCallback(
+    (): SeekRange => engineRef.current?.seekRange() ?? EMPTY_RANGE,
+    [],
+  );
+  useEffect(() => {
+    if (!isLive || !ready) return;
+    // The edge moves even while paused, so poll rather than wait for media events.
+    const update = () => {
+      const next = currentRange();
+      setRange((prev) => (prev.start === next.start && prev.end === next.end ? prev : next));
+    };
+    update();
+    const timer = setInterval(update, 500);
+    return () => clearInterval(timer);
+  }, [isLive, ready, currentRange]);
+
+  useEffect(() => {
+    if (!isLive || !media) return;
+    // An ended live playlist (the broadcast stopped) plays out to the end.
+    const onEnded = () => setStreamEnded(true);
+    media.addEventListener('ended', onEnded);
+    return () => media.removeEventListener('ended', onEnded);
+  }, [isLive, media]);
+
+  useEffect(() => {
+    if (!chatConfig) return;
+    let cancelled = false;
+    let client: ChatClient | null = null;
+    let unsubscribe: (() => void) | undefined;
+    void import('./chat/client').then(({ ChatClient: Client }) => {
+      if (cancelled) return;
+      const created = new Client({ chat: chatConfig });
+      client = created;
+      unsubscribe = created.subscribe(() => {
+        const status = created.getState().streamStatus;
+        if (status === 'ended') setStreamEnded(true);
+      });
+      created.connect();
+      setChatClient(created);
+    });
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+      client?.destroy();
+      setChatClient(null);
+    };
+  }, [chatConfig]);
+
+  useEffect(() => {
+    const el = root.current;
+    if (!isLive || !el) return;
+    const measure = () => setCompact(el.clientWidth < COMPACT_WIDTH);
+    measure();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isLive]);
+
   // ------------------------------------------------------------------ start: resume, autoplay
   useEffect(() => {
     if (!ready || !media) return;
-    const videoId = session?.video.id;
+    const videoId = isLive ? undefined : session?.video.id;
     const saved =
       videoId && theme.autoResume !== 'off' && !params.startTime ? loadResume(videoId) : null;
     if (saved && theme.autoResume === 'auto') media.currentTime = saved;
@@ -332,7 +431,8 @@ export function Player({
     if (!media) return;
     let lastSent = 0;
     let lastSaved = 0;
-    const videoId = session?.video.id;
+    // Live streams have nowhere to resume to.
+    const videoId = session && !session.isLive ? session.video.id : undefined;
     const send = bridgeRef.current;
     const onPlay = () => {
       setResumeAt(null);
@@ -380,6 +480,7 @@ export function Player({
     const heartbeat = new Heartbeat({
       sessionToken: session.sessionToken,
       encryptedMedia: encryptedMediaAvailable,
+      isLive: !!session.isLive,
       snapshot: () => {
         const stats = engineRef.current?.stats();
         return {
@@ -504,7 +605,17 @@ export function Player({
   };
   const seekTo = (time: number) => {
     if (!media) return;
+    if (isLive) {
+      media.currentTime = clampToRange(currentRange(), time);
+      return;
+    }
     media.currentTime = Math.min(Math.max(0, time), state.duration || time);
+  };
+  const goLive = () => {
+    if (!media) return;
+    const edge = currentRange();
+    if (validRange(edge)) media.currentTime = edge.end;
+    media.play().catch(() => undefined);
   };
   const skip = (delta: number) => seekTo((media?.currentTime ?? 0) + delta);
   const setVolume = (value: number) => {
@@ -580,6 +691,14 @@ export function Player({
         setSearchOpen(false);
       },
     };
+    if (/^[0-9]$/.test(key) && isLive) {
+      // Number keys jump through the DVR window, if there is one.
+      if (dvrWindow > 0) {
+        event.preventDefault();
+        seekTo(timeAtFraction(currentRange(), Number(key) / 10));
+      }
+      return;
+    }
     if (/^[0-9]$/.test(key) && state.duration) {
       event.preventDefault();
       seekTo((Number(key) / 10) * state.duration);
@@ -701,12 +820,23 @@ export function Player({
     (active || state.paused || menu !== null || scrubbing || searchOpen);
   const showBigPlay =
     customControls && !error && ready && state.paused && !state.ended && resumeAt === null;
-  const showEnd = customControls && !error && state.ended && !params.loop;
-  const timeText = theme.timeText && (
-    <span className="whitespace-nowrap px-1 text-xs tabular-nums text-white/90 sm:text-sm">
-      {formatTime(state.currentTime)}{' '}
-      <span className="text-white/50">/ {formatTime(state.duration)}</span>
-    </span>
+  const showEnd = customControls && !error && state.ended && !params.loop && !isLive;
+  const showChat = !!chatClient && (chatOpen ?? !compact);
+  const chatBeside = showChat && !compact;
+  const behind = behindLive(range, state.currentTime);
+  const timeText = isLive ? (
+    <LiveBadge
+      atEdge={isAtLiveEdge(range, state.currentTime, tolerance)}
+      behind={behind}
+      onGoLive={goLive}
+    />
+  ) : (
+    theme.timeText && (
+      <span className="whitespace-nowrap px-1 text-xs tabular-nums text-white/90 sm:text-sm">
+        {formatTime(state.currentTime)}{' '}
+        <span className="text-white/50">/ {formatTime(state.duration)}</span>
+      </span>
+    )
   );
   const pipAvailable =
     session &&
@@ -739,379 +869,444 @@ export function Player({
       onContextMenu={(event) => event.preventDefault()}
       data-controls={controlsShown ? 'shown' : 'hidden'}
     >
-      {source.kind === 'session' ? (
-        <video
-          ref={videoRef}
-          className="absolute inset-0 h-full w-full object-contain"
-          playsInline
-          preload="metadata"
-          poster={session?.poster ? withCdnQuery(session.poster, session) : undefined}
-          loop={params.loop}
-          controls={params.controls === 'native'}
-          controlsList="nodownload noremoteplayback"
-          disablePictureInPicture={!theme.pictureInPicture}
-          aria-label={session?.video.title ?? 'Video'}
-        />
-      ) : (
-        <div
-          className="absolute inset-0 flex items-center justify-center"
-          style={{
-            background: `radial-gradient(120% 90% at 20% 10%, ${rgba(primary, 0.55)}, transparent 55%), radial-gradient(90% 80% at 90% 90%, rgba(99,102,241,0.45), transparent 60%), #0b0f14`,
-          }}
-        >
-          <span className="rounded-full bg-black/30 px-3 py-1 text-xs uppercase tracking-widest text-white/70">
-            {source.title}
-          </span>
-        </div>
-      )}
-
-      {customControls && (
-        <div
-          className="absolute inset-0"
-          onClick={() => {
-            if (menu || searchOpen) {
-              setMenu(null);
-              return;
-            }
-            togglePlay();
-          }}
-          onDoubleClick={() => theme.fullscreen && toggleFullscreen()}
-        />
-      )}
-
-      {activeCue && (
-        <div
-          className={`pointer-events-none absolute inset-x-0 flex justify-center px-[6%] transition-[bottom] ${controlsShown ? 'bottom-20' : 'bottom-6'}`}
-          aria-live="off"
-        >
-          <span
-            className="whitespace-pre-line rounded px-2 py-0.5 text-center leading-snug"
+      {/* The stage: the whole player, or what the chat column leaves of it. */}
+      <div
+        className="absolute inset-0"
+        style={chatBeside ? { right: 'min(20rem, 40%)' } : undefined}
+      >
+        {source.kind === 'session' ? (
+          <video
+            ref={videoRef}
+            className="absolute inset-0 h-full w-full object-contain"
+            playsInline
+            preload="metadata"
+            poster={session?.poster ? withCdnQuery(session.poster, session) : undefined}
+            loop={params.loop}
+            controls={params.controls === 'native'}
+            controlsList="nodownload noremoteplayback"
+            disablePictureInPicture={!theme.pictureInPicture}
+            aria-label={session?.video.title ?? 'Video'}
+          />
+        ) : (
+          <div
+            className="absolute inset-0 flex items-center justify-center"
             style={{
-              color: theme.captionColor,
-              backgroundColor: rgba(theme.captionBackground, theme.captionBackgroundOpacity),
-              fontSize: CAPTION_SIZES[theme.captionSize],
+              background: `radial-gradient(120% 90% at 20% 10%, ${rgba(primary, 0.55)}, transparent 55%), radial-gradient(90% 80% at 90% 90%, rgba(99,102,241,0.45), transparent 60%), #0b0f14`,
             }}
           >
-            {activeCue.text}
-          </span>
-        </div>
-      )}
-
-      {theme.logoUrl && !lite && (
-        <a
-          href={theme.logoLink || undefined}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`absolute z-20 block max-h-[12%] max-w-[22%] opacity-80 transition hover:opacity-100 ${
-            {
-              'top-left': 'left-3 top-3',
-              'top-right': 'right-3 top-3',
-              'bottom-left': 'bottom-16 left-3',
-              'bottom-right': 'bottom-16 right-3',
-            }[theme.logoPosition]
-          }`}
-          onClick={(event) => {
-            event.stopPropagation();
-            if (!theme.logoLink) event.preventDefault();
-          }}
-        >
-          <img src={theme.logoUrl} alt="" className="max-h-12 w-auto" />
-        </a>
-      )}
-
-      {!ready && !error && (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center">
-          <div
-            className="size-10 animate-spin rounded-full border-2 border-white/20 border-t-[var(--vs-primary)]"
-            role="status"
-            aria-label="Loading"
-          />
-        </div>
-      )}
-      {ready && state.waiting && !state.paused && !error && (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center">
-          <div
-            className="size-10 animate-spin rounded-full border-2 border-white/20 border-t-[var(--vs-primary)]"
-            role="status"
-            aria-label="Buffering"
-          />
-        </div>
-      )}
-
-      {showBigPlay && (
-        <button
-          type="button"
-          aria-label="Play"
-          onClick={(event) => {
-            event.stopPropagation();
-            togglePlay();
-          }}
-          className={`absolute left-1/2 top-1/2 z-10 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center bg-[var(--vs-primary)] text-3xl text-white shadow-lg transition hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:size-20 sm:text-4xl ${SHAPES[theme.playButtonShape]}`}
-        >
-          <PlayIcon className="translate-x-0.5" />
-        </button>
-      )}
-
-      {resumeAt !== null && !error && (
-        <div
-          className="absolute inset-x-0 bottom-20 z-20 flex justify-center px-4"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="flex flex-wrap items-center gap-3 rounded-lg bg-black/80 px-4 py-3 text-sm shadow-xl ring-1 ring-white/10">
-            <span>Continue from {formatTime(resumeAt)}?</span>
-            <button
-              type="button"
-              className="rounded-md bg-[var(--vs-primary)] px-3 py-1.5 font-semibold"
-              onClick={() => {
-                if (media) {
-                  media.currentTime = resumeAt;
-                  media.play().catch(() => undefined);
-                }
-                setResumeAt(null);
-              }}
-            >
-              Resume
-            </button>
-            <button
-              type="button"
-              className="rounded-md px-3 py-1.5 text-white/80 hover:bg-white/10"
-              onClick={() => {
-                setResumeAt(null);
-                if (media) {
-                  media.currentTime = 0;
-                  media.play().catch(() => undefined);
-                }
-              }}
-            >
-              Start over
-            </button>
+            <span className="rounded-full bg-black/30 px-3 py-1 text-xs uppercase tracking-widest text-white/70">
+              {source.title}
+            </span>
           </div>
-        </div>
-      )}
+        )}
 
-      {showEnd && (
-        <div
-          className="absolute inset-0 z-20 grid place-items-center bg-black/70 p-6 text-center"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="flex max-w-md flex-col items-center gap-4">
-            {theme.endScreen.enabled && theme.endScreen.text && (
-              <p className="text-lg font-semibold sm:text-2xl">{theme.endScreen.text}</p>
-            )}
-            <div className="flex flex-wrap justify-center gap-3">
-              {theme.endScreen.enabled && theme.endScreen.buttonUrl && (
-                <a
-                  href={theme.endScreen.buttonUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="rounded-lg bg-[var(--vs-primary)] px-5 py-2.5 font-semibold text-white"
-                >
-                  {theme.endScreen.buttonLabel || 'Learn more'}
-                </a>
+        {customControls && (
+          <div
+            className="absolute inset-0"
+            onClick={() => {
+              if (menu || searchOpen) {
+                setMenu(null);
+                return;
+              }
+              togglePlay();
+            }}
+            onDoubleClick={() => theme.fullscreen && toggleFullscreen()}
+          />
+        )}
+
+        {activeCue && (
+          <div
+            className={`pointer-events-none absolute inset-x-0 flex justify-center px-[6%] transition-[bottom] ${controlsShown ? 'bottom-20' : 'bottom-6'}`}
+            aria-live="off"
+          >
+            <span
+              className="whitespace-pre-line rounded px-2 py-0.5 text-center leading-snug"
+              style={{
+                color: theme.captionColor,
+                backgroundColor: rgba(theme.captionBackground, theme.captionBackgroundOpacity),
+                fontSize: CAPTION_SIZES[theme.captionSize],
+              }}
+            >
+              {activeCue.text}
+            </span>
+          </div>
+        )}
+
+        {theme.logoUrl && !lite && (
+          <a
+            href={theme.logoLink || undefined}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`absolute z-20 block max-h-[12%] max-w-[22%] opacity-80 transition hover:opacity-100 ${
+              {
+                'top-left': 'left-3 top-3',
+                'top-right': 'right-3 top-3',
+                'bottom-left': 'bottom-16 left-3',
+                'bottom-right': 'bottom-16 right-3',
+              }[theme.logoPosition]
+            }`}
+            onClick={(event) => {
+              event.stopPropagation();
+              if (!theme.logoLink) event.preventDefault();
+            }}
+          >
+            <img src={theme.logoUrl} alt="" className="max-h-12 w-auto" />
+          </a>
+        )}
+
+        {!ready && !error && (
+          <div className="pointer-events-none absolute inset-0 grid place-items-center">
+            <div
+              className="size-10 animate-spin rounded-full border-2 border-white/20 border-t-[var(--vs-primary)]"
+              role="status"
+              aria-label="Loading"
+            />
+          </div>
+        )}
+        {ready && state.waiting && !state.paused && !error && (
+          <div className="pointer-events-none absolute inset-0 grid place-items-center">
+            <div
+              className="size-10 animate-spin rounded-full border-2 border-white/20 border-t-[var(--vs-primary)]"
+              role="status"
+              aria-label="Buffering"
+            />
+          </div>
+        )}
+
+        {showBigPlay && (
+          <button
+            type="button"
+            aria-label="Play"
+            onClick={(event) => {
+              event.stopPropagation();
+              togglePlay();
+            }}
+            className={`absolute left-1/2 top-1/2 z-10 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center bg-[var(--vs-primary)] text-3xl text-white shadow-lg transition hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:size-20 sm:text-4xl ${SHAPES[theme.playButtonShape]}`}
+          >
+            <PlayIcon className="translate-x-0.5" />
+          </button>
+        )}
+
+        {resumeAt !== null && !error && (
+          <div
+            className="absolute inset-x-0 bottom-20 z-20 flex justify-center px-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex flex-wrap items-center gap-3 rounded-lg bg-black/80 px-4 py-3 text-sm shadow-xl ring-1 ring-white/10">
+              <span>Continue from {formatTime(resumeAt)}?</span>
+              <button
+                type="button"
+                className="rounded-md bg-[var(--vs-primary)] px-3 py-1.5 font-semibold"
+                onClick={() => {
+                  if (media) {
+                    media.currentTime = resumeAt;
+                    media.play().catch(() => undefined);
+                  }
+                  setResumeAt(null);
+                }}
+              >
+                Resume
+              </button>
+              <button
+                type="button"
+                className="rounded-md px-3 py-1.5 text-white/80 hover:bg-white/10"
+                onClick={() => {
+                  setResumeAt(null);
+                  if (media) {
+                    media.currentTime = 0;
+                    media.play().catch(() => undefined);
+                  }
+                }}
+              >
+                Start over
+              </button>
+            </div>
+          </div>
+        )}
+
+        {showEnd && (
+          <div
+            className="absolute inset-0 z-20 grid place-items-center bg-black/70 p-6 text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex max-w-md flex-col items-center gap-4">
+              {theme.endScreen.enabled && theme.endScreen.text && (
+                <p className="text-lg font-semibold sm:text-2xl">{theme.endScreen.text}</p>
               )}
-              {theme.replayAtEnd && (
+              <div className="flex flex-wrap justify-center gap-3">
+                {theme.endScreen.enabled && theme.endScreen.buttonUrl && (
+                  <a
+                    href={theme.endScreen.buttonUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-lg bg-[var(--vs-primary)] px-5 py-2.5 font-semibold text-white"
+                  >
+                    {theme.endScreen.buttonLabel || 'Learn more'}
+                  </a>
+                )}
+                {theme.replayAtEnd && (
+                  <button
+                    type="button"
+                    className="flex items-center gap-2 rounded-lg bg-white/15 px-5 py-2.5 font-semibold hover:bg-white/25"
+                    onClick={() => {
+                      if (media) {
+                        media.currentTime = 0;
+                        media.play().catch(() => undefined);
+                      }
+                    }}
+                  >
+                    <ReplayIcon /> Replay
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isLive && streamEnded && !keepWatching && !error && (
+          <div
+            role="status"
+            className="absolute inset-0 z-40 grid place-items-center bg-black/80 p-6 text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex max-w-sm flex-col items-center gap-2">
+              <p className="text-lg font-bold sm:text-2xl">This stream has ended</p>
+              <p className="text-sm text-white/75">Thanks for watching.</p>
+              {!state.ended && (
                 <button
                   type="button"
-                  className="flex items-center gap-2 rounded-lg bg-white/15 px-5 py-2.5 font-semibold hover:bg-white/25"
-                  onClick={() => {
-                    if (media) {
-                      media.currentTime = 0;
-                      media.play().catch(() => undefined);
-                    }
-                  }}
+                  className="mt-2 rounded-lg bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--vs-primary)]"
+                  onClick={() => setKeepWatching(true)}
                 >
-                  <ReplayIcon /> Replay
+                  Keep watching
                 </button>
               )}
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {searchOpen && (
-        <aside
-          className="absolute bottom-16 right-2 top-2 z-40 flex w-[min(20rem,calc(100%-1rem))] flex-col rounded-lg bg-black/85 text-sm shadow-xl ring-1 ring-white/10 backdrop-blur"
-          aria-label="Search captions"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="flex items-center gap-2 border-b border-white/10 p-2">
-            <SearchIcon className="shrink-0 text-white/60" />
-            <input
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search what's said"
-              aria-label="Search captions"
-              className="min-w-0 flex-1 bg-transparent py-1 text-white placeholder:text-white/40 focus:outline-none"
-            />
-            <IconButton label="Close search" onClick={() => setSearchOpen(false)}>
-              <CloseIcon />
-            </IconButton>
-          </div>
-          <ul className="flex-1 overflow-y-auto p-1">
-            {query.trim().length >= 2 && matches.length === 0 && (
-              <li className="px-2 py-3 text-white/50">No matches.</li>
+        {chatClient && !error && (
+          <Suspense fallback={null}>
+            <PollOverlay client={chatClient} />
+          </Suspense>
+        )}
+
+        {searchOpen && (
+          <aside
+            className="absolute bottom-16 right-2 top-2 z-40 flex w-[min(20rem,calc(100%-1rem))] flex-col rounded-lg bg-black/85 text-sm shadow-xl ring-1 ring-white/10 backdrop-blur"
+            aria-label="Search captions"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2 border-b border-white/10 p-2">
+              <SearchIcon className="shrink-0 text-white/60" />
+              <input
+                autoFocus
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search what's said"
+                aria-label="Search captions"
+                className="min-w-0 flex-1 bg-transparent py-1 text-white placeholder:text-white/40 focus:outline-none"
+              />
+              <IconButton label="Close search" onClick={() => setSearchOpen(false)}>
+                <CloseIcon />
+              </IconButton>
+            </div>
+            <ul className="flex-1 overflow-y-auto p-1">
+              {query.trim().length >= 2 && matches.length === 0 && (
+                <li className="px-2 py-3 text-white/50">No matches.</li>
+              )}
+              {matches.map((cue) => (
+                <li key={`${cue.start}-${cue.text}`}>
+                  <button
+                    type="button"
+                    className="flex w-full gap-2 rounded px-2 py-1.5 text-left hover:bg-white/10"
+                    onClick={() => seekTo(cue.start)}
+                  >
+                    <span className="shrink-0 tabular-nums text-[var(--vs-primary)]">
+                      {formatTime(cue.start)}
+                    </span>
+                    <span className="text-white/85">{cue.text}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        )}
+
+        {customControls && (
+          <div
+            className={`absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/80 via-black/40 to-transparent pt-8 transition-opacity duration-200 ${controlsShown ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {theme.progressBar && isLive && dvrWindow > 0 && (
+              <LiveScrubber
+                range={range}
+                currentTime={state.currentTime}
+                tolerance={tolerance}
+                onSeek={seekTo}
+                onScrubStart={() => setScrubbing(true)}
+                onScrubEnd={() => setScrubbing(false)}
+                step={10}
+              />
             )}
-            {matches.map((cue) => (
-              <li key={`${cue.start}-${cue.text}`}>
+            {theme.progressBar && !isLive && (
+              <ProgressBar
+                currentTime={state.currentTime}
+                duration={state.duration}
+                bufferedEnd={state.bufferedEnd}
+                chapters={chapters}
+                thumbnails={thumbnails}
+                thumbnailUrl={(url) => (session ? withCdnQuery(url, session) : url)}
+                onSeek={seekTo}
+                onScrubStart={() => setScrubbing(true)}
+                onScrubEnd={() => setScrubbing(false)}
+                step={5}
+              />
+            )}
+            <div className="flex items-center gap-0.5 px-2 pb-2 pt-1 sm:gap-1">
+              <IconButton
+                label={state.paused || state.ended ? 'Play' : 'Pause'}
+                onClick={togglePlay}
+              >
+                {state.ended ? <ReplayIcon /> : state.paused ? <PlayIcon /> : <PauseIcon />}
+              </IconButton>
+              {theme.skipButtons && !lite && (!isLive || dvrWindow > 0) && (
+                <>
+                  <IconButton
+                    label={`Back ${theme.skipSeconds} seconds`}
+                    onClick={() => skip(-theme.skipSeconds)}
+                  >
+                    <SkipIcon seconds={theme.skipSeconds} />
+                  </IconButton>
+                  <IconButton
+                    label={`Forward ${theme.skipSeconds} seconds`}
+                    onClick={() => skip(theme.skipSeconds)}
+                  >
+                    <SkipIcon seconds={theme.skipSeconds} forward />
+                  </IconButton>
+                </>
+              )}
+              {theme.volumeControl && !lite && (
+                <div className="group/vol flex items-center">
+                  <IconButton
+                    label={state.muted || state.volume === 0 ? 'Unmute' : 'Mute'}
+                    onClick={toggleMute}
+                  >
+                    <VolumeIcon level={state.muted ? 0 : state.volume} />
+                  </IconButton>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={state.muted ? 0 : state.volume}
+                    onChange={(e) => setVolume(Number(e.target.value))}
+                    aria-label="Volume"
+                    className="hidden h-1 w-0 cursor-pointer accent-[var(--vs-primary)] opacity-0 transition-[width,opacity] group-focus-within/vol:w-20 group-focus-within/vol:opacity-100 group-hover/vol:w-20 group-hover/vol:opacity-100 sm:block"
+                  />
+                </div>
+              )}
+              {theme.durationPosition === 'left' && timeText}
+              {currentChapter && !lite && (
+                <span className="hidden min-w-0 truncate px-1 text-xs text-white/70 sm:inline">
+                  · {currentChapter.title}
+                </span>
+              )}
+              <div className="flex-1" />
+              {theme.durationPosition === 'right' && timeText}
+              {theme.captionSearch && tracks.length > 0 && !lite && (
+                <IconButton
+                  label="Search captions"
+                  onClick={() => setSearchOpen((v) => !v)}
+                  pressed={searchOpen}
+                >
+                  <SearchIcon />
+                </IconButton>
+              )}
+              {canCaptions && (
+                <IconButton
+                  label={trackId ? 'Turn captions off' : 'Turn captions on'}
+                  onClick={
+                    theme.settingsMenu
+                      ? toggleCaptions
+                      : () => setMenu(menu === 'captions' ? null : 'captions')
+                  }
+                  pressed={!!trackId}
+                >
+                  <CaptionsIcon on={!!trackId} />
+                </IconButton>
+              )}
+              {!theme.settingsMenu && canSpeed && (
                 <button
                   type="button"
-                  className="flex w-full gap-2 rounded px-2 py-1.5 text-left hover:bg-white/10"
-                  onClick={() => seekTo(cue.start)}
+                  aria-label="Playback speed"
+                  aria-expanded={menu === 'speed'}
+                  onClick={() => setMenu(menu === 'speed' ? null : 'speed')}
+                  className="h-9 rounded-md px-2 text-sm font-semibold tabular-nums hover:bg-white/15"
                 >
-                  <span className="shrink-0 tabular-nums text-[var(--vs-primary)]">
-                    {formatTime(cue.start)}
-                  </span>
-                  <span className="text-white/85">{cue.text}</span>
+                  {state.rate}×
                 </button>
-              </li>
-            ))}
-          </ul>
-        </aside>
-      )}
-
-      {customControls && (
-        <div
-          className={`absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/80 via-black/40 to-transparent pt-8 transition-opacity duration-200 ${controlsShown ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {theme.progressBar && (
-            <ProgressBar
-              currentTime={state.currentTime}
-              duration={state.duration}
-              bufferedEnd={state.bufferedEnd}
-              chapters={chapters}
-              thumbnails={thumbnails}
-              thumbnailUrl={(url) => (session ? withCdnQuery(url, session) : url)}
-              onSeek={seekTo}
-              onScrubStart={() => setScrubbing(true)}
-              onScrubEnd={() => setScrubbing(false)}
-              step={5}
-            />
-          )}
-          <div className="flex items-center gap-0.5 px-2 pb-2 pt-1 sm:gap-1">
-            <IconButton label={state.paused || state.ended ? 'Play' : 'Pause'} onClick={togglePlay}>
-              {state.ended ? <ReplayIcon /> : state.paused ? <PlayIcon /> : <PauseIcon />}
-            </IconButton>
-            {theme.skipButtons && !lite && (
-              <>
-                <IconButton
-                  label={`Back ${theme.skipSeconds} seconds`}
-                  onClick={() => skip(-theme.skipSeconds)}
+              )}
+              {!theme.settingsMenu && canQuality && (
+                <button
+                  type="button"
+                  aria-label="Quality"
+                  aria-expanded={menu === 'quality'}
+                  onClick={() => setMenu(menu === 'quality' ? null : 'quality')}
+                  className="h-9 rounded-md px-2 text-xs font-semibold hover:bg-white/15"
                 >
-                  <SkipIcon seconds={theme.skipSeconds} />
-                </IconButton>
+                  {autoQuality ? 'Auto' : qualityLabel(quality, theme.qualityLabels)}
+                </button>
+              )}
+              {chatClient && (
                 <IconButton
-                  label={`Forward ${theme.skipSeconds} seconds`}
-                  onClick={() => skip(theme.skipSeconds)}
+                  label={showChat ? 'Hide chat' : 'Show chat'}
+                  onClick={() => setChatOpen(!showChat)}
+                  pressed={showChat}
                 >
-                  <SkipIcon seconds={theme.skipSeconds} forward />
+                  <ChatIcon />
                 </IconButton>
-              </>
-            )}
-            {theme.volumeControl && !lite && (
-              <div className="group/vol flex items-center">
+              )}
+              {theme.settingsMenu &&
+                (canSpeed || canQuality || canCaptions || session) &&
+                !lite && (
+                  <IconButton
+                    label="Settings"
+                    onClick={() => setMenu(menu ? null : 'settings')}
+                    expanded={menu !== null}
+                  >
+                    <SettingsIcon />
+                  </IconButton>
+                )}
+              {pipAvailable && (
+                <IconButton label="Picture in picture" onClick={togglePip}>
+                  <PipIcon />
+                </IconButton>
+              )}
+              {airplayAvailable && (
+                <IconButton label="AirPlay" onClick={showAirPlay}>
+                  <AirPlayIcon />
+                </IconButton>
+              )}
+              {theme.fullscreen && (
                 <IconButton
-                  label={state.muted || state.volume === 0 ? 'Unmute' : 'Mute'}
-                  onClick={toggleMute}
+                  label={fullscreen ? 'Exit full screen' : 'Full screen'}
+                  onClick={toggleFullscreen}
                 >
-                  <VolumeIcon level={state.muted ? 0 : state.volume} />
+                  <FullscreenIcon exit={fullscreen} />
                 </IconButton>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={state.muted ? 0 : state.volume}
-                  onChange={(e) => setVolume(Number(e.target.value))}
-                  aria-label="Volume"
-                  className="hidden h-1 w-0 cursor-pointer accent-[var(--vs-primary)] opacity-0 transition-[width,opacity] group-focus-within/vol:w-20 group-focus-within/vol:opacity-100 group-hover/vol:w-20 group-hover/vol:opacity-100 sm:block"
-                />
-              </div>
-            )}
-            {theme.durationPosition === 'left' && timeText}
-            {currentChapter && !lite && (
-              <span className="hidden min-w-0 truncate px-1 text-xs text-white/70 sm:inline">
-                · {currentChapter.title}
-              </span>
-            )}
-            <div className="flex-1" />
-            {theme.durationPosition === 'right' && timeText}
-            {theme.captionSearch && tracks.length > 0 && !lite && (
-              <IconButton
-                label="Search captions"
-                onClick={() => setSearchOpen((v) => !v)}
-                pressed={searchOpen}
-              >
-                <SearchIcon />
-              </IconButton>
-            )}
-            {canCaptions && (
-              <IconButton
-                label={trackId ? 'Turn captions off' : 'Turn captions on'}
-                onClick={
-                  theme.settingsMenu
-                    ? toggleCaptions
-                    : () => setMenu(menu === 'captions' ? null : 'captions')
-                }
-                pressed={!!trackId}
-              >
-                <CaptionsIcon on={!!trackId} />
-              </IconButton>
-            )}
-            {!theme.settingsMenu && canSpeed && (
-              <button
-                type="button"
-                aria-label="Playback speed"
-                aria-expanded={menu === 'speed'}
-                onClick={() => setMenu(menu === 'speed' ? null : 'speed')}
-                className="h-9 rounded-md px-2 text-sm font-semibold tabular-nums hover:bg-white/15"
-              >
-                {state.rate}×
-              </button>
-            )}
-            {!theme.settingsMenu && canQuality && (
-              <button
-                type="button"
-                aria-label="Quality"
-                aria-expanded={menu === 'quality'}
-                onClick={() => setMenu(menu === 'quality' ? null : 'quality')}
-                className="h-9 rounded-md px-2 text-xs font-semibold hover:bg-white/15"
-              >
-                {autoQuality ? 'Auto' : qualityLabel(quality, theme.qualityLabels)}
-              </button>
-            )}
-            {theme.settingsMenu && (canSpeed || canQuality || canCaptions || session) && !lite && (
-              <IconButton
-                label="Settings"
-                onClick={() => setMenu(menu ? null : 'settings')}
-                expanded={menu !== null}
-              >
-                <SettingsIcon />
-              </IconButton>
-            )}
-            {pipAvailable && (
-              <IconButton label="Picture in picture" onClick={togglePip}>
-                <PipIcon />
-              </IconButton>
-            )}
-            {airplayAvailable && (
-              <IconButton label="AirPlay" onClick={showAirPlay}>
-                <AirPlayIcon />
-              </IconButton>
-            )}
-            {theme.fullscreen && (
-              <IconButton
-                label={fullscreen ? 'Exit full screen' : 'Full screen'}
-                onClick={toggleFullscreen}
-              >
-                <FullscreenIcon exit={fullscreen} />
-              </IconButton>
-            )}
+              )}
+            </div>
           </div>
-        </div>
+        )}
+        {customControls && openMenu}
+      </div>
+
+      {chatClient && showChat && !error && (
+        <Suspense fallback={null}>
+          <ChatPanel client={chatClient} compact={compact} onClose={() => setChatOpen(false)} />
+        </Suspense>
       )}
-      {customControls && openMenu}
 
       {error && (
         <div
@@ -1119,7 +1314,7 @@ export function Player({
           className="absolute inset-0 z-50 grid place-items-center bg-black/85 p-6 text-center"
         >
           <div className="flex max-w-sm flex-col items-center gap-2">
-            <p className="text-lg font-bold">Video unavailable</p>
+            <p className="text-lg font-bold">{errorTitle(error.code, isLive)}</p>
             <p className="text-sm text-white/75">{error.message}</p>
             <p className="text-xs text-white/40">Code: {error.code}</p>
           </div>

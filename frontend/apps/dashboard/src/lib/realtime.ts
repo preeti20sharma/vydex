@@ -1,11 +1,13 @@
 /**
  * Notifications WebSocket (`/ws/notifications/`, Django Channels). One connection per tab while
  * signed in; reconnects with backoff. `video.progress` events patch the cached library and the
- * upload panel so processing progress moves without polling.
+ * upload panel so processing progress moves without polling. `live.status` and `live.health` events
+ * patch the Live pages' cached stream and health data.
  */
 import { useEffect } from 'react';
 
 import type { VideoDetail, VideoPage, VideoStatus } from './api';
+import { applyLiveEvent, isLiveEvent } from './live';
 import { queryClient } from './queries';
 import { useUploads } from './uploads';
 import { invalidateLibrary, videoKeys } from './videos';
@@ -55,6 +57,7 @@ export function handleMessage(raw: string) {
     return;
   }
   if (event.type === 'video.progress') applyVideoProgress(event as VideoProgressEvent);
+  else if (isLiveEvent(event)) applyLiveEvent(queryClient, event);
 }
 
 export function useRealtime(enabled: boolean) {
