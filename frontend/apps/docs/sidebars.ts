@@ -19,7 +19,16 @@ const sidebars: SidebarsConfig = {
       type: 'category',
       label: 'Guides',
       collapsible: false,
-      items: ['uploading', 'otp-and-policies', 'webhooks', 'rate-limits-and-idempotency', 'errors'],
+      items: [
+        'uploading',
+        'otp-and-policies',
+        'account-security',
+        'analytics',
+        'piracy-protection',
+        'webhooks',
+        'rate-limits-and-idempotency',
+        'errors',
+      ],
     },
     {
       type: 'category',

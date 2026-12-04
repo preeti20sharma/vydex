@@ -17,8 +17,9 @@ import {
 import { type Chapter, PlaybackError, type Session, withCdnQuery } from './api';
 import { type Bridge, createBridge } from './bridge';
 import { chapterAt } from './chapters';
-import { createEngine, type Engine } from './engine';
+import { createEngine, type Engine, encryptedMediaAvailable } from './engine';
 import { formatTime, qualityLabel } from './format';
+import { Heartbeat } from './heartbeat';
 import type { DemoMedia, MediaLike } from './media';
 import type { DisplayParams } from './params';
 import {
@@ -83,6 +84,16 @@ function saveResume(videoId: string, time: number, duration: number) {
   } catch {
     /* ignore */
   }
+}
+
+/** Seconds buffered ahead of the playhead. */
+function bufferAhead(media: MediaLike): number {
+  const ranges = media.buffered;
+  for (let i = 0; i < ranges.length; i++) {
+    if (ranges.start(i) <= media.currentTime + 0.5 && ranges.end(i) >= media.currentTime)
+      return ranges.end(i) - media.currentTime;
+  }
+  return 0;
 }
 
 function rgba(hex: string, alpha: number): string {
@@ -361,8 +372,53 @@ export function Player({
       media.removeEventListener('timeupdate', onTime);
     };
   }, [media, session]);
+
+  // ------------------------------------------------------------------ heartbeats (sessions only)
+  const heartbeatRef = useRef<Heartbeat | null>(null);
   useEffect(() => {
-    if (error) bridgeRef.current?.send({ type: 'error', code: error.code, message: error.message });
+    if (!session || !media) return;
+    const heartbeat = new Heartbeat({
+      sessionToken: session.sessionToken,
+      encryptedMedia: encryptedMediaAvailable,
+      snapshot: () => {
+        const stats = engineRef.current?.stats();
+        return {
+          position: media.currentTime,
+          rendition: { height: stats?.height ?? 0, bitrate: stats?.bitrate ?? 0 },
+          bufferSeconds: bufferAhead(media),
+          droppedFrames: stats?.droppedFrames ?? 0,
+        };
+      },
+      onStop: (stop) => {
+        // The viewer was blocked: the session is revoked, so stop and say why.
+        media.pause();
+        const engine = engineRef.current;
+        engineRef.current = null;
+        void engine?.destroy();
+        setError(new PlaybackError(stop.code, stop.message));
+      },
+    });
+    heartbeatRef.current = heartbeat;
+    const handlers: [string, () => void][] = [
+      ['playing', () => heartbeat.playingNow()],
+      ['pause', () => !media.ended && heartbeat.paused()],
+      ['seeking', () => heartbeat.seeking()],
+      ['seeked', () => heartbeat.seeked()],
+      ['ended', () => heartbeat.ended()],
+      ['timeupdate', () => heartbeat.sample(media.currentTime)],
+    ];
+    handlers.forEach(([name, fn]) => media.addEventListener(name, fn));
+    return () => {
+      handlers.forEach(([name, fn]) => media.removeEventListener(name, fn));
+      heartbeat.destroy();
+      heartbeatRef.current = null;
+    };
+  }, [session, media]);
+
+  useEffect(() => {
+    if (!error) return;
+    bridgeRef.current?.send({ type: 'error', code: error.code, message: error.message });
+    heartbeatRef.current?.error(error.code, error.message);
   }, [error]);
 
   // ------------------------------------------------------------------ watermark

@@ -15,6 +15,9 @@ export const DOCS = {
   playerParameters: '/player-parameters',
   playerSdk: '/player-sdk',
   captions: '/captions-and-chapters',
+  analytics: '/analytics',
+  piracy: '/piracy-protection',
+  accountSecurity: '/account-security',
   apiReference: '/api',
 } as const;
 

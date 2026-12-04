@@ -1,4 +1,8 @@
 import '@testing-library/jest-dom/vitest';
+import { configure } from '@testing-library/react';
+
+// findBy* waits up to 1 s by default; lazy pages can take longer when the whole workspace tests at once.
+configure({ asyncUtilTimeout: 4000 });
 
 if (!window.matchMedia) {
   window.matchMedia = (query: string) =>

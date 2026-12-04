@@ -17,7 +17,15 @@ export interface Engine {
   /** Adaptive (true) or pinned to one height. */
   isAuto(): boolean;
   setQuality(height: number | 'auto'): void;
+  /** Rendition and health for heartbeats; bitrate in bits per second, 0 when unknown. */
+  stats(): EngineStats;
   destroy(): Promise<void>;
+}
+
+export interface EngineStats {
+  height: number;
+  bitrate: number;
+  droppedFrames: number;
 }
 
 export interface EngineEvents {
@@ -42,6 +50,32 @@ export async function clearKeySupported(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+let emeProbe: Promise<boolean> | null = null;
+
+/**
+ * Whether the browser offers encrypted media at all (reported in heartbeats): ClearKey, which the
+ * engine uses, or FairPlay on Safari. Checked once per page.
+ */
+export function encryptedMediaAvailable(): Promise<boolean> {
+  emeProbe ??= clearKeySupported().then(async (clearKey) => {
+    if (clearKey || typeof navigator === 'undefined' || !navigator.requestMediaKeySystemAccess)
+      return clearKey;
+    try {
+      await navigator.requestMediaKeySystemAccess('com.apple.fps', [
+        { initDataTypes: ['sinf'], videoCapabilities: [{ contentType: 'video/mp4' }] },
+      ]);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  return emeProbe;
+}
+
+function droppedFrames(video: HTMLVideoElement): number {
+  return video.getVideoPlaybackQuality?.().droppedVideoFrames ?? 0;
 }
 
 /** Shaka error -> something to show the viewer. */
@@ -83,6 +117,11 @@ function nativeHls(video: HTMLVideoElement, session: Session): Engine | null {
     current: () => video.videoHeight || 0,
     isAuto: () => true,
     setQuality: () => undefined,
+    stats: () => ({
+      height: video.videoHeight || 0,
+      bitrate: 0,
+      droppedFrames: droppedFrames(video),
+    }),
     destroy: async () => {
       video.removeAttribute('src');
       video.load();
@@ -162,6 +201,7 @@ export async function createEngine(
   }
   reportQuality();
 
+  let destroyed: Promise<void> | null = null;
   return {
     qualities: () =>
       [
@@ -188,6 +228,19 @@ export async function createEngine(
       player.selectVariantTrack(track, true);
       reportQuality();
     },
-    destroy: () => player.destroy(),
+    stats: () => {
+      const stats = player.getStats();
+      const active = player.getVariantTracks().find((t) => t.active);
+      return {
+        height: active?.height ?? (Number.isFinite(stats.height) ? stats.height : 0),
+        bitrate:
+          active?.bandwidth ?? (Number.isFinite(stats.streamBandwidth) ? stats.streamBandwidth : 0),
+        droppedFrames: Number.isFinite(stats.droppedFrames)
+          ? stats.droppedFrames
+          : droppedFrames(video),
+      };
+    },
+    // The player may tear the engine down early (a blocked viewer) and again on unmount.
+    destroy: () => (destroyed ??= player.destroy()),
   };
 }

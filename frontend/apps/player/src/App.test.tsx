@@ -10,8 +10,10 @@ vi.mock('./engine', () => ({
     current: () => 720,
     isAuto: () => true,
     setQuality: vi.fn(),
+    stats: () => ({ height: 720, bitrate: 2_000_000, droppedFrames: 0 }),
     destroy: vi.fn(async () => undefined),
   })),
+  encryptedMediaAvailable: vi.fn(async () => true),
 }));
 
 const otp = 'o'.repeat(32);
@@ -113,6 +115,62 @@ describe('player app', () => {
     expect(screen.getByRole('menu', { name: 'Settings' })).toHaveTextContent('Encrypted');
     fireEvent.click(screen.getByRole('menuitem', { name: /Quality/ }));
     expect(screen.getByRole('menuitemradio', { name: '1080p' })).toBeInTheDocument();
+  });
+
+  it('sends heartbeats and stops when the viewer is blocked', async () => {
+    const heartbeats: Record<string, unknown>[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/v1/playback/heartbeat')) {
+          heartbeats.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+          return new Response(
+            JSON.stringify({
+              interval: 10,
+              stop: { code: 'blocked', message: 'Playback was blocked by the video owner.' },
+            }),
+          );
+        }
+        if (url.endsWith('.vtt')) return new Response('WEBVTT\n');
+        return new Response(JSON.stringify(session));
+      }),
+    );
+    const { container } = render(<App search={`?otp=${otp}&playbackInfo=${info}`} />);
+    const video = await waitFor(() => {
+      const el = container.querySelector('video');
+      expect(el).not.toBeNull();
+      return el as HTMLVideoElement;
+    });
+    // Let the engine finish loading (its effects run after the session answer).
+    await act(() => new Promise((r) => setTimeout(r, 10)));
+    act(() => {
+      video.dispatchEvent(new Event('playing'));
+    });
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Playback was blocked by the video owner.',
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('blocked');
+    expect(heartbeats).toHaveLength(1);
+    expect(heartbeats[0]).toMatchObject({
+      sessionToken: 'tok',
+      event: 'start',
+      rendition: { height: 720, bitrate: 2_000_000 },
+      signals: { encryptedMedia: true },
+    });
+    expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
+  });
+
+  it('sends no heartbeats in demo mode', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { container } = render(<App search="?demo=1" />);
+    await screen.findByText('Preview');
+    act(() => {
+      container.querySelector('video')?.dispatchEvent(new Event('playing'));
+    });
+    fireEvent.click(screen.getAllByRole('button', { name: /Play/ })[0] as HTMLElement);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('demo mode applies theme and watermark previews from the dashboard', async () => {

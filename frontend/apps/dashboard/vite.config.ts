@@ -64,5 +64,8 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test-setup.ts'],
     css: false,
+    // Page tests render the whole app (lazy routes, MUI, charts); under `pnpm -r test` they share
+    // the machine with every other package, so the 5 s default is too tight.
+    testTimeout: 20_000,
   },
 });

@@ -20,21 +20,6 @@ import { TeamPage } from './pages/TeamPage';
 const LATER: { path: string; title: string; description: string }[] = [
   { path: 'live', title: 'Live', description: 'Create and run secure live streams.' },
   {
-    path: 'security',
-    title: 'Security',
-    description: 'Domain whitelists, country and IP rules, and FairPlay setup.',
-  },
-  {
-    path: 'piracy',
-    title: 'Piracy tracker',
-    description: 'Blocked sessions per viewer, ranked by risk.',
-  },
-  {
-    path: 'analytics',
-    title: 'Analytics',
-    description: 'Views, watch time, bandwidth and devices.',
-  },
-  {
     path: 'integrations',
     title: 'Integrations',
     description: 'WordPress, Moodle and LMS setup guides.',
@@ -102,6 +87,25 @@ export const routes: RouteObject[] = [
             path: 'developers',
             lazy: async () => ({
               Component: (await import('./pages/DevelopersPage')).DevelopersPage,
+            }),
+          },
+          {
+            // Charts and tables load with the pages that use them.
+            path: 'analytics',
+            lazy: async () => ({
+              Component: (await import('./pages/analytics/AnalyticsPage')).AnalyticsPage,
+            }),
+          },
+          {
+            path: 'piracy',
+            lazy: async () => ({
+              Component: (await import('./pages/piracy/PiracyPage')).PiracyPage,
+            }),
+          },
+          {
+            path: 'security',
+            lazy: async () => ({
+              Component: (await import('./pages/security/SecurityPage')).SecurityPage,
             }),
           },
           { path: 'team', element: <TeamPage /> },
