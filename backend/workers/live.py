@@ -14,16 +14,20 @@ with ``MTX_PATH``, ``MTX_SOURCE_ID`` and ``MTX_SOURCE_TYPE`` in its environment.
 2. calls ``POST {LIVE_HOOK_URL}/ready`` with the probe; the answer is the job: session, content
    key, ladder, segment length, playlist window and the S3 prefix ``live/{stream}/{session}/``;
 3. runs one FFmpeg process (``apps.live.encoding.transcode_command``): an ABR ladder of
-   1080/720/480/360 (never above the source), fMP4 HLS, AES-128 with the session's key;
+   1080/720/480/360 (never above the source), fMP4 HLS;
 4. uploads what FFmpeg writes as it goes (``Uploader``): segments and init segments first, then
-   each media playlist, then the master playlist once every rendition has one;
+   each media playlist, then the master playlist once every rendition has one. Media segments
+   are encrypted on the way (AES-128 with the session's key; FFmpeg can't encrypt fMP4 HLS) and
+   the playlists get the key tag (``apps.live.encoding.add_segment_key``);
 5. reports FFmpeg's fps and speed to ``POST {LIVE_HOOK_URL}/stats`` every 5 seconds (health);
 6. when the input ends or MediaMTX stops it (SIGINT/SIGTERM), lets FFmpeg finish, uploads the
    rest and writes ``hls/_done_{run}``, which the recording task waits for.
 
 If it crashes, MediaMTX restarts it (``runOnReadyRestart``); the ready hook resumes the same
 session with a new ``run`` whose segment numbers never collide with the previous run's.
-``runOnNotReady`` (``infra/mediamtx/hook.sh not-ready``) ends the broadcast.
+``runOnNotReady`` (``infra/mediamtx/hook.sh not-ready``, or ``python -m workers.live not-ready``)
+ends the broadcast. On Windows, where MediaMTX can only kill its commands, the transcoder runs under
+``python -m workers.live runner`` instead (see "runner" below).
 
 Celery tasks
 ------------
@@ -45,6 +49,7 @@ import sys
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, timedelta
 from pathlib import Path
 from typing import Any
@@ -70,6 +75,15 @@ _LIVE_PREFIX = re.compile(r"^live/\d+/(\d+/)?$")
 # ============================================================================= uploader
 
 
+@dataclass(frozen=True)
+class SegmentKey:
+    """The session's AES-128 content key: the playlists name ``uri``; segments use ``iv``."""
+
+    key: bytes
+    iv: str
+    uri: str
+
+
 class Uploader:
     """Mirror FFmpeg's output folder to S3 in an order players can rely on.
 
@@ -77,6 +91,7 @@ class Uploader:
     only once every rendition has a playlist, so a player never fetches a file that isn't there
     yet. Segments and init segments are immutable and uploaded once; playlists are re-uploaded
     whenever they change. FFmpeg writes with ``temp_file``, so a file it references is complete.
+    With a ``key``, media segments are encrypted before upload and the playlists declare it.
     """
 
     def __init__(
@@ -86,19 +101,27 @@ class Uploader:
         renditions: list[str],
         master: str,
         put: Callable[[Path | bytes, str, str], None],
+        key: SegmentKey | None = None,
     ) -> None:
         self.root = root
         self.prefix = prefix
         self.renditions = renditions
         self.master = master
         self.put = put
+        self.key = key
         self.uploaded: set[str] = set()
         self.playlists: dict[str, str] = {}
         self.master_done = False
 
     def scan(self) -> int:
         """Upload whatever is new. Returns the number of objects written."""
-        from apps.live.encoding import playlist_references, safe_name
+        from apps.live.encoding import (
+            add_segment_key,
+            encrypt_segment,
+            is_init_segment,
+            playlist_references,
+            safe_name,
+        )
         from apps.videos.storage import content_type_for
 
         written = 0
@@ -123,13 +146,21 @@ class Uploader:
                 if not path.is_file():
                     missing = True  # deleted already (window slid past it); skip
                     continue
-                self.put(path, self.prefix + rel, content_type_for(ref))
+                body: Path | bytes = path
+                if self.key is not None and not is_init_segment(ref):
+                    body = encrypt_segment(path.read_bytes(), self.key.key, self.key.iv)
+                self.put(body, self.prefix + rel, content_type_for(ref))
                 self.uploaded.add(rel)
                 written += 1
             if missing:
                 log.debug("live.upload_missing_ref", rendition=name)
+            published = text
+            if self.key is not None:
+                published = add_segment_key(text, self.key.uri, self.key.iv)
             self.put(
-                text.encode(), f"{self.prefix}hls/{name}/index.m3u8", content_type_for("index.m3u8")
+                published.encode(),
+                f"{self.prefix}hls/{name}/index.m3u8",
+                content_type_for("index.m3u8"),
             )
             self.playlists[name] = text
             written += 1
@@ -256,17 +287,12 @@ class Transcoder:
             [r.name for r in self.renditions],
             encoding.master_playlist(self.renditions, bool(job.get("hasAudio", True))),
             s3_put(job["output"]["bucket"]),
+            SegmentKey(bytes.fromhex(job["key"]["key"]), job["key"]["iv"], job["key"]["uri"]),
         )
 
     def command(self) -> list[str]:
         from apps.live import encoding
 
-        key = self.job["key"]
-        key_path = self.workdir / "key.bin"
-        key_path.write_bytes(bytes.fromhex(key["key"]))
-        os.chmod(key_path, 0o600)
-        info_path = self.workdir / "key.info"
-        info_path.write_text(encoding.key_info_file(key["uri"], str(key_path), key["iv"]))
         for r in self.renditions:
             (self.workdir / "hls" / r.name).mkdir(parents=True, exist_ok=True)
         return encoding.transcode_command(
@@ -277,7 +303,6 @@ class Transcoder:
             has_audio=bool(self.job.get("hasAudio", True)),
             seconds=int(self.job["segmentSeconds"]),
             list_size=int(self.job["playlistSize"]),
-            key_info=str(info_path),
             run=self.run,
             low_latency=bool(self.job.get("lowLatency")),
         )
@@ -357,6 +382,12 @@ def transcode(env: dict[str, str] | None = None) -> int:
     if not path:
         print("MTX_PATH is not set; run this from MediaMTX runOnReady.", file=sys.stderr)
         return 2
+    runner = str(getattr(settings, "LIVE_RUNNER_ADDRESS", "") or "")
+    if runner and env.get(RUNNER_CHILD_ENV) != "1":
+        code = run_via_runner(runner, env)
+        if code is not None:
+            return code
+        log.warning("live.runner_unreachable", runner=runner, path=path)
     source = f"{str(settings.LIVE_TRANSCODER_INPUT).rstrip('/')}/{path}"
     try:
         info = probe_source(source)
@@ -381,7 +412,154 @@ def transcode(env: dict[str, str] | None = None) -> int:
         transcoder = Transcoder(job, source, folder, path)
         signal.signal(signal.SIGTERM, transcoder.stop)
         signal.signal(signal.SIGINT, transcoder.stop)
+        if hasattr(signal, "SIGBREAK"):  # Windows: Ctrl+Break in the console
+            signal.signal(signal.SIGBREAK, transcoder.stop)
+        if env.get(RUNNER_CHILD_ENV) == "1":
+            stop_on_eof(sys.stdin, transcoder.stop)
         return transcoder.execute()
+
+
+def not_ready(env: dict[str, str] | None = None) -> int:
+    """``python -m workers.live not-ready``: MediaMTX ``runOnNotReady`` without a shell or curl
+    (the native Windows stack; Docker uses ``infra/mediamtx/hook.sh``)."""
+    env = dict(os.environ if env is None else env)
+    path = env.get("MTX_PATH", "")
+    if not path:
+        print("MTX_PATH is not set; run this from MediaMTX runOnNotReady.", file=sys.stderr)
+        return 2
+    body = {"path": path, "sourceId": env.get("MTX_SOURCE_ID", "")}
+    for attempt in range(3):
+        try:
+            call_hook("not-ready", body)
+            return 0
+        except Exception as exc:
+            log.warning("live.not_ready_failed", path=path, attempt=attempt + 1, error=str(exc))
+            time.sleep(1 + attempt)
+    return 1
+
+
+# ============================================================================= runner (Windows)
+#
+# On Windows, MediaMTX puts each runOnReady command in a job object and, when the encoder leaves,
+# closes the job, which kills the transcoder and its FFmpeg at once: no signal, so no last upload
+# and no ``_done`` marker. With ``LIVE_RUNNER_ADDRESS`` set, ``workers.live run`` only asks the
+# runner (``python -m workers.live runner``, started outside MediaMTX) to start the real
+# transcoder, then waits for it. When MediaMTX kills the waiting process, its connection drops,
+# and the runner closes the transcoder's stdin, which stops it the same way SIGTERM does on Linux.
+# The waiting process exits with the transcoder's code, so runOnReadyRestart works as before.
+
+RUNNER_CHILD_ENV = "VS_LIVE_RUNNER_CHILD"
+_RUNNER_ENV = re.compile(r"^(MTX_[A-Z_]+|RTSP_PORT)$")
+
+
+def stop_on_eof(stream: Any, stop: Callable[[], None]) -> threading.Thread:
+    """Call ``stop`` when ``stream`` (the runner's pipe) reaches its end."""
+
+    def wait() -> None:
+        with contextlib.suppress(Exception):
+            while stream.read(1024):
+                pass
+        stop()
+
+    thread = threading.Thread(target=wait, name="runner-stdin", daemon=True)
+    thread.start()
+    return thread
+
+
+def _address(value: str) -> tuple[str, int]:
+    host, _, port = value.rpartition(":")
+    return host or "127.0.0.1", int(port)
+
+
+def run_via_runner(address: str, env: dict[str, str]) -> int | None:
+    """Have the runner start the transcoder and wait for its exit code. None when the runner
+    can't be reached (the caller then transcodes in this process)."""
+    import json
+    import socket
+
+    request = {
+        "secret": str(settings.LIVE_HOOK_SECRET),
+        "env": {k: v for k, v in env.items() if _RUNNER_ENV.match(k)},
+    }
+    try:
+        conn = socket.create_connection(_address(address), timeout=3)
+    except OSError:
+        return None
+    with conn:
+        conn.settimeout(None)
+        conn.sendall(json.dumps(request).encode() + b"\n")
+        reply = conn.makefile("rb").readline()
+    try:
+        return int(json.loads(reply or b"{}").get("exit", 1))
+    except (ValueError, TypeError, AttributeError):
+        return 1
+
+
+def serve_runner(address: str, popen: Callable[..., Any] = subprocess.Popen) -> None:
+    """``python -m workers.live runner``: start a transcoder for each request, until killed."""
+    import hmac
+    import json
+    import socketserver
+
+    secret = str(settings.LIVE_HOOK_SECRET).encode()
+
+    class Handler(socketserver.StreamRequestHandler):
+        def handle(self) -> None:
+            try:
+                request = json.loads(self.rfile.readline(65536) or b"{}")
+                given = str(request.get("secret") or "").encode()
+                extra = {
+                    str(k): str(v)
+                    for k, v in (request.get("env") or {}).items()
+                    if _RUNNER_ENV.match(str(k))
+                }
+            except (ValueError, AttributeError):
+                return
+            if not secret or not hmac.compare_digest(secret, given) or not extra.get("MTX_PATH"):
+                self.wfile.write(b'{"exit": 2}\n')
+                return
+            code = run_child(extra, self.connection, popen)
+            with contextlib.suppress(OSError):
+                self.wfile.write(json.dumps({"exit": code}).encode() + b"\n")
+
+    class Server(socketserver.ThreadingTCPServer):
+        daemon_threads = True
+        allow_reuse_address = False
+
+    with Server(_address(address), Handler) as server:
+        log.info("live.runner_listening", address=address)
+        server.serve_forever()
+
+
+def run_child(extra: dict[str, str], conn: Any, popen: Callable[..., Any]) -> int:
+    """One transcoder for one waiting runOnReady process; stop it when that process goes."""
+    env = {**os.environ, **extra, RUNNER_CHILD_ENV: "1"}
+    child = popen(
+        [sys.executable, "-m", "workers.live", "run"],
+        stdin=subprocess.PIPE,
+        env=env,
+        cwd=str(settings.BASE_DIR),
+    )
+    log.info("live.runner_started", path=extra.get("MTX_PATH"), pid=child.pid)
+
+    def watch() -> None:
+        # recv() returns b"" (or fails) once the waiting process exits or is killed.
+        with contextlib.suppress(OSError):
+            while conn.recv(1024):
+                pass
+        if child.poll() is None:
+            log.info("live.runner_stopping", path=extra.get("MTX_PATH"), pid=child.pid)
+            with contextlib.suppress(OSError, ValueError):
+                child.stdin.close()
+
+    threading.Thread(target=watch, name="runner-conn", daemon=True).start()
+    try:
+        code = int(child.wait(timeout=None))
+    finally:
+        if child.poll() is None:
+            child.kill()
+    log.info("live.runner_exited", path=extra.get("MTX_PATH"), code=code)
+    return code
 
 
 def main(argv: list[str]) -> int:
@@ -389,9 +567,15 @@ def main(argv: list[str]) -> int:
 
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.prod")
     django.setup()
-    if argv[1:2] == ["run"]:
+    command = argv[1:2]
+    if command == ["run"]:
         return transcode()
-    print("usage: python -m workers.live run", file=sys.stderr)
+    if command == ["not-ready"]:
+        return not_ready()
+    if command == ["runner"]:
+        serve_runner(argv[2] if len(argv) > 2 else str(settings.LIVE_RUNNER_ADDRESS))
+        return 0
+    print("usage: python -m workers.live run | not-ready | runner [host:port]", file=sys.stderr)
     return 2
 
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Session, SessionDrm } from './api';
-import { chooseDrm, drmConfig, KEY_SYSTEMS } from './engine';
+import { chooseDrm, drmConfig, KEY_SYSTEMS, manifestConfig } from './engine';
 
 const DRM: SessionDrm = {
   provider: 'mock',
@@ -90,5 +90,23 @@ describe('chooseDrm', () => {
     expect(drmConfig(null, session(undefined))).toEqual({
       servers: { 'org.w3.clearkey': 'http://lic/v1/clearkey' },
     });
+  });
+});
+
+describe('manifestConfig', () => {
+  it('keeps retrying a live playlist that is not uploaded yet', () => {
+    const live = manifestConfig({ isLive: true }).retryParameters;
+    expect(live.maxAttempts).toBeGreaterThanOrEqual(6);
+    // Total wait before giving up: about 20 s, longer than the gap between `live` and the first
+    // playlist upload.
+    const base = live.baseDelay ?? 1000;
+    const factor = live.backoffFactor ?? 2;
+    let total = 0;
+    for (let i = 0; i < live.maxAttempts - 1; i += 1) total += base * factor ** i;
+    expect(total).toBeGreaterThan(15000);
+  });
+
+  it('leaves VOD at a few attempts', () => {
+    expect(manifestConfig({ isLive: false }).retryParameters.maxAttempts).toBe(3);
   });
 });

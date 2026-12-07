@@ -111,6 +111,7 @@ def test_hls_and_dash_commands() -> None:
     assert dash[dash.index("--protection_scheme") + 1] == "cenc"
     assert dash[dash.index("--keys") + 1] == f"label=:key_id={'ab' * 16}:key={'cd' * 16}"
     assert sum(1 for a in dash if a.startswith("in=")) == len(targets) + 1
+    assert "--generate_static_live_mpd" in dash  # VOD: a static MPD with a duration
 
 
 def test_master_playlist_lists_variants_by_bandwidth() -> None:
@@ -171,6 +172,7 @@ def test_drm_dash_command_is_cenc_with_the_providers_pssh() -> None:
     assert "--enable_raw_key_encryption" in dash
     assert dash[dash.index("--mpd_output") + 1] == "out/manifest.mpd"
     assert dash[dash.index("--clear_lead") + 1] == "0"
+    assert "--generate_static_live_mpd" in dash
     assert sum(1 for a in dash if a.startswith("in=")) == len(targets) + 1
     assert "CommonSystem" not in dash  # no ClearKey signalling on DRM packages
 

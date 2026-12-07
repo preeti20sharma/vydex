@@ -109,6 +109,55 @@ docker compose -f infra/docker-compose.yml exec web python manage.py analytics_m
 docker compose -f infra/docker-compose.yml exec web python manage.py seed_demo
 ```
 
+## Run the full stack natively on Windows (no Docker)
+
+Real uploads (transcode, packaging, encrypted HLS and DASH playback) and real live streams (OBS → MediaMTX → transcoder → player, chat, recording to VOD) on one Windows machine, without Docker or admin rights. Every tool is free, open source and downloaded into `.tools/` (gitignored). Nothing is installed system-wide, no PATH edits, no services.
+
+You need the backend venv from [Backend](#3-backend) (`backend\.venv`) and, for the UI, `pnpm dev` in `frontend\`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\native\setup.ps1    # download and verify the tools (once; idempotent)
+powershell -ExecutionPolicy Bypass -File scripts\native\start.ps1    # start everything in the background
+powershell -ExecutionPolicy Bypass -File scripts\native\status.ps1   # what is running, ports, /readyz
+powershell -ExecutionPolicy Bypass -File scripts\native\stop.ps1     # stop everything start.ps1 started
+```
+
+`setup.ps1` pins exact releases and checks each download's SHA-256 against the hash in the script and, where the project publishes one, against its checksum file:
+
+| Tool | Version | Replaces (Docker) |
+| --- | --- | --- |
+| FFmpeg + ffprobe (gyan.dev essentials build) | 9.1 | `mwader/static-ffmpeg` |
+| Shaka Packager | v3.9.3 | same |
+| MediaMTX | v1.22.1 | same |
+| Redis for Windows (redis-windows/redis-windows: the official source, built for Windows) | 8.12.0 | Redis |
+| Versity S3 Gateway (Apache 2.0) | v1.11.0 | MinIO (its open-source binaries are no longer distributed) |
+
+`start.ps1` uses `config.settings.native`: like `config.settings.local` (the same `backend\db.sqlite3`, so the same demo logins), plus Redis for the cache, websockets and Celery, the S3 gateway, the tools in `.tools`, and MediaMTX. Every setting can be overridden from the environment or `.env` (see the native block in [.env.example](.env.example)). It starts, in order, with logs in `.tools\logs\<name>.log` and PIDs in `.tools\run\`:
+
+| Process | Address | What it does |
+| --- | --- | --- |
+| `redis` | `127.0.0.1:6379` | Redis: cache, sessions, channel layer (dashboard and chat sockets), Celery broker and results |
+| `s3` | http://localhost:9000 | Buckets `vs-source` and `vs-media` (data in `.tools\data\s3`), CORS for the dashboard and player, access key `minioadmin` |
+| `api` | http://localhost:8000 | `migrate`, then uvicorn: dashboard API, public API, websockets, license endpoints (`/license/`), live hooks |
+| `runner` | `127.0.0.1:8095` | Runs the live transcoders (see below) |
+| `mediamtx` | `rtmp://localhost:1935/live`, `srt://localhost:8890` | Live ingest; API on `127.0.0.1:9997`; config generated into `.tools\mediamtx\vaultstream.yml` from `infra\mediamtx\mediamtx.yml` |
+| `worker` | | Celery worker for `default,media,packaging,captions` (thread pool; `WORKER_CONCURRENCY`, default 4) |
+| `beat` | | Celery beat: live health samples, analytics flushes, cleanup |
+
+Then run `python manage.py seed_demo` once (with `DJANGO_SETTINGS_MODULE=config.settings.native`, or reuse a database seeded under `local`), open http://localhost:5173/app/ and sign in as `demo@vaultstream.dev`. Uploads go straight to the S3 gateway and are processed by the worker, and the dashboard shows progress live.
+
+**OBS.** Create a stream in **Live**, then in OBS set **Settings, Stream, Service: Custom**, **Server** `rtmp://localhost:1935/live` and the stream key from the dashboard. Any RTMP encoder works, for example `ffmpeg -re -f lavfi -i testsrc2=size=1280x720:rate=30 -f lavfi -i sine -c:v libx264 -g 60 -c:a aac -f flv "rtmp://localhost:1935/live/<stream id>?key=<key>"`. To accept encoders from other machines, start with `$env:NATIVE_BIND = '0.0.0.0'` (Windows asks to allow MediaMTX through the firewall).
+
+**How live works on Windows.** MediaMTX runs `runOnReady` commands inside a Windows job object and kills them outright when the encoder stops, which would lose the last segments and the recording's done marker. So the `runOnReady` command (`python -m workers.live run`) hands the broadcast to the `runner` process (`LIVE_RUNNER_ADDRESS`), which runs the transcoder outside the job. When MediaMTX kills the command, the runner tells the transcoder to finish cleanly. `runOnNotReady` is `python -m workers.live not-ready`. On Linux and in Docker, `LIVE_RUNNER_ADDRESS` is empty and nothing changes.
+
+**Limits compared with Docker.**
+
+- Analytics are stored in SQL (`ANALYTICS_STORE=sql`), not ClickHouse. Email goes to the API's console log (`.tools\logs\api.log`, for verification codes), not Mailpit. There is no Flower, nginx or Storybook process.
+- Redis is the Windows build from redis-windows/redis-windows, because Redis has no official Windows build. Microsoft's Garnet was tried first and dropped: its blocking list pops (`BRPOP`) sometimes never return, which left uploads stuck at *queued*. `backend\.venv\Scripts\python.exe scripts\native\redis_check.py` checks everything the stack needs against the running server, including that case.
+- Redis keeps an append-only file in `.tools\data\redis`, so queued tasks and sessions survive a restart. The database (SQLite) and the S3 data (`.tools\data`) survive too.
+- The worker uses threads (prefork does not work on Windows). Transcodes run in FFmpeg processes, so this is not a bottleneck on one machine.
+- MinIO's console (:9001) has no equivalent here. Use the dashboard, or any S3 client pointed at http://localhost:9000.
+
 ## Demo accounts
 
 `seed_demo` creates the organization **Demo Academy** with:
@@ -141,6 +190,7 @@ The command refuses to run when `DEBUG` is off unless you pass `--allow-producti
 | `player.js` | http://localhost:5174/v1/player.js |
 | Mailpit | http://localhost:8025 |
 | MinIO console | http://localhost:9001 |
+| S3 API | http://localhost:9000 (MinIO in Docker; Versity S3 Gateway in the [native stack](#run-the-full-stack-natively-on-windows-no-docker)) |
 | Flower | http://localhost:5555 |
 | nginx (prod-like routing) | http://localhost:8080 |
 | Live ingest | `rtmp://localhost:1935`, `srt://localhost:8890` |
@@ -608,8 +658,9 @@ OBS ──RTMP/SRT──► MediaMTX ──auth hook──► Django /internal/l
      python -m workers.live run (same container)
        ├─ ffprobe the stream (local RTSP)
        ├─ POST /internal/live/ready  ─► LiveSession + per-session ContentKey + the job
-       ├─ ffmpeg: 1080/720/480/360 H.264+AAC, fMP4 HLS, AES-128, keyframes every segment
-       ├─ upload loop ─► s3://media/live/{stream}/{session}/hls/…  (segments, then playlists, then master)
+       ├─ ffmpeg: 1080/720/480/360 H.264+AAC, fMP4 HLS, keyframes every segment
+       ├─ upload loop ─► s3://media/live/{stream}/{session}/hls/…  (segments AES-128 encrypted on the
+       │                 way, then playlists with the key tag, then master)
        ├─ POST /internal/live/stats every 5 s (fps, speed)
        └─ on exit: last upload, then hls/_done_{run}
                      │ runOnNotReady
@@ -895,7 +946,7 @@ DRM key rows are never released by the ClearKey or AES-128 key endpoints. Withou
   - The suite starts whatever is not already running: the API on :8000 (`config.settings.local`; run `python manage.py seed_demo` first), the dashboard on :5173, the player on :5174 and the site on :3000. Override the URLs with `E2E_API_URL`, `E2E_DASHBOARD_URL`, `E2E_PLAYER_URL` and `E2E_SITE_URL`.
   - It runs two projects, `desktop-chrome` and `mobile` (Pixel 7). Traces are kept on failure; open the report with `pnpm --filter @vaultstream/e2e e2e:report`.
   - Flows: sign-in and signup, the video library, player studio, webhooks and the delivery log, a manual billing order, the piracy CSV, the marketing home, pricing and tools, the player (OTP, playback, watermark, heartbeats, a refused embed) and keyboard-only use.
-  - The full upload-to-playback flow (`tests/pipeline.spec.ts`) needs the Docker Compose stack and ffmpeg; enable it with `E2E_PIPELINE=1`. Set `E2E_MAILPIT_URL=http://localhost:8025` to finish the signup email check. CI runs both in the `e2e` job.
+  - The full upload-to-playback flow (`tests/pipeline.spec.ts`) needs the Docker Compose stack (or the [native stack](#run-the-full-stack-natively-on-windows-no-docker)) and ffmpeg; enable it with `E2E_PIPELINE=1`. `E2E_FFMPEG` points at an ffmpeg that is not on the PATH (for example `.tools\ffmpeg\bin\ffmpeg.exe`), `E2E_CLIP_SECONDS` sets the clip length (default 6) and `E2E_SCREENSHOT_DIR` saves a screenshot of the playing video. Set `E2E_MAILPIT_URL=http://localhost:8025` to finish the signup email check. CI runs both in the `e2e` job.
 
 ## Accessibility
 

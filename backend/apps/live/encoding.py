@@ -8,6 +8,8 @@ Output layout under the session prefix (``live/{stream}/{session}/``)::
     hls/{720p,…}/index.m3u8             FFmpeg's sliding-window media playlists
     hls/{720p,…}/init_{run}.mp4         fMP4 init segment (clear, as HLS requires)
     hls/{720p,…}/seg_{number}.m4s       fMP4 media segments, AES-128-CBC over the whole segment
+                                        (by the transcoder: FFmpeg's HLS muxer refuses to
+                                        encrypt fMP4, see ``add_segment_key``)
     hls/_done_{run}                     written last, when transcoder run {run} exits cleanly
 
 ``number`` starts at ``(run - 1) * RUN_STRIDE``: when MediaMTX restarts a crashed transcoder for
@@ -29,7 +31,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
 
-from apps.videos.encoding import AUDIO_BITRATE, LADDER, Rung, hls_key_info
+from apps.videos.encoding import AUDIO_BITRATE, LADDER, Rung
 
 LIVE_RUNGS = (1080, 720, 480, 360)
 SEGMENT_SECONDS = {"low": 1, "normal": 4}
@@ -136,14 +138,22 @@ def _rate(value: Any) -> float:
         return 0.0
 
 
+def input_options(source: str, timeout_us: int) -> list[str]:
+    """How to open the source. MediaMTX's RTSP output takes TCP only, and the RTSP demuxer has
+    its own ``-timeout`` (FFmpeg 9.1 fails on ``-rw_timeout`` there, an option nothing consumes);
+    other inputs (files in tests, URLs) use the generic ``-rw_timeout``."""
+    if source.startswith(("rtsp://", "rtsps://")):
+        return ["-rtsp_transport", "tcp", "-timeout", str(timeout_us)]
+    return ["-rw_timeout", str(timeout_us)]
+
+
 def probe_command(ffprobe: str, source: str, seconds: int = 6) -> list[str]:
     """Streams plus the first seconds of video packets (for the keyframe interval)."""
     return [
         ffprobe,
         "-v",
         "error",
-        "-rw_timeout",
-        "10000000",
+        *input_options(source, 10_000_000),
         "-print_format",
         "json",
         "-show_streams",
@@ -164,8 +174,7 @@ def audio_probe_command(ffprobe: str, source: str) -> list[str]:
         ffprobe,
         "-v",
         "error",
-        "-rw_timeout",
-        "10000000",
+        *input_options(source, 10_000_000),
         "-print_format",
         "json",
         "-show_streams",
@@ -276,12 +285,12 @@ def transcode_command(
     has_audio: bool,
     seconds: int,
     list_size: int,
-    key_info: str,
     run: int,
     low_latency: bool,
 ) -> list[str]:
     """One FFmpeg process: decode once, scale to every rendition, encode H.264 + AAC, and write an
-    encrypted fMP4 HLS playlist per rendition."""
+    fMP4 HLS playlist per rendition. The segments come out clear: the transcoder encrypts each
+    one before it leaves the machine (``encrypt_segment``, ``add_segment_key``)."""
     labels = "".join(f"[s{i}]" for i in range(len(renditions)))
     graph = [f"[0:v:0]split={len(renditions)}{labels}"] if len(renditions) > 1 else []
     for i, r in enumerate(renditions):
@@ -295,8 +304,7 @@ def transcode_command(
         "warning",
         "-progress",
         "pipe:1",
-        "-rw_timeout",
-        "15000000",
+        *input_options(source, 15_000_000),
         "-fflags",
         "+genpts",
         "-i",
@@ -347,8 +355,6 @@ def transcode_command(
             "5",
             "-start_number",
             str(first),
-            "-hls_key_info_file",
-            key_info,
             "-hls_segment_filename",
             f"{out_dir}/hls/{r.name}/seg_%08d.m4s",
             f"{out_dir}/hls/{r.name}/index.m3u8",
@@ -356,8 +362,27 @@ def transcode_command(
     return cmd
 
 
-def key_info_file(key_uri: str, key_path: str, iv_hex: str) -> str:
-    return hls_key_info(key_uri, key_path, iv_hex)
+def add_segment_key(text: str, key_uri: str, iv_hex: str) -> str:
+    """Declare the session key in a media playlist FFmpeg wrote without one.
+
+    FFmpeg's HLS muxer cannot encrypt fMP4 (every release, 5.x to 9.x, stops with "Encrypted fmp4
+    not yet supported" when given ``-hls_key_info_file``), so the transcoder encrypts the
+    segments itself, AES-128-CBC over the whole segment as HLS ``METHOD=AES-128`` defines, and
+    adds the key tag here. It goes right after each ``EXT-X-MAP``: the init segments stay clear
+    and every media segment after them uses the key, with the fixed IV."""
+    tag = f'#EXT-X-KEY:METHOD=AES-128,URI="{key_uri}",IV=0x{iv_hex}'
+    lines: list[str] = []
+    for line in text.splitlines():
+        if line.startswith("#EXT-X-KEY:"):
+            continue
+        lines.append(line)
+        if line.startswith("#EXT-X-MAP:"):
+            lines.append(tag)
+    return "\n".join(lines) + ("\n" if text.endswith("\n") else "")
+
+
+def is_init_segment(name: str) -> bool:
+    return bool(_INIT.match(name))
 
 
 def master_playlist(renditions: list[LiveRendition], has_audio: bool) -> str:
@@ -442,7 +467,8 @@ def decrypt_segment(data: bytes, key: bytes, iv_hex: str) -> bytes:
 
 
 def encrypt_segment(data: bytes, key: bytes, iv_hex: str) -> bytes:
-    """What FFmpeg does to each segment; used by tests and the sample recording."""
+    """HLS AES-128 for one media segment: AES-128-CBC over all of it with PKCS#7 padding. The
+    transcoder applies it to every segment before upload."""
     from cryptography.hazmat.primitives import padding
     from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
@@ -469,8 +495,7 @@ def done_marker(run: int) -> str:
 
 
 def is_encrypted_part(data: bytes) -> bool:
-    """FFmpeg encrypts media segments; an init segment may be left clear (it starts with an
-    ``ftyp`` box)."""
+    """Media segments are encrypted; an init segment is clear (it starts with an ``ftyp`` box)."""
     return not (len(data) >= 8 and data[4:8] == b"ftyp")
 
 

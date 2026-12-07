@@ -125,6 +125,7 @@ def test_real_pipeline_encrypts_both_packages(
     mpd = client.get_object(Bucket="real-media", Key=f"{base}dash/manifest.mpd")["Body"].read()
     assert str(uuid.UUID(dash_key.kid)) in mpd.decode().lower()
     assert "urn:mpeg:dash:mp4protection:2011" in mpd.decode()
+    assert 'type="static"' in mpd.decode()  # a video on demand, not a live stream
 
     master = client.get_object(Bucket="real-media", Key=f"{base}hls/master.m3u8")["Body"].read()
     assert b"240p/index.m3u8" in master

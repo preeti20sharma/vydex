@@ -431,6 +431,10 @@ def dash_package_command(
         "CommonSystem",
         "--clear_lead",
         "0",
+        # segment_template output is a "live" profile MPD; without this flag it is
+        # type="dynamic", and players treat the video as a live stream (no duration, they start
+        # at the end).
+        "--generate_static_live_mpd",
         "--mpd_output",
         f"{out_dir}/manifest.mpd",
     ]
@@ -510,6 +514,10 @@ def drm_dash_package_command(
         *signalling,
         "--clear_lead",
         "0",
+        # segment_template output is a "live" profile MPD; without this flag it is
+        # type="dynamic", and players treat the video as a live stream (no duration, they start
+        # at the end).
+        "--generate_static_live_mpd",
         "--mpd_output",
         f"{out_dir}/manifest.mpd",
     ]

@@ -191,6 +191,18 @@ export function streamingConfig(session: Pick<Session, 'isLive' | 'live'>) {
   };
 }
 
+/**
+ * Playlist retries. A broadcast turns `live` as soon as the encoder connects, a few seconds
+ * before the transcoder uploads its first playlist, so a viewer who opens it then gets 404s for a
+ * moment: keep retrying the live playlist for about 20 s instead of giving up after one retry.
+ */
+export function manifestConfig(session: Pick<Session, 'isLive'>): {
+  retryParameters: { maxAttempts: number; baseDelay?: number; backoffFactor?: number };
+} {
+  if (!session.isLive) return { retryParameters: { maxAttempts: 3 } };
+  return { retryParameters: { maxAttempts: 7, baseDelay: 1000, backoffFactor: 1.5 } };
+}
+
 function droppedFrames(video: HTMLVideoElement): number {
   return video.getVideoPlaybackQuality?.().droppedVideoFrames ?? 0;
 }
@@ -289,6 +301,7 @@ export async function createEngine(
   });
   player.configure({
     streaming: streamingConfig(session),
+    manifest: manifestConfig(session),
     abr: { enabled: true },
     drm: drmConfig(choice, session),
   });

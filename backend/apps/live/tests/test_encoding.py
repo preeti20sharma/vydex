@@ -92,7 +92,6 @@ def test_transcode_command_is_an_encrypted_fmp4_ladder() -> None:
         has_audio=True,
         seconds=1,
         list_size=60,
-        key_info="/work/key.info",
         run=2,
         low_latency=True,
     )
@@ -100,7 +99,7 @@ def test_transcode_command_is_an_encrypted_fmp4_ladder() -> None:
     assert cmd[0] == "ffmpeg"
     assert "rtsp://localhost:8554/live/x" in cmd
     assert "split=4" in text
-    assert cmd.count("-hls_key_info_file") == 4
+    assert "-hls_key_info_file" not in cmd  # FFmpeg can't encrypt fMP4: the transcoder does
     assert cmd.count("fmp4") == 4
     assert "init_2.mp4" in cmd
     assert str(encoding.RUN_STRIDE) in cmd  # run 2 starts numbering after run 1's range
@@ -109,11 +108,44 @@ def test_transcode_command_is_an_encrypted_fmp4_ladder() -> None:
     assert "/work/hls/360p/seg_%08d.m4s" in cmd
     no_audio = encoding.transcode_command(
         "ffmpeg", "in", "/w", renditions[:1], has_audio=False, seconds=4, list_size=8,
-        key_info="k", run=1, low_latency=False,
+        run=1, low_latency=False,
     )  # fmt: skip
     assert "0:a:0" not in no_audio
     assert "zerolatency" not in no_audio
     assert "split" not in " ".join(no_audio)
+    # RTSP from MediaMTX: TCP and the demuxer's own timeout; anything else: the generic one.
+    assert cmd[cmd.index("-rtsp_transport") + 1] == "tcp"
+    assert cmd[cmd.index("-timeout") + 1] == "15000000"
+    assert "-rw_timeout" not in cmd
+    assert no_audio[no_audio.index("-rw_timeout") + 1] == "15000000"
+    assert "-rtsp_transport" not in no_audio
+
+
+def test_probe_commands_read_rtsp_over_tcp() -> None:
+    for command in (encoding.probe_command, encoding.audio_probe_command):
+        rtsp = command("ffprobe", "rtsp://127.0.0.1:8554/live/x")
+        assert rtsp[rtsp.index("-rtsp_transport") + 1] == "tcp"
+        assert rtsp[rtsp.index("-timeout") + 1] == "10000000"
+        assert "-rw_timeout" not in rtsp
+        assert "-rw_timeout" in command("ffprobe", "clip.mp4")
+
+
+def test_add_segment_key_declares_the_key_after_each_init_segment() -> None:
+    text = (
+        '#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-MAP:URI="init_1.mp4"\n#EXTINF:4.0,\nseg_00000000.m4s\n'
+        '#EXT-X-DISCONTINUITY\n#EXT-X-MAP:URI="init_2.mp4"\n#EXTINF:4.0,\nseg_01000000.m4s\n'
+    )
+    keyed = encoding.add_segment_key(text, "https://lic/k", "ab" * 16)
+    tag = f'#EXT-X-KEY:METHOD=AES-128,URI="https://lic/k",IV=0x{"ab" * 16}'
+    lines = keyed.splitlines()
+    assert lines.count(tag) == 2
+    assert lines[lines.index('#EXT-X-MAP:URI="init_1.mp4"') + 1] == tag
+    assert lines[lines.index('#EXT-X-MAP:URI="init_2.mp4"') + 1] == tag
+    assert keyed.endswith("seg_01000000.m4s\n")
+    assert encoding.add_segment_key(keyed, "https://lic/k", "ab" * 16) == keyed  # idempotent
+    assert encoding.playlist_references(keyed) == encoding.playlist_references(text)
+    assert encoding.is_init_segment("init_3.mp4")
+    assert not encoding.is_init_segment("seg_00000000.m4s")
 
 
 def test_master_playlist_lists_every_rendition() -> None:

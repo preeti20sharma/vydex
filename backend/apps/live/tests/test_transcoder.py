@@ -143,6 +143,9 @@ def job(prefix: str = "live/5/9/", run: int = 1) -> dict[str, Any]:
     }  # fmt: skip
 
 
+CLEAR_SEGMENT = b"\x00\x00\x00\x10stypmsdh" + b"x" * 100
+
+
 class FakeFfmpeg:
     """Stands in for ``subprocess.Popen``: writes output after a few polls, then exits."""
 
@@ -171,11 +174,7 @@ class FakeFfmpeg:
     def _produce(self) -> None:
         for folder in sorted((self.out).iterdir()):
             write(folder, "init_1.mp4", b"\x00\x00\x00\x10ftypiso6")
-            write(
-                folder,
-                "seg_00000000.m4s",
-                encoding.encrypt_segment(b"x" * 100, b"\x11" * 16, "22" * 16),
-            )
+            write(folder, "seg_00000000.m4s", CLEAR_SEGMENT)
             write(folder, "index.m3u8", playlist("seg_00000000.m4s"))
 
     def poll(self) -> int | None:
@@ -203,21 +202,25 @@ def test_transcoder_runs_ffmpeg_and_uploads_everything(s3: Any, tmp_path: Path) 
     ):
         code = transcoder.execute(popen=fake)
     assert code == 0
-    assert "-hls_key_info_file" in fake.cmd
+    assert "-hls_key_info_file" not in fake.cmd
     assert "rtsp://localhost:8554/live/x" in fake.cmd
-    key_file = tmp_path / "key.bin"
-    assert key_file.read_bytes() == b"\x11" * 16
-    info = (tmp_path / "key.info").read_text().splitlines()
-    assert info[0].endswith("/v1/keys/" + "0" * 32)
-    assert info[1] == str(key_file)
+    assert not (tmp_path / "key.bin").exists()  # the key is never written to disk
+    # Segments leave the machine encrypted with the session key; init segments stay clear.
+    segment = storage.read_bytes("test-media", "live/5/9/hls/720p/seg_00000000.m4s")
+    assert segment is not None
+    assert segment != CLEAR_SEGMENT
+    assert encoding.decrypt_segment(segment, b"\x11" * 16, "22" * 16) == CLEAR_SEGMENT
+    init = storage.read_bytes("test-media", "live/5/9/hls/720p/init_1.mp4")
+    assert init is not None
+    assert not encoding.is_encrypted_part(init)
+    index = (storage.read_bytes("test-media", "live/5/9/hls/720p/index.m3u8") or b"").decode()
+    assert f'URI="http://testserver/license/v1/keys/{"0" * 32}",IV=0x{"22" * 16}' in index
     names = sorted(o["Key"] for o in storage.iter_objects("test-media", "live/5/9/"))
     assert "live/5/9/hls/master.m3u8" in names
     assert "live/5/9/hls/720p/seg_00000000.m4s" in names
     assert "live/5/9/hls/480p/index.m3u8" in names
     assert "live/5/9/hls/_done_1" in names
     hook.assert_called_with("stats", {"path": "live/x", "fps": 29.5, "speed": 1.02}, timeout=3)
-    if os.name != "nt":
-        assert key_file.stat().st_mode & 0o777 == 0o600
 
 
 def test_a_stop_request_lets_ffmpeg_finish_cleanly(s3: Any, tmp_path: Path) -> None:
@@ -305,28 +308,40 @@ def test_real_ffmpeg_writes_an_encrypted_ladder_that_remuxes(tmp_path: Path) -> 
         check=True,
     )  # fmt: skip
     key, iv = os.urandom(16), os.urandom(16).hex()
-    (tmp_path / "key.bin").write_bytes(key)
-    info = tmp_path / "key.info"
-    info.write_text(encoding.key_info_file("https://lic/k", str(tmp_path / "key.bin"), iv))
     renditions = encoding.ladder(640, 360)
     out = tmp_path / "out"
     for r in renditions:
         (out / "hls" / r.name).mkdir(parents=True)
     cmd = encoding.transcode_command(
         FFMPEG, str(source), str(out), renditions, has_audio=True, seconds=2, list_size=0,
-        key_info=str(info), run=1, low_latency=False,
+        run=1, low_latency=False,
     )  # fmt: skip
     subprocess.run(cmd, check=True, capture_output=True)  # noqa: S603
-    folder = out / "hls" / renditions[0].name
-    names = sorted(p.name for p in folder.iterdir())
+    # What the transcoder uploads: encrypted segments, clear init, playlists with the key tag.
+    put = Recorder()
+    uploader = worker.Uploader(
+        out,
+        "p/",
+        [r.name for r in renditions],
+        "m",
+        put,
+        worker.SegmentKey(key, iv, "https://lic/k"),
+    )
+    uploader.finish(1)
+    uploaded = {k: data for k, data, _ in put.calls}
+    name = renditions[0].name
+    assert f'URI="https://lic/k",IV=0x{iv}' in uploaded[f"p/hls/{name}/index.m3u8"].decode()
+    names = sorted(k.rsplit("/", 1)[1] for k in uploaded if k.startswith(f"p/hls/{name}/"))
     parts = encoding.recording_parts(names)
     assert parts
     assert parts[0][1]
     init, segments = parts[0]
+    assert not encoding.is_encrypted_part(uploaded[f"p/hls/{name}/{init}"])
+    assert all(encoding.is_encrypted_part(uploaded[f"p/hls/{name}/{s}"]) for s in segments)
     joined = tmp_path / "part_0.mp4"
     with joined.open("wb") as fh:
-        for name in [init, *segments]:
-            data = (folder / name).read_bytes()
+        for part in [init, *segments]:
+            data = uploaded[f"p/hls/{name}/{part}"]
             fh.write(
                 encoding.decrypt_segment(data, key, iv)
                 if encoding.is_encrypted_part(data)

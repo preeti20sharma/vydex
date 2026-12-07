@@ -49,3 +49,6 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Native Windows stack (scripts/native): downloaded tools, data and logs
+.tools/

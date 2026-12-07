@@ -7,6 +7,8 @@
  * Needs the whole stack: object storage (MinIO), Celery workers with FFmpeg and Shaka Packager,
  * and `ffmpeg` on this machine to make the clip. CI runs it under Docker Compose with
  * E2E_PIPELINE=1 (see the e2e job in .github/workflows/ci.yml). Elsewhere it skips.
+ * The native Windows stack (scripts/native) runs it too; E2E_FFMPEG points at an ffmpeg that
+ * is not on the PATH, and E2E_CLIP_SECONDS makes a longer clip (default 6).
  */
 import { spawnSync } from 'node:child_process';
 
@@ -16,12 +18,22 @@ import { app, dashboardApi, dialog } from '../support/dashboard';
 import { API_URL, OWNER_STATE, PLAYER_URL, unique } from '../support/env';
 
 const enabled = process.env.E2E_PIPELINE === '1';
-const hasFfmpeg = spawnSync('ffmpeg', ['-hide_banner', '-version']).status === 0;
+const ffmpeg = process.env.E2E_FFMPEG ?? 'ffmpeg';
+const clipSeconds = Number(process.env.E2E_CLIP_SECONDS ?? 6);
+const hasFfmpeg = spawnSync(ffmpeg, ['-hide_banner', '-version']).status === 0;
 
 test.use({ storageState: OWNER_STATE });
 
 /** An embedding page on `origin`, served by the test itself, with the player in an iframe. */
 async function embedOn(page: Page, origin: string, playerUrl: string) {
+  // Chrome's Local Network Access checks block a public page from framing a localhost player
+  // (ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS). Only a secure page can be allowed to, so the
+  // embedding pages are https (served by the route below, no certificate needed) and the test
+  // grants the permission a viewer would be asked for.
+  await page
+    .context()
+    .grantPermissions(['local-network-access'], { origin })
+    .catch(() => undefined); // browsers without the permission don't block either
   await page.route(`${origin}/**`, (route) =>
     route.fulfill({
       contentType: 'text/html',
@@ -69,11 +81,32 @@ test('upload to playback, with the domain lock', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chrome', 'Runs once, on desktop.');
   test.setTimeout(10 * 60_000);
 
-  // 1. A 6-second synthetic clip (test pattern and a tone): no third-party media.
+  // Progress pushed to the dashboard over the notifications socket, and the player's key requests.
+  type Progress = { type?: string; videoId?: string; status?: string; progress?: number };
+  const progress: Progress[] = [];
+  page.on('websocket', (socket) => {
+    if (!socket.url().includes('/ws/notifications/')) return;
+    socket.on('framereceived', ({ payload }) => {
+      try {
+        const event = JSON.parse(String(payload)) as Progress;
+        if (event.type === 'video.progress') progress.push(event);
+      } catch {
+        // not JSON: ignore
+      }
+    });
+  });
+  const keyResponses: number[] = [];
+  page.on('response', (response) => {
+    if (/\/license\/v1\/(keys\/|clearkey)|\/v1\/(keys\/|clearkey)/.test(response.url())) {
+      keyResponses.push(response.status());
+    }
+  });
+
+  // 1. A short synthetic clip (test pattern and a tone): no third-party media.
   // No dashes or underscores: the title is the file name, with those turned into spaces.
   const title = `e2eclip${unique()}`;
   const file = testInfo.outputPath(`${title}.mp4`);
-  const made = spawnSync('ffmpeg', [
+  const made = spawnSync(ffmpeg, [
     '-hide_banner',
     '-loglevel',
     'error',
@@ -87,7 +120,7 @@ test('upload to playback, with the domain lock', async ({ page }, testInfo) => {
     '-i',
     'sine=frequency=440:sample_rate=48000',
     '-t',
-    '6',
+    String(clipSeconds),
     '-c:v',
     'libx264',
     '-pix_fmt',
@@ -126,6 +159,10 @@ test('upload to playback, with the domain lock', async ({ page }, testInfo) => {
       { timeout: 8 * 60_000, intervals: [2_000, 5_000] },
     )
     .toBe('ready');
+  // The dashboard heard the worker's progress over the socket, up to Ready.
+  const mine = progress.filter((event) => event.videoId === videoId);
+  expect(mine.some((event) => event.status === 'processing')).toBe(true);
+  expect(mine.some((event) => event.status === 'ready' && event.progress === 100)).toBe(true);
 
   // 4. An API key at the OTP creator level, from the Developers page.
   await page.goto(app('developers?tab=keys'));
@@ -152,7 +189,7 @@ test('upload to playback, with the domain lock', async ({ page }, testInfo) => {
   const allowed = await mintOtp(page, secret, videoId, 'allowed.e2e.test');
   const player = await embedOn(
     page,
-    'http://allowed.e2e.test',
+    'https://allowed.e2e.test',
     `${PLAYER_URL}/?otp=${allowed.otp}&playbackInfo=${allowed.playbackInfo}&autoplay=1`,
   );
   const video = player.locator('video');
@@ -160,6 +197,8 @@ test('upload to playback, with the domain lock', async ({ page }, testInfo) => {
   await expect
     .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 60_000 })
     .toBeGreaterThan(1);
+  // The content key came from the license endpoint (ClearKey for DASH, or the HLS AES key).
+  expect(keyResponses).toContain(200);
   const painted = () =>
     player.locator('body').evaluate(() => {
       const roots = (window as unknown as { __e2eShadowRoots?: ShadowRoot[] }).__e2eShadowRoots;
@@ -175,12 +214,15 @@ test('upload to playback, with the domain lock', async ({ page }, testInfo) => {
       return count;
     });
   await expect.poll(painted).toBeGreaterThan(50);
+  if (process.env.E2E_SCREENSHOT_DIR) {
+    await page.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/uploaded-video-playing.png` });
+  }
 
   // 6. The same video embedded on another site is refused, and the player says so.
   const other = await mintOtp(page, secret, videoId, 'allowed.e2e.test');
   const refused = await embedOn(
     page,
-    'http://wrong.e2e.test',
+    'https://wrong.e2e.test',
     `${PLAYER_URL}/?otp=${other.otp}&playbackInfo=${other.playbackInfo}`,
   );
   await expect(refused.getByRole('alert')).toBeVisible({ timeout: 30_000 });

@@ -575,6 +575,9 @@ LIVE_HOOK_SECRET = env("LIVE_HOOK_SECRET", default="")
 LIVE_HOOK_URL = env("LIVE_HOOK_URL", default="http://localhost:8000/internal/live")
 # What the transcoder reads from: MediaMTX's own RTSP output of the path.
 LIVE_TRANSCODER_INPUT = env("LIVE_TRANSCODER_INPUT", default="rtsp://localhost:8554")
+# host:port of ``python -m workers.live runner``, which runs transcoders outside MediaMTX's job
+# object so they can stop cleanly on Windows (config.settings.native). Empty = run in place.
+LIVE_RUNNER_ADDRESS = env("LIVE_RUNNER_ADDRESS", default="")
 # Viewer chat WebSocket base (wss://api.example.com); empty = API_URL with ws(s)://.
 LIVE_CHAT_WS_URL = env("LIVE_CHAT_WS_URL", default="")
 # Extra page origins allowed to open the viewer chat socket (the player origin always is).
