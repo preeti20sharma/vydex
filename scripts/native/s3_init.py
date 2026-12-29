@@ -51,11 +51,16 @@ def cors(name: str, extra_origins: list[str]) -> dict[str, object]:
     return rules
 
 
+def dashboard_origins() -> list[str]:
+    """The dashboard's origin (DASHBOARD_URL, set by start.ps1), as localhost and 127.0.0.1."""
+    dashboard = os.environ.get("DASHBOARD_URL", "http://localhost:5173/app")
+    origin = "/".join(dashboard.split("/")[:3])
+    return sorted({origin, origin.replace("//localhost:", "//127.0.0.1:")})
+
+
 def init() -> None:
     s3 = client()
-    # The dashboard's origin (DASHBOARD_URL) may differ from the Docker defaults.
-    dashboard = os.environ.get("DASHBOARD_URL", "http://localhost:5173/app")
-    origins = ["/".join(dashboard.split("/")[:3]), "http://127.0.0.1:5173"]
+    origins = dashboard_origins()
     for bucket, rules in (
         (SOURCE, cors("cors.json", origins)),
         (MEDIA, cors("cors-media.json", [])),
@@ -77,7 +82,7 @@ def init() -> None:
 def check() -> None:
     s3: object = client()
     key = f"_check/{uuid.uuid4().hex}.bin"
-    origin = "http://localhost:5173"
+    origin = dashboard_origins()[-1]
     part = os.urandom(5 * 1024 * 1024)
     upload = s3.create_multipart_upload(Bucket=SOURCE, Key=key, ContentType="video/mp4")  # type: ignore[attr-defined]
     upload_id = upload["UploadId"]

@@ -24,11 +24,11 @@ foreach ($svc in $Services) {
         $state = 'running'
     }
     $pidText = if ($proc) { "pid $($proc.Id)" } else { '' }
-    Write-Host ("{0,-9} {1,-9} {2,-10} {3,-22} {4}" -f $svc.Name, $state, $pidText, ($ports -join ', '), $svc.What)
+    Write-Host ("{0,-10} {1,-9} {2,-10} {3,-22} {4}" -f $svc.Name, $state, $pidText, ($ports -join ', '), $svc.What)
 }
 
 try {
-    $health = Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 -Uri 'http://127.0.0.1:8000/readyz'
+    $health = Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 -Uri "http://127.0.0.1:$ApiPort/readyz"
     Write-Host "`nAPI /readyz: $($health.StatusCode) $($health.Content)"
 } catch {
     Write-Host "`nAPI /readyz: $($_.Exception.Message)"

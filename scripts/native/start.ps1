@@ -1,15 +1,20 @@
 <#
 .SYNOPSIS
-  Start Vaultstream's backend stack natively on Windows (no Docker), as background processes.
+  Start all of Vaultstream natively on Windows (no Docker), as background processes.
 
 .DESCRIPTION
   Starts, in order: Redis, the S3 gateway (then creates the buckets and CORS rules), the API
   (after migrate), the live transcoder runner, MediaMTX (with a generated Windows config), a
-  Celery worker and Celery beat. Logs go to .tools\logs\<name>.log (and .err.log), PIDs to
-  .tools\run\<name>.pid. A service that is already running is left alone.
+  Celery worker, Celery beat, then the dashboard, player, site and docs dev servers. Logs go to
+  .tools\logs\<name>.log (and .err.log), PIDs to .tools\run\<name>.pid. A service that is
+  already running is left alone. Nothing survives a restart of Windows: run this again.
   Run scripts\native\setup.ps1 first. Stop with stop.ps1; check with status.ps1.
 
     powershell -ExecutionPolicy Bypass -File scripts\native\start.ps1
+    powershell -ExecutionPolicy Bypass -File scripts\native\start.ps1 -NoFrontend
+
+  Ports (see common.ps1): API 8010, dashboard 5183, player 5184, site 3010, docs 3011, chosen
+  to stay clear of other projects on 3000/5173/5174/8000. Override with VS_API_PORT and friends.
 
   Settings: config.settings.native, overridable from the environment or the repo-root .env
   (for example LIVE_HOOK_SECRET, AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY, WORKER_CONCURRENCY).
@@ -17,10 +22,14 @@
   to allow MediaMTX through the firewall).
 #>
 [CmdletBinding()]
-param()
+param(
+    # Start only the backend services, not the dashboard, player, site and docs dev servers.
+    [switch]$NoFrontend
+)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
+Set-StackEnvironment
 
 # Run a native command in backend\ without PowerShell 5.1 turning its stderr into errors.
 function Invoke-Native([scriptblock]$Command) {
@@ -115,8 +124,8 @@ if ($null -eq (Get-ServiceProcess 'api')) {
     if ($LASTEXITCODE -ne 0) { throw "migrate failed; see $(Join-Path $Logs 'migrate.log')" }
     Write-Host '[ok  ] migrate'
 }
-Start-Service2 -Name 'api' -File $Python -WaitPorts @(8000) -TimeoutSeconds 90 -Arguments @(
-    '-m', 'uvicorn', 'config.asgi:application', '--host', '127.0.0.1', '--port', '8000')
+Start-Service2 -Name 'api' -File $Python -WaitPorts @($ApiPort) -TimeoutSeconds 90 -Arguments @(
+    '-m', 'uvicorn', 'config.asgi:application', '--host', '127.0.0.1', '--port', "$ApiPort")
 
 # ---------------------------------------------------------------- live transcoder runner
 $runnerPort = [int]($cfg.LIVE_RUNNER_ADDRESS -split ':')[-1]
@@ -157,14 +166,68 @@ Start-Service2 -Name 'worker' -File $Python -Arguments @(
     '-m', 'celery', '-A', 'config', 'worker', '-Q', 'default,media,packaging,captions',
     '--pool=threads', '-c', $concurrency,
     '-n', 'native@vaultstream', '--loglevel', 'INFO')
+# Beat's own pidfile outlives a Windows restart (stop.ps1 never ran), and beat then refuses to
+# start ("Pidfile already exists"). When our beat isn't running, that file is stale.
+$beatPidFile = Join-Path $RunDir 'celerybeat.internal.pid'
+if ($null -eq (Get-ServiceProcess 'beat') -and (Test-Path -LiteralPath $beatPidFile)) {
+    Remove-Item -LiteralPath $beatPidFile -Force
+}
 Start-Service2 -Name 'beat' -File $Python -Arguments @(
     '-m', 'celery', '-A', 'config', 'beat', '--loglevel', 'INFO',
     '--pidfile', (Join-Path $RunDir 'celerybeat.internal.pid'))
 
+# ---------------------------------------------------------------- dev servers
+# Run as background processes like the rest, so they keep running when the terminal that
+# started them closes. Each one reads the addresses Set-StackEnvironment exported.
+if (-not $NoFrontend) {
+    $node = (Get-Command node -ErrorAction SilentlyContinue).Source
+    if (-not $node) { throw 'Node.js is not on PATH: install it, or start with -NoFrontend' }
+    $apps = Join-Path $Frontend 'apps'
+    if (-not (Test-Path -LiteralPath (Join-Path $apps 'dashboard\node_modules'))) {
+        throw "No node_modules in frontend\: run 'pnpm install' in frontend\ first, or start with -NoFrontend"
+    }
+    Start-Service2 -Name 'dashboard' -File $node -WorkDir (Join-Path $apps 'dashboard') -WaitPorts @($DashboardPort) -Arguments @(
+        (Join-Path $apps 'dashboard\node_modules\vite\bin\vite.js'), '--port', "$DashboardPort", '--strictPort')
+    Start-Service2 -Name 'player' -File $node -WorkDir (Join-Path $apps 'player') -WaitPorts @($PlayerPort) -Arguments @(
+        (Join-Path $apps 'player\node_modules\vite\bin\vite.js'), '--port', "$PlayerPort", '--strictPort')
+    Start-Service2 -Name 'site' -File $node -WorkDir (Join-Path $apps 'site') -WaitPorts @($SitePort) -TimeoutSeconds 180 -Arguments @(
+        (Join-Path $apps 'site\node_modules\next\dist\bin\next'), 'dev', '--port', "$SitePort")
+
+    # The docs' API reference is generated from the public OpenAPI schema first, as `pnpm dev`
+    # does. Docusaurus needs a bigger heap than Node's default for that reference.
+    if ($null -eq (Get-ServiceProcess 'docs')) {
+        $docsDir = Join-Path $apps 'docs'
+        $docusaurus = Join-Path $docsDir 'node_modules\@docusaurus\core\bin\docusaurus.mjs'
+        Push-Location $docsDir
+        try {
+            $previous = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
+            & $node 'scripts\copy-openapi.mjs' 2>&1 | Out-Null
+            & $node $docusaurus clean-api-docs all 2>&1 | Out-Null
+            & $node $docusaurus gen-api-docs all 2>&1 | Set-Content -LiteralPath (Join-Path $Logs 'docs-api.log')
+            $code = $LASTEXITCODE
+            $ErrorActionPreference = $previous
+        } finally { Pop-Location }
+        if ($code -ne 0) { throw "generating the docs API reference failed; see $(Join-Path $Logs 'docs-api.log')" }
+    }
+    $env:NODE_OPTIONS = '--max-old-space-size=8192'
+    try {
+        Start-Service2 -Name 'docs' -File $node -WorkDir (Join-Path $apps 'docs') -WaitPorts @($DocsPort) -TimeoutSeconds 420 -Arguments @(
+            (Join-Path $apps 'docs\node_modules\@docusaurus\core\bin\docusaurus.mjs'), 'start', '--port', "$DocsPort", '--no-open')
+    } finally {
+        Remove-Item Env:NODE_OPTIONS -ErrorAction SilentlyContinue
+    }
+}
+
 Write-Host ''
-Write-Host 'Vaultstream native stack is up (status: scripts\native\status.ps1, stop: stop.ps1).'
-Write-Host '  API            http://localhost:8000   (health /healthz, docs /api/docs/)'
-Write-Host '  Dashboard      http://localhost:5173/app/   (pnpm dev in frontend\, proxies /api and /ws here)'
+Write-Host 'Vaultstream is up (status: scripts\native\status.ps1, stop: scripts\native\stop.ps1).'
+if (-not $NoFrontend) {
+    Write-Host "  Dashboard      $DashboardUrl   (sign in: demo@vaultstream.dev / vaultstream-demo-2026)"
+    Write-Host "  Player demo    $PlayerUrl/v1/?demo=1"
+    Write-Host "  Site           $SiteUrl/"
+    Write-Host "  Docs           $DocsUrl"
+}
+Write-Host "  API            $ApiUrl   (health /healthz, docs /api/docs/)"
 Write-Host "  S3             $($cfg.AWS_S3_ENDPOINT_URL)   (key $($cfg.AWS_ACCESS_KEY_ID))"
 Write-Host "  RTMP ingest    rtmp://localhost:1935/live   (OBS server; stream key from the dashboard)"
 Write-Host "  Logs           $Logs"

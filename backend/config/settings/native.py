@@ -82,6 +82,7 @@ MEDIA_WORK_DIR = _env("MEDIA_WORK_DIR", str(TOOLS_DIR / "data" / "work"))
 # ----------------------------------------------------------------------------- live
 MEDIAMTX_API_URL = _env("MEDIAMTX_API_URL", "http://127.0.0.1:9997")
 LIVE_HOOK_SECRET = _env("LIVE_HOOK_SECRET", "native-dev-only-live-hook-secret")
-LIVE_HOOK_URL = _env("LIVE_HOOK_URL", "http://127.0.0.1:8000/internal/live")
+# start.ps1 sets this (and the API, dashboard and player URLs) from the ports in common.ps1.
+LIVE_HOOK_URL = _env("LIVE_HOOK_URL", "http://127.0.0.1:8010/internal/live")
 LIVE_TRANSCODER_INPUT = _env("LIVE_TRANSCODER_INPUT", "rtsp://127.0.0.1:8554")
 LIVE_RUNNER_ADDRESS = _env("LIVE_RUNNER_ADDRESS", "127.0.0.1:8095")
