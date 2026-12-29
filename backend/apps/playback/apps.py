@@ -8,3 +8,6 @@ class PlaybackConfig(AppConfig):
     name = "apps.playback"
     label = "playback"
     verbose_name = "Playback"
+
+    def ready(self) -> None:
+        from . import cors  # noqa: F401  (lets the player's origin call the playback routes)

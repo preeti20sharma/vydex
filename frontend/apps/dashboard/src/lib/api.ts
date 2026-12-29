@@ -35,6 +35,9 @@ export type Folder = Schemas['Folder'];
 export type Tag = Schemas['Tag'];
 export type VideoFiles = Schemas['Files'];
 export type Usage = Schemas['Usage'];
+export type QuickEmbed = Schemas['QuickEmbed'];
+export type ApiKey = Schemas['ApiKey'];
+export type ApiKeyLevel = Schemas['LevelEnum'];
 
 export class ApiError extends Error {
   constructor(

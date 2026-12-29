@@ -426,6 +426,8 @@ def dash_package_command(
         "CommonSystem",
         "--clear_lead",
         "0",
+        # Without this, segment templates make a live manifest and players start near the end.
+        "--generate_static_live_mpd",
         "--mpd_output",
         f"{out_dir}/manifest.mpd",
     ]

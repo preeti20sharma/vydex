@@ -43,6 +43,7 @@ export const videoKeys = {
   list: (f: LibraryFilters) => ['videos', 'list', f] as const,
   detail: (id: string) => ['videos', 'detail', id] as const,
   files: (id: string) => ['videos', 'files', id] as const,
+  embeds: (id: string) => ['videos', 'embeds', id] as const,
   folders: ['folders'] as const,
   tags: ['tags'] as const,
 };
@@ -192,6 +193,51 @@ export function useRetryVideo() {
     mutationFn: (id: string) =>
       unwrap(api.POST('/api/app/videos/{video_id}/retry/', { params: { path: { video_id: id } } })),
     onSuccess: () => invalidateLibrary(client),
+  });
+}
+
+export function useEmbeds(id: string) {
+  return useQuery({
+    queryKey: videoKeys.embeds(id),
+    queryFn: () =>
+      unwrap(api.GET('/api/app/videos/{video_id}/embeds/', { params: { path: { video_id: id } } })),
+  });
+}
+
+export function useCreateEmbed(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { label: string; days: number; domains: string; watermark: string }) =>
+      unwrap(
+        api.POST('/api/app/videos/{video_id}/embeds/', {
+          params: { path: { video_id: id } },
+          body,
+        }),
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: videoKeys.embeds(id) }),
+  });
+}
+
+export function useRevokeEmbed(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (embed: number) =>
+      unwrap(
+        api.DELETE('/api/app/videos/{video_id}/embeds/{id}/', {
+          params: { path: { video_id: id, id: embed } },
+        }),
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: videoKeys.embeds(id) }),
+  });
+}
+
+/** A 10-minute player link for the signed-in person. */
+export function usePreview() {
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(
+        api.POST('/api/app/videos/{video_id}/preview/', { params: { path: { video_id: id } } }),
+      ),
   });
 }
 

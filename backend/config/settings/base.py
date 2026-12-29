@@ -352,6 +352,8 @@ REST_FRAMEWORK = {
         "user": "600/min",
         "apikey": "1200/min",
         "otp": "6000/min",
+        # Player session starts, per viewer IP (a school or office can share one address).
+        "playback": "600/min",
         # Public site forms (contact, affiliate): per IP, on top of the anon rate.
         "site_form": env("SITE_FORM_THROTTLE", default="5/hour"),
     },
@@ -424,6 +426,8 @@ PLAYBACK_INFO_SIGNING_KEY = env("PLAYBACK_INFO_SIGNING_KEY", default=SECRET_KEY)
 FIELD_ENCRYPTION_KEY = env("FIELD_ENCRYPTION_KEY", default="")
 KMS_KEY_ID = env("KMS_KEY_ID", default="")
 OTP_DEFAULT_TTL = env.int("OTP_DEFAULT_TTL", default=300)
+# How long one playback session (its keys and media URLs) lasts. Cover the longest video plus pauses.
+PLAYBACK_SESSION_TTL = env.int("PLAYBACK_SESSION_TTL", default=6 * 60 * 60)
 OTP_MAX_TTL = 365 * 24 * 60 * 60  # static (Quick embed) OTPs: one year at most
 DRM_PROVIDER = env("DRM_PROVIDER", default="none")
 DRM_PROVIDER_API_KEY = env("DRM_PROVIDER_API_KEY", default="")
@@ -442,6 +446,8 @@ MEDIA_WORK_DIR = env(
 MAX_UPLOAD_BYTES = env.int("MAX_UPLOAD_BYTES", default=100 * 1024**3)
 # URL imports refuse private and loopback addresses. Turn this on only for local development.
 IMPORT_ALLOW_PRIVATE_NETWORKS = env.bool("IMPORT_ALLOW_PRIVATE_NETWORKS", default=False)
+# Automatic captions. Keep off until the transcription task in workers/captions.py exists.
+CAPTIONS_ENABLED = env.bool("CAPTIONS_ENABLED", default=False)
 WHISPER_MODEL = env("WHISPER_MODEL", default="small")
 WHISPER_DEVICE = env("WHISPER_DEVICE", default="cpu")
 MEDIAMTX_API_URL = env("MEDIAMTX_API_URL", default="http://localhost:9997")

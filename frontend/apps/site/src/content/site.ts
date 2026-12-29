@@ -18,8 +18,8 @@ export const site = {
   apiUrl: env(process.env.NEXT_PUBLIC_API_URL, `https://api.${brand.domain}`).replace(/\/$/, ''),
   docsUrl: withSlash(env(process.env.NEXT_PUBLIC_DOCS_URL, `https://docs.${brand.domain}/`)),
   dashboardUrl,
-  loginUrl: `${dashboardUrl}login/`,
-  signupUrl: `${dashboardUrl}signup/`,
+  loginUrl: `${dashboardUrl}auth/login`,
+  signupUrl: `${dashboardUrl}auth/signup`,
 
   /** "Book a demo" modal: any embeddable scheduling page. Empty shows a link to the contact form. */
   demoCalendarUrl: env(process.env.NEXT_PUBLIC_DEMO_CALENDAR_URL, ''),

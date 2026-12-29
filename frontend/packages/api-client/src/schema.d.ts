@@ -24,6 +24,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/app/developers/keys/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["developers_keys_list"];
+        put?: never;
+        post: operations["developers_keys_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/developers/keys/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["developers_keys_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app/folders/": {
         parameters: {
             query?: never;
@@ -379,6 +411,41 @@ export interface paths {
         patch: operations["videos_partial_update"];
         trace?: never;
     };
+    "/api/app/videos/{video_id}/embeds/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a video's active embed links */
+        get: operations["videos_embeds_list"];
+        put?: never;
+        /** Create an embed link */
+        post: operations["videos_embeds_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/videos/{video_id}/embeds/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke an embed link */
+        delete: operations["videos_embeds_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app/videos/{video_id}/files/": {
         parameters: {
             query?: never;
@@ -406,6 +473,26 @@ export interface paths {
         put?: never;
         /** @description Upload a JPG or PNG (multipart `file`), or pick a frame (JSON `time` in seconds). */
         post: operations["videos_poster_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/videos/{video_id}/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview a video in the player
+         * @description A 10-minute link for the signed-in person. Site and country rules are skipped.
+         */
+        post: operations["videos_preview_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -541,6 +628,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/playback/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a playback session (called by the player) */
+        post: operations["playback_session_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/videos/{video_id}/otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create an OTP for one viewer */
+        post: operations["videos_otp_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -573,6 +694,20 @@ export interface components {
             promotion: string;
             page?: string;
             turnstileToken: string;
+        };
+        ApiKey: {
+            readonly id: number;
+            readonly name: string;
+            readonly level: components["schemas"]["LevelEnum"];
+            readonly prefix: string;
+            readonly created_by: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly last_used_at: string | null;
+            /** Format: date-time */
+            readonly revoked_at: string | null;
+            readonly is_active: boolean;
         };
         ApiRoot: {
             name: string;
@@ -616,6 +751,10 @@ export interface components {
             page?: string;
             turnstileToken: string;
         };
+        CreateApiKeyRequest: {
+            name: string;
+            level: components["schemas"]["LevelEnum"];
+        };
         CreateInvitationRequest: {
             /** Format: email */
             email: string;
@@ -625,12 +764,38 @@ export interface components {
         CreateOrganizationRequest: {
             name: string;
         };
+        CreateQuickEmbedRequest: {
+            /** @default  */
+            label: string;
+            /** @default 7 */
+            days: number;
+            /**
+             * @description Comma-separated sites that may show the video. Empty allows any site.
+             * @default
+             */
+            domains: string;
+            /**
+             * @description Moving text over the video. May use {ip} and {date}.
+             * @default
+             */
+            watermark: string;
+        };
         CreateUploadRequest: {
             filename: string;
             size: number;
             content_type?: string;
             title?: string;
             folder?: number | null;
+        };
+        CreatedApiKey: {
+            key: components["schemas"]["ApiKey"];
+            /** @description Shown once. Store it in your server's secrets. */
+            secret: string;
+        };
+        CreatedQuickEmbed: {
+            embed: components["schemas"]["QuickEmbed"];
+            /** @description Shown once: only a hash of its token is kept. */
+            player_url: string;
         };
         CreatedUpload: {
             video: components["schemas"]["Video"];
@@ -689,6 +854,14 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
         };
+        /**
+         * @description * `viewer` - Viewer
+         *     * `otpCreator` - OTP creator
+         *     * `uploader` - Uploader
+         *     * `editor` - Editor
+         * @enum {string}
+         */
+        LevelEnum: "viewer" | "otpCreator" | "uploader" | "editor";
         Me: {
             user: components["schemas"]["User"];
             organizations: components["schemas"]["Membership"][];
@@ -743,6 +916,29 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        Otp: {
+            otp: string;
+            playbackInfo: string;
+        };
+        /** @description Body of ``POST /v1/videos/{id}/otp``. Every field is optional. */
+        OtpRequestRequest: {
+            /** @description Seconds until it expires */
+            ttl?: number;
+            userId?: string;
+            name?: string;
+            email?: string;
+            /** @description Watermark layers, as a list or a JSON string */
+            annotate?: unknown;
+            watermarkTemplateId?: number | null;
+            /** @description Allowed domains: a comma-separated string or a list */
+            whitelisthref?: unknown;
+            /** @description {allow, block: [countries], except, ips: [addresses]} */
+            ipGeo?: unknown;
+            /** @description Player profile id */
+            player?: number | null;
+            policyId?: string | null;
+            offline?: unknown;
+        };
         Package: {
             package: components["schemas"]["PackageEnum"];
             readonly display_name: string;
@@ -779,6 +975,25 @@ export interface components {
             /** Format: binary */
             file: string;
         };
+        Preview: {
+            otp: string;
+            playback_info: string;
+            player_url: string;
+        };
+        QuickEmbed: {
+            readonly id: number;
+            readonly label: string;
+            readonly domains: string[];
+            /** @description Text of the first watermark layer */
+            readonly watermark: string;
+            readonly created_by: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly expires_at: string;
+            /** Format: date-time */
+            readonly last_used_at: string | null;
+        };
         Rendition: {
             readonly kind: components["schemas"]["RenditionKindEnum"];
             readonly width: number | null;
@@ -803,6 +1018,13 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "owner" | "admin" | "uploader" | "analyst" | "billing";
+        SessionRequestRequest: {
+            otp: string;
+            playbackInfo: string;
+            ancestorOrigins?: string[];
+            referrer?: string;
+            player?: string;
+        };
         SetActiveOrganizationRequest: {
             /** Format: uuid */
             organization_id: string;
@@ -1012,6 +1234,70 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    developers_keys_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKey"][];
+                };
+            };
+        };
+    };
+    developers_keys_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateApiKeyRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CreateApiKeyRequest"];
+                "multipart/form-data": components["schemas"]["CreateApiKeyRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedApiKey"];
+                };
+            };
+        };
+    };
+    developers_keys_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1666,6 +1952,75 @@ export interface operations {
             };
         };
     };
+    videos_embeds_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuickEmbed"][];
+                };
+            };
+        };
+    };
+    videos_embeds_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CreateQuickEmbedRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CreateQuickEmbedRequest"];
+                "multipart/form-data": components["schemas"]["CreateQuickEmbedRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedQuickEmbed"];
+                };
+            };
+        };
+    };
+    videos_embeds_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     videos_files_retrieve: {
         parameters: {
             query?: never;
@@ -1717,6 +2072,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VideoDetail"];
+                };
+            };
+        };
+    };
+    videos_preview_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preview"];
                 };
             };
         };
@@ -1903,6 +2279,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiRoot"];
+                };
+            };
+        };
+    };
+    playback_session_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SessionRequestRequest"];
+                "multipart/form-data": components["schemas"]["SessionRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    videos_otp_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OtpRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OtpRequestRequest"];
+                "multipart/form-data": components["schemas"]["OtpRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Otp"];
                 };
             };
         };

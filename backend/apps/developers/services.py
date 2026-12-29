@@ -91,7 +91,7 @@ def find_key(secret: str) -> ApiKey | None:
         return None
     key = (
         ApiKey.unscoped.select_related("organization")
-        .filter(prefix=prefix, revoked_at__isnull=True)
+        .filter(prefix=prefix, revoked_at__isnull=True, organization__is_active=True)
         .first()
     )
     if key is None or not hmac.compare_digest(key.key_hash, _hash(secret)):

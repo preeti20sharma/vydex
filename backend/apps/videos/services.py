@@ -334,6 +334,12 @@ def swap_ids(a: Video, b: Video, user: User | None, request: HttpRequest | None 
     Video.unscoped.filter(pk=b.pk).update(public_id=first)
     Video.unscoped.filter(pk=a.pk).update(public_id=second)
     a.public_id, b.public_id = second, first
+    # Embed links follow the public id they play, so they are listed and revoked under that video.
+    from apps.playback.models import QuickEmbed
+
+    on_a = list(QuickEmbed.unscoped.filter(video=a).values_list("pk", flat=True))
+    QuickEmbed.unscoped.filter(video=b).update(video=a)
+    QuickEmbed.unscoped.filter(pk__in=on_a).update(video=b)
     audit.record(
         organization=a.organization,
         actor=user,
