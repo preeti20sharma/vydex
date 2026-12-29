@@ -30,5 +30,7 @@ CORS_ALLOW_CREDENTIALS = False
 
 # No admin, login or browser sessions on this service.
 _EXCLUDED_APPS = {"django.contrib.admin", "django.contrib.messages", "axes", "django_celery_beat"}
-INSTALLED_APPS = [a for a in INSTALLED_APPS if a not in _EXCLUDED_APPS]
+INSTALLED_APPS = [
+    a for a in INSTALLED_APPS if a not in _EXCLUDED_APPS and a.split(".")[0] != "allauth"
+]
 AUTHENTICATION_BACKENDS = ["django.contrib.auth.backends.ModelBackend"]

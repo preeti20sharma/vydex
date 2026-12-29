@@ -8,7 +8,7 @@ storage (MinIO or S3) and the media tools, so use Docker for the full pipeline.
 """
 
 from .dev import *
-from .dev import BASE_DIR, env
+from .dev import API_URL, BASE_DIR, env
 
 DATABASES = {"default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}")}
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
@@ -18,5 +18,8 @@ CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}
 CELERY_TASK_ALWAYS_EAGER = True
 CELERY_BROKER_URL = "memory://"
 CELERY_RESULT_BACKEND = "cache+memory://"
+
+# Playback sessions live in this process's memory, so the API also answers license requests.
+LICENSE_URL = f"{API_URL.rstrip('/')}/license"
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"

@@ -95,7 +95,7 @@ pnpm storybook                     # component library on :6006
 
 ```bash
 docker compose -f infra/docker-compose.yml up -d --build                     # backend stack
-docker compose -f infra/docker-compose.yml --profile frontend up -d          # + dashboard and site
+docker compose -f infra/docker-compose.yml --profile frontend up -d          # + dashboard, player and site
 docker compose -f infra/docker-compose.yml --profile proxy up -d             # + nginx on :8080
 docker compose -f infra/docker-compose.yml exec web python manage.py migrate
 docker compose -f infra/docker-compose.yml exec web python manage.py seed_demo
@@ -213,7 +213,7 @@ Each task reports its progress. The tasks' progress is combined and pushed to th
 - **HLS** uses MPEG-TS segments encrypted with AES-128 by FFmpeg's HLS muxer, for Safari and iOS. Shaka Packager has no whole-segment AES-128 mode, which is why FFmpeg packages HLS.
 - **DASH** uses CMAF segments with CENC, signalled as ClearKey and packaged by Shaka Packager, for every browser with Media Source Extensions.
 
-Segments are 4 seconds. Content keys exist only in Postgres (`license.ContentKey`), wrapped with `FIELD_ENCRYPTION_KEY` (Fernet) or AWS KMS (`KMS_KEY_ID`). They are never written to a bucket. The HLS key URI points at `{LICENSE_URL}/v1/keys/{kid}`, which the license service serves to authorized players from Phase 5. Until then, processed videos cannot be played. `check --deploy` fails if neither key setting is configured (`license.E001`) or if the Fernet key is invalid (`license.E002`). Storage counts the source and both packages. Widevine, FairPlay and PlayReady come with the multi-DRM adapter in Phase 11.
+Segments are 4 seconds. Content keys exist only in Postgres (`license.ContentKey`), wrapped with `FIELD_ENCRYPTION_KEY` (Fernet) or AWS KMS (`KMS_KEY_ID`). They are never written to a bucket. The HLS key URI points at `{LICENSE_URL}/v1/keys/{kid}`, which the license service serves to players with a valid session. `check --deploy` fails if neither key setting is configured (`license.E001`) or if the Fernet key is invalid (`license.E002`). Storage counts the source and both packages. Widevine, FairPlay and PlayReady come with the multi-DRM adapter in Phase 11.
 
 **Library.**
 - **Folders** nest up to 8 levels.
@@ -224,6 +224,19 @@ Segments are 4 seconds. Content keys exist only in Postgres (`license.ContentKey
 - **Video drawer** (`/app/videos?video={id}`): title and description save when you leave the field, while trash, delete forever and Swap IDs ask for confirmation first. A poster can be uploaded (JPEG or PNG, up to 5 MB) or picked from a frame.
 
 **Local uploads.** With Docker, uploads go to MinIO. The browser gets presigned URLs for `localhost:9000` through `AWS_S3_PUBLIC_ENDPOINT_URL`, and `minio-init` applies the CORS rules in [infra/minio/cors.json](infra/minio/cors.json). The pipeline test `apps/videos/tests/test_pipeline_real.py` runs the real tools end to end against an in-process S3. It then decrypts an HLS segment and checks the DASH key id. It runs in CI and is skipped where the binaries are missing.
+
+## Playback
+
+1. Your server calls `POST /v1/videos/{id}/otp` with `Authorization: Apisecret <key>` and gets `{otp, playbackInfo}`. Optional fields include `ttl`, `annotate` (watermark), `whitelisthref` (allowed domains) and `ipGeo`. The key needs the `otpCreator` level or higher; create one in the dashboard under **Developers** (owners and admins only). It is shown once.
+2. The page embeds `{PLAYER_URL}/v1/?otp=...&playbackInfo=...` in an iframe with `allow="autoplay; fullscreen; encrypted-media"`.
+3. The player trades the OTP for a session at `POST /v1/playback/session`. The OTP is tied to the first viewer's IP address and browser, so a copied link does not play.
+4. Manifests and captions come from the API. Segments redirect to signed storage URLs, or come from CloudFront when it is configured. Keys come only from the license service.
+
+Chrome, Edge and Firefox play DASH with ClearKey through Shaka Player. Safari and iOS play the HLS package. ClearKey and AES-128 stop casual downloading but not a determined attacker; hardware-backed DRM comes in Phase 11.
+
+**Embed codes without a server.** The **Embed** tab of a video makes an iframe code that works for 1 to 365 days, optionally only on the websites you list and with a moving watermark. Anyone who can open the page can watch, so use one link per viewer (above) for paid content. The code is shown once. Revoking it stops new plays; people already watching can finish.
+
+To try it, open a Ready video in the dashboard and click **Preview**. In production, the media bucket needs a CORS rule that allows `GET` from any origin (`*`): after the redirect, browsers send `Origin: null`. With `config.settings.local`, the API also answers license requests at `/license/v1/`, so no second process is needed.
 
 ## Marketing site
 
@@ -255,8 +268,8 @@ Testimonials, customer stories, logos, home metrics and the comparison scores ar
 | 2 | Marketing site: header, footer, home, features, pricing, solutions, contact, FAQ, glossary | Done |
 | 3 | Auth, organizations, roles, trial provisioning | Done |
 | 4 | Upload pipeline, transcode and packaging, video library, video drawer | Done |
-| 5 | OTP API, playback session, player, watermark, captions, embed, `player.js` SDK | Next |
-| 6 | API keys, full REST API, webhooks, policies, docs site | Planned |
+| 5 | OTP API, playback session, player, watermark, captions, embed, `player.js` SDK | In progress: OTP API, sessions, player, watermark, preview and embed codes done; caption and chapter editors, player themes and `player.js` to do |
+| 6 | API keys (done, with the dashboard page), full REST API, webhooks, policies, docs site | Planned |
 | 7 | Analytics ingest (ClickHouse), dashboards, piracy tracker | Planned |
 | 8 | Live streaming, chat, polls, recording to VOD | Planned |
 | 9 | Billing, usage metering, top-ups, invoices, team seats | Planned |

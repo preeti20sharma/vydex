@@ -7,7 +7,7 @@ from typing import cast
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -24,7 +24,11 @@ from apps.developers.serializers import (
     CreatedApiKeySerializer,
 )
 
-MANAGE = [IsAuthenticated, HasActiveOrganization, requires(Capability.MANAGE_DEVELOPERS)]
+MANAGE: list[type[BasePermission]] = [
+    IsAuthenticated,
+    HasActiveOrganization,
+    requires(Capability.MANAGE_DEVELOPERS),
+]
 
 
 class ApiKeysView(APIView):
@@ -32,7 +36,9 @@ class ApiKeysView(APIView):
 
     @extend_schema(responses=ApiKeySerializer(many=True))
     def get(self, request: Request) -> Response:
-        return Response(ApiKeySerializer(ApiKey.objects.select_related("created_by"), many=True).data)
+        return Response(
+            ApiKeySerializer(ApiKey.objects.select_related("created_by"), many=True).data
+        )
 
     @extend_schema(request=CreateApiKeySerializer, responses={201: CreatedApiKeySerializer})
     def post(self, request: Request) -> Response:

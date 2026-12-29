@@ -11,6 +11,7 @@ import { ResetPasswordPage } from './auth/ResetPasswordPage';
 import { SignupPage } from './auth/SignupPage';
 import { TwoFactorPage } from './auth/TwoFactorPage';
 import { VerifyEmailPage } from './auth/VerifyEmailPage';
+import { DevelopersPage } from './pages/DevelopersPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { NotFoundPage, PlaceholderPage } from './pages/PlaceholderPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -38,11 +39,6 @@ const LATER: { path: string; title: string; description: string }[] = [
     path: 'player-studio',
     title: 'Player studio',
     description: 'Player themes, controls and watermark templates.',
-  },
-  {
-    path: 'developers',
-    title: 'Developers',
-    description: 'API keys, webhooks and license policies.',
   },
   {
     path: 'integrations',
@@ -96,6 +92,7 @@ export const routes: RouteObject[] = [
               Component: (await import('./pages/videos/VideosPage')).VideosPage,
             }),
           },
+          { path: 'developers', element: <DevelopersPage /> },
           { path: 'team', element: <TeamPage /> },
           { path: 'settings', element: <SettingsPage /> },
           ...LATER.map((p) => ({

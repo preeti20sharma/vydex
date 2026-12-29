@@ -4,6 +4,7 @@
  */
 import AutorenewRounded from '@mui/icons-material/AutorenewRounded';
 import ImageRounded from '@mui/icons-material/ImageRounded';
+import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded';
 import SwapHorizRounded from '@mui/icons-material/SwapHorizRounded';
 import Alert from '@mui/material/Alert';
 import Autocomplete from '@mui/material/Autocomplete';
@@ -33,6 +34,7 @@ import {
   useFolders,
   usePosterFrame,
   usePosterUpload,
+  usePreview,
   useRestoreVideo,
   useRetryVideo,
   useSwapIds,
@@ -44,10 +46,12 @@ import {
   useVideos,
   type VideoChanges,
 } from '../../lib/videos';
+import { EmbedTab } from './EmbedTab';
 import { flattenFolders } from './library';
 import { CopyId, Poster, StatusPill } from './parts';
 
-type Tab = 'settings' | 'files' | 'swap' | 'subtitles' | 'chapters' | 'security' | 'analytics';
+type Tab =
+  'settings' | 'embed' | 'files' | 'swap' | 'subtitles' | 'chapters' | 'security' | 'analytics';
 
 const LATER_TABS: { value: Tab; label: string; title: string; text: string }[] = [
   {
@@ -675,6 +679,39 @@ function SwapTab({
 
 // ----------------------------------------------------------------------------- drawer
 
+function PreviewButton({ video }: { video: VideoDetail }) {
+  const toast = useToast();
+  const preview = usePreview();
+  const [url, setUrl] = useState<string | null>(null);
+  return (
+    <>
+      <Button
+        size="sm"
+        startIcon={<PlayArrowRounded />}
+        loading={preview.isPending}
+        onClick={() =>
+          preview.mutate(video.id, {
+            onSuccess: (link) => setUrl(link.player_url),
+            onError: (e) => toast.error(e.message),
+          })
+        }
+      >
+        Preview
+      </Button>
+      <Dialog open={!!url} onClose={() => setUrl(null)} title={video.title}>
+        {url ? (
+          <iframe
+            src={url}
+            title={`Preview of ${video.title}`}
+            allow="autoplay; fullscreen; encrypted-media"
+            className="aspect-video w-full rounded-xl border-0 bg-black"
+          />
+        ) : null}
+      </Dialog>
+    </>
+  );
+}
+
 export function VideoDrawer({
   videoId,
   canEdit,
@@ -705,6 +742,11 @@ export function VideoDrawer({
   else
     body = (
       <>
+        {video.status === 'ready' && !video.deleted_at ? (
+          <div className="pb-4">
+            <PreviewButton video={video} />
+          </div>
+        ) : null}
         <Tabs
           idPrefix="video"
           aria-label="Video sections"
@@ -712,6 +754,7 @@ export function VideoDrawer({
           onChange={setTab}
           items={[
             { value: 'settings', label: 'Settings' },
+            { value: 'embed', label: 'Embed' },
             { value: 'files', label: 'Files' },
             { value: 'swap', label: 'Swap IDs' },
             ...LATER_TABS.map((t) => ({ value: t.value, label: t.label })),
@@ -720,6 +763,10 @@ export function VideoDrawer({
         <div className="pt-5">
           <TabPanel idPrefix="video" value="settings" current={tab}>
             <SettingsTab video={video} canEdit={canEdit} canDelete={canDelete} onClose={onClose} />
+          </TabPanel>
+          <TabPanel idPrefix="video" value="embed" current={tab}>
+            {/* Keyed so a code made for one video never shows on another. */}
+            <EmbedTab key={video.id} video={video} canEdit={canEdit} />
           </TabPanel>
           <TabPanel idPrefix="video" value="files" current={tab}>
             <FilesTab video={video} />

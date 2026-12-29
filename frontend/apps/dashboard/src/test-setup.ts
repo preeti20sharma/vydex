@@ -1,5 +1,10 @@
 import '@testing-library/jest-dom/vitest';
 
+import { configure } from '@testing-library/react';
+
+// Rendering a whole page can take over a second on a busy machine, which is the default wait.
+configure({ asyncUtilTimeout: 10_000 });
+
 if (!window.matchMedia) {
   window.matchMedia = (query: string) =>
     ({

@@ -88,9 +88,7 @@ def issue(claims: dict[str, Any], ttl: int) -> str:
     return token
 
 
-def issue_static(
-    claims: dict[str, Any], expires_at: datetime
-) -> tuple[str, str, dict[str, Any]]:
+def issue_static(claims: dict[str, Any], expires_at: datetime) -> tuple[str, str, dict[str, Any]]:
     """A token for a QuickEmbed row: (token, hash, claims to store). The caller saves the row."""
     token = secrets.token_urlsafe(32)
     stored = {**claims, "exp": int(expires_at.timestamp()), "static": True}

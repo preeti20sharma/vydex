@@ -232,6 +232,78 @@ describe('Video drawer', () => {
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true));
     await waitFor(() => expect(router.state.location.search).not.toContain('video='));
   });
+
+  it('previews a ready video in the player', async () => {
+    const user = userEvent.setup();
+    const { calls } = mockServer({
+      'GET /api/auth/browser/v1/auth/session': SESSION_OK,
+      'GET /api/app/me/': { body: me({ capabilities: ['view_content'] }) },
+      'GET /api/app/videos/': page(INTRO),
+      [`GET /api/app/videos/${INTRO.id}/`]: { body: { ...INTRO, folder_path: [], version: 1 } },
+      [`POST /api/app/videos/${INTRO.id}/preview/`]: {
+        body: { otp: 'o', playback_info: 'p', player_url: 'about:blank?otp=o' },
+      },
+    });
+    renderApp(`/videos?video=${INTRO.id}`);
+    await user.click(await screen.findByRole('button', { name: 'Preview' }));
+    const frame = await screen.findByTitle(`Preview of ${INTRO.title}`);
+    expect(frame).toHaveAttribute('src', 'about:blank?otp=o');
+    expect(calls.filter((c) => c.path.endsWith('/preview/'))).toHaveLength(1);
+  });
+
+  it('creates an embed code, shows it once and revokes it', async () => {
+    const user = userEvent.setup();
+    const embed = {
+      id: 7,
+      label: 'Course page',
+      domains: ['school.example'],
+      watermark: '',
+      created_by: 'Ada Lovelace',
+      created_at: '2026-12-01T10:00:00Z',
+      expires_at: '2027-01-01T10:00:00Z',
+      last_used_at: null,
+    };
+    let rows: unknown[] = [];
+    const base = `/api/app/videos/${INTRO.id}/embeds/`;
+    const { calls } = mockServer({
+      'GET /api/auth/browser/v1/auth/session': SESSION_OK,
+      'GET /api/app/me/': { body: me() },
+      'GET /api/app/videos/': page(INTRO),
+      [`GET /api/app/videos/${INTRO.id}/`]: { body: { ...INTRO, folder_path: [], version: 1 } },
+      [`GET ${base}`]: () => ({ body: rows }),
+      [`POST ${base}`]: () => {
+        rows = [embed];
+        return {
+          status: 201,
+          body: { embed, player_url: 'https://player.example/v1/?otp=secret&playbackInfo=x.y' },
+        };
+      },
+      [`DELETE ${base}7/`]: () => {
+        rows = [];
+        return { status: 204 };
+      },
+    });
+    renderApp(`/videos?video=${INTRO.id}`);
+    await user.click(await screen.findByRole('tab', { name: 'Embed' }));
+    expect(await screen.findByText('No active embed codes')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Name (optional)'), 'Course page');
+    await user.type(screen.getByLabelText('Allowed websites'), 'school.example');
+    await user.click(screen.getByLabelText('Autoplay'));
+    await user.click(screen.getByRole('button', { name: 'Create embed code' }));
+
+    expect(await screen.findByText(/otp=secret.*autoplay=true/)).toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'POST' && c.path === base)?.body).toEqual({
+      label: 'Course page',
+      days: 30,
+      domains: 'school.example',
+      watermark: '',
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Revoke Course page' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Revoke this embed code?' });
+    await user.click(within(confirm).getByRole('button', { name: 'Revoke' }));
+    expect(await screen.findByText('No active embed codes')).toBeInTheDocument();
+  });
 });
 
 describe('Overview', () => {

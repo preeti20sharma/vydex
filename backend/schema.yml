@@ -17,6 +17,63 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/app/developers/keys/:
+    get:
+      operationId: developers_keys_list
+      tags:
+      - developers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApiKey'
+          description: ''
+    post:
+      operationId: developers_keys_create
+      tags:
+      - developers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateApiKeyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateApiKeyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateApiKeyRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedApiKey'
+          description: ''
+  /api/app/developers/keys/{id}/:
+    delete:
+      operationId: developers_keys_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - developers
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/app/folders/:
     get:
       operationId: folders_list
@@ -693,6 +750,82 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/app/videos/{video_id}/embeds/:
+    get:
+      operationId: videos_embeds_list
+      summary: List a video's active embed links
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - playback
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/QuickEmbed'
+          description: ''
+    post:
+      operationId: videos_embeds_create
+      summary: Create an embed link
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - playback
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateQuickEmbedRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateQuickEmbedRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateQuickEmbedRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedQuickEmbed'
+          description: ''
+  /api/app/videos/{video_id}/embeds/{id}/:
+    delete:
+      operationId: videos_embeds_destroy
+      summary: Revoke an embed link
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - playback
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/app/videos/{video_id}/files/:
     get:
       operationId: videos_files_retrieve
@@ -749,6 +882,29 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VideoDetail'
+          description: ''
+  /api/app/videos/{video_id}/preview/:
+    post:
+      operationId: videos_preview_create
+      description: A 10-minute link for the signed-in person. Site and country rules
+        are skipped.
+      summary: Preview a video in the player
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - playback
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preview'
           description: ''
   /api/app/videos/{video_id}/restore/:
     post:
@@ -935,6 +1091,66 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiRoot'
           description: ''
+  /v1/playback/session:
+    post:
+      operationId: playback_session_create
+      summary: Start a playback session (called by the player)
+      tags:
+      - playback
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SessionRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SessionRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /v1/videos/{video_id}/otp:
+    post:
+      operationId: videos_otp_create
+      summary: Create an OTP for one viewer
+      parameters:
+      - in: path
+        name: video_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - playback
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OtpRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OtpRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OtpRequestRequest'
+      security:
+      - Apisecret: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Otp'
+          description: ''
 components:
   schemas:
     ActionEnum:
@@ -1015,6 +1231,53 @@ components:
       - promotion
       - turnstileToken
       - website
+    ApiKey:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        level:
+          allOf:
+          - $ref: '#/components/schemas/LevelEnum'
+          readOnly: true
+        prefix:
+          type: string
+          readOnly: true
+        created_by:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_used_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        revoked_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+      required:
+      - created_at
+      - created_by
+      - id
+      - is_active
+      - last_used_at
+      - level
+      - name
+      - prefix
+      - revoked_at
     ApiRoot:
       type: object
       properties:
@@ -1134,6 +1397,18 @@ components:
       - message
       - name
       - turnstileToken
+    CreateApiKeyRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        level:
+          $ref: '#/components/schemas/LevelEnum'
+      required:
+      - level
+      - name
     CreateInvitationRequest:
       type: object
       properties:
@@ -1156,6 +1431,29 @@ components:
           maxLength: 120
       required:
       - name
+    CreateQuickEmbedRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          default: ''
+          maxLength: 80
+        days:
+          type: integer
+          maximum: 365
+          minimum: 1
+          default: 7
+        domains:
+          type: string
+          default: ''
+          description: Comma-separated sites that may show the video. Empty allows
+            any site.
+          maxLength: 10000
+        watermark:
+          type: string
+          default: ''
+          description: Moving text over the video. May use {ip} and {date}.
+          maxLength: 200
     CreateUploadRequest:
       type: object
       properties:
@@ -1178,6 +1476,28 @@ components:
       required:
       - filename
       - size
+    CreatedApiKey:
+      type: object
+      properties:
+        key:
+          $ref: '#/components/schemas/ApiKey'
+        secret:
+          type: string
+          description: Shown once. Store it in your server's secrets.
+      required:
+      - key
+      - secret
+    CreatedQuickEmbed:
+      type: object
+      properties:
+        embed:
+          $ref: '#/components/schemas/QuickEmbed'
+        player_url:
+          type: string
+          description: 'Shown once: only a hash of its token is kept.'
+      required:
+      - embed
+      - player_url
     CreatedUpload:
       type: object
       properties:
@@ -1342,6 +1662,18 @@ components:
       - organization
       - role
       - status
+    LevelEnum:
+      enum:
+      - viewer
+      - otpCreator
+      - uploader
+      - editor
+      type: string
+      description: |-
+        * `viewer` - Viewer
+        * `otpCreator` - OTP creator
+        * `uploader` - Uploader
+        * `editor` - Editor
     Me:
       type: object
       properties:
@@ -1497,6 +1829,51 @@ components:
       - id
       - name
       - slug
+    Otp:
+      type: object
+      properties:
+        otp:
+          type: string
+        playbackInfo:
+          type: string
+      required:
+      - otp
+      - playbackInfo
+    OtpRequestRequest:
+      type: object
+      description: Body of ``POST /v1/videos/{id}/otp``. Every field is optional.
+      properties:
+        ttl:
+          type: integer
+          maximum: 604800
+          minimum: 30
+          description: Seconds until it expires
+        userId:
+          type: string
+          maxLength: 128
+        name:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          maxLength: 254
+        annotate:
+          description: Watermark layers, as a list or a JSON string
+        watermarkTemplateId:
+          type: integer
+          nullable: true
+        whitelisthref:
+          description: 'Allowed domains: a comma-separated string or a list'
+        ipGeo:
+          description: '{allow, block: [countries], except, ips: [addresses]}'
+        player:
+          type: integer
+          nullable: true
+          description: Player profile id
+        policyId:
+          type: string
+          nullable: true
+        offline: {}
     Package:
       type: object
       properties:
@@ -1583,6 +1960,63 @@ components:
           format: binary
       required:
       - file
+    Preview:
+      type: object
+      properties:
+        otp:
+          type: string
+        playback_info:
+          type: string
+        player_url:
+          type: string
+      required:
+      - otp
+      - playback_info
+      - player_url
+    QuickEmbed:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+        domains:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        watermark:
+          type: string
+          readOnly: true
+          description: Text of the first watermark layer
+        created_by:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_used_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - created_at
+      - created_by
+      - domains
+      - expires_at
+      - id
+      - label
+      - last_used_at
+      - watermark
     Rendition:
       type: object
       properties:
@@ -1637,6 +2071,32 @@ components:
         * `uploader` - Uploader
         * `analyst` - Analyst
         * `billing` - Billing
+    SessionRequestRequest:
+      type: object
+      properties:
+        otp:
+          type: string
+          minLength: 1
+          maxLength: 512
+        playbackInfo:
+          type: string
+          minLength: 1
+          maxLength: 4096
+        ancestorOrigins:
+          type: array
+          items:
+            type: string
+            maxLength: 2048
+          maxItems: 20
+        referrer:
+          type: string
+          maxLength: 4096
+        player:
+          type: string
+          maxLength: 20
+      required:
+      - otp
+      - playbackInfo
     SetActiveOrganizationRequest:
       type: object
       properties:
@@ -2201,6 +2661,11 @@ components:
         * `ready` - Ready
         * `failed` - Failed
   securitySchemes:
+    Apisecret:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: '`Apisecret <key>`. Create keys under Developers in the dashboard.'
     cookieAuth:
       type: apiKey
       in: cookie

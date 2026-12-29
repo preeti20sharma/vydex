@@ -10,14 +10,15 @@
 ``cdn``  (``CDN_BASE_URL``, ``CLOUDFRONT_KEY_PAIR_ID`` and ``CLOUDFRONT_PRIVATE_KEY`` are set)
     The player loads everything straight from CloudFront. The session carries a CloudFront
     custom-policy signature for the video's prefix, valid until the session ends; the player adds
-    it to each CDN request. Keys still come only from the license service.
+    it to each CDN request. Keys still come only from the license service. HLS manifests still go
+    through the API: Safari's native player cannot add the signature or the session itself.
 """
 
 from __future__ import annotations
 
 import base64
 import re
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from typing import Any
 from urllib.parse import quote
@@ -89,10 +90,12 @@ def rewrite_hls(text: str, token: str) -> str:
     ) + ("\n" if text.endswith("\n") else "")
 
 
-def redirect_url(key: str) -> str:
-    return storage.presigned_get(
-        storage.media_bucket(), key, SEGMENT_REDIRECT_SECONDS, public=True
-    )
+def redirect_url(prefix: str, path: str) -> str:
+    if mode() == "cdn":
+        expires_at = datetime.now(UTC) + timedelta(seconds=SEGMENT_REDIRECT_SECONDS)
+        return f"{cdn_url(prefix, path)}?{cdn_query(prefix, expires_at)}"
+    key = f"{prefix}{path}"
+    return storage.presigned_get(storage.media_bucket(), key, SEGMENT_REDIRECT_SECONDS, public=True)
 
 
 # ----------------------------------------------------------------------------- CloudFront
@@ -140,7 +143,7 @@ def sources(token: str, prefix: str, packages: set[str], expires_at: datetime) -
         return {
             "mode": "cdn",
             "dash": cdn_url(prefix, paths["dash"]) if "dash" in packages else None,
-            "hls": cdn_url(prefix, paths["hls"]) if "hls" in packages else None,
+            "hls": proxy_url(token, paths["hls"]) if "hls" in packages else None,
             "cdnBase": cdn_url(prefix, ""),
             "cdnQuery": cdn_query(prefix, expires_at),
             "thumbnails": cdn_url(prefix, "sprites/sprites.vtt"),
