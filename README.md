@@ -20,7 +20,7 @@ frontend/           pnpm workspace
   apps/docs         Developer docs (Docusaurus)
   packages/ui       Design tokens, MUI theme, Tailwind preset, components, Storybook
   packages/api-client   Typed client generated from the OpenAPI schema
-  packages/player-sdk   postMessage protocol for host pages
+  packages/player-sdk   player.js: lets the customer's page control the player
 infra/              Docker Compose, nginx, MediaMTX, ClickHouse schema, Terraform (AWS)
 .github/workflows/  CI
 ```
@@ -238,6 +238,8 @@ Chrome, Edge and Firefox play DASH with ClearKey through Shaka Player. Safari an
 
 **Captions and chapters.** In a video's **Subtitles** tab, upload an SRT or WebVTT file (up to 2 MB) or write captions by hand, then edit, hide or delete a track and pick the default. In **Chapters**, add a start time and title for each part. Viewers get marks on the seek bar and a chapter menu. A track with no captions in it is not offered to viewers.
 
+**`player.js`.** Load `{PLAYER_URL}/v1/player.js` (under 2 KB gzipped) on the page with the iframe, then `Vaultstream.getInstance(iframe)` plays, pauses, seeks, changes speed or quality, and reports `ready`, `play`, `pause`, `timeupdate`, `ended`, `error` and `qualitychange`. The **Embed** tab has code to copy, and the full list is in [the docs](frontend/apps/docs/docs/player-sdk.md). `pnpm build` writes the file next to the player; the dev server builds it on request. The global's name comes from `playerGlobal` in `brand.json`.
+
 To try it, open a Ready video in the dashboard and click **Preview**. In production, the media bucket needs a CORS rule that allows `GET` from any origin (`*`): after the redirect, browsers send `Origin: null`. With `config.settings.local`, the API also answers license requests at `/license/v1/`, so no second process is needed.
 
 ## Marketing site
@@ -270,7 +272,7 @@ Testimonials, customer stories, logos, home metrics and the comparison scores ar
 | 2 | Marketing site: header, footer, home, features, pricing, solutions, contact, FAQ, glossary | Done |
 | 3 | Auth, organizations, roles, trial provisioning | Done |
 | 4 | Upload pipeline, transcode and packaging, video library, video drawer | Done |
-| 5 | OTP API, playback session, player, watermark, captions, embed, `player.js` SDK | In progress: OTP API, sessions, player, watermark, preview, embed codes, caption and chapter editors done; automatic captions, player themes and `player.js` to do |
+| 5 | OTP API, playback session, player, watermark, captions, embed, `player.js` SDK | In progress: OTP API, sessions, player, watermark, preview, embed codes, caption and chapter editors and `player.js` done; automatic captions and player themes to do |
 | 6 | API keys (done, with the dashboard page), full REST API, webhooks, policies, docs site | Planned |
 | 7 | Analytics ingest (ClickHouse), dashboards, piracy tracker | Planned |
 | 8 | Live streaming, chat, polls, recording to VOD | Planned |

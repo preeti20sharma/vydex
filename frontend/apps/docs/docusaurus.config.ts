@@ -8,10 +8,13 @@ const brand = JSON.parse(readFileSync(new URL('../../../brand.json', import.meta
   name: string;
   domain: string;
   tagline: string;
+  playerGlobal: string;
 };
 
 // The interactive API reference (Swagger UI) is served by the Django backend.
 const apiUrl = process.env.API_URL ?? 'http://localhost:8000';
+
+const playerUrl = (process.env.PLAYER_URL ?? `https://player.${brand.domain}`).replace(/\/$/, '');
 
 const config: Config = {
   title: `${brand.name} Docs`,
@@ -20,7 +23,13 @@ const config: Config = {
   url: process.env.DOCS_URL ?? `https://docs.${brand.domain}`,
   baseUrl: '/',
   onBrokenLinks: 'throw',
-  markdown: { hooks: { onBrokenMarkdownLinks: 'throw' } },
+  markdown: {
+    hooks: { onBrokenMarkdownLinks: 'throw' },
+    preprocessor: ({ fileContent }) =>
+      fileContent
+        .replaceAll('%PLAYER_URL%', playerUrl)
+        .replaceAll('%PLAYER_GLOBAL%', brand.playerGlobal),
+  },
   i18n: { defaultLocale: 'en', locales: ['en'] },
   presets: [
     [

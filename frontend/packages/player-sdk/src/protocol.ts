@@ -1,12 +1,12 @@
 /**
  * postMessage contract between the customer page (player.js) and the player iframe.
  * Every message carries `source` and `version` so unrelated messages on the page are ignored.
- * The full `getInstance()` API (play, pause, seek, events) is built on this in phase 5.
  */
 export const MESSAGE_SOURCE = 'vaultstream-player';
 export const PROTOCOL_VERSION = 1;
 
 export type PlayerCommand =
+  | { type: 'hello' }
   | { type: 'play' }
   | { type: 'pause' }
   | { type: 'seek'; time: number }
@@ -14,15 +14,29 @@ export type PlayerCommand =
   | { type: 'setQuality'; height: number | 'auto' }
   | { type: 'getState'; requestId: string };
 
+export interface PlayerState {
+  currentTime: number;
+  duration: number;
+  paused: boolean;
+  ended: boolean;
+  playbackRate: number;
+  /** Height of the quality playing now; 0 when unknown. */
+  quality: number;
+  qualities: number[];
+  ready: boolean;
+}
+
 export type PlayerEvent =
-  | { type: 'ready'; duration: number }
+  /** The iframe has (re)opened and has no video yet. */
+  | { type: 'loading' }
+  | { type: 'ready'; duration: number; qualities: number[] }
   | { type: 'play' }
   | { type: 'pause' }
-  | { type: 'timeupdate'; currentTime: number }
+  | { type: 'timeupdate'; currentTime: number; duration: number }
   | { type: 'ended' }
   | { type: 'error'; code: string; message: string }
   | { type: 'qualitychange'; height: number }
-  | { type: 'state'; requestId: string; currentTime: number; duration: number; paused: boolean };
+  | ({ type: 'state'; requestId: string } & PlayerState);
 
 export interface Envelope<T> {
   source: typeof MESSAGE_SOURCE;
@@ -32,6 +46,16 @@ export interface Envelope<T> {
 
 export function wrap<T>(payload: T): Envelope<T> {
   return { source: MESSAGE_SOURCE, version: PROTOCOL_VERSION, payload };
+}
+
+function unwrap<T>(data: unknown): T | null {
+  const envelope = data as Partial<Envelope<T>> | null;
+  if (!envelope || typeof envelope !== 'object') return null;
+  if (envelope.source !== MESSAGE_SOURCE || envelope.version !== PROTOCOL_VERSION) return null;
+  const payload = envelope.payload as { type?: unknown } | null | undefined;
+  return payload && typeof payload === 'object' && typeof payload.type === 'string'
+    ? (payload as T)
+    : null;
 }
 
 /**
@@ -44,8 +68,18 @@ export function readEnvelope<T>(
 ): T | null {
   if (event.origin !== expected.origin) return null;
   if (expected.window !== undefined && event.source !== expected.window) return null;
-  const data = event.data as Partial<Envelope<T>> | null;
-  if (!data || typeof data !== 'object') return null;
-  if (data.source !== MESSAGE_SOURCE || data.version !== PROTOCOL_VERSION) return null;
-  return (data.payload ?? null) as T | null;
+  return unwrap<T>(event.data);
+}
+
+/**
+ * The player's side: commands come only from the page that embeds it (``window.parent``), and from
+ * that page's origin when the browser tells us what it is.
+ */
+export function readCommand(
+  event: Pick<MessageEvent, 'origin' | 'source' | 'data'>,
+  expected: { parent: MessageEventSource | null; parentOrigin?: string | null },
+): PlayerCommand | null {
+  if (!expected.parent || event.source !== expected.parent) return null;
+  if (expected.parentOrigin && event.origin !== expected.parentOrigin) return null;
+  return unwrap<PlayerCommand>(event.data);
 }

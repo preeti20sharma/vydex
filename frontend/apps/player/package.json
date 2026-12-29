@@ -5,12 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5174",
-    "build": "vite build && node scripts/check-size.mjs",
+    "build": "vite build && node scripts/build-sdk.mjs && node scripts/check-size.mjs",
     "preview": "vite preview --port 5174",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@vaultstream/player-sdk": "workspace:*",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "shaka-player": "^4.16.0"

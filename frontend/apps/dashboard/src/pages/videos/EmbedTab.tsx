@@ -22,7 +22,13 @@ import { Link } from 'react-router';
 import { FormAlert } from '../../components/FormAlert';
 import type { QuickEmbed, VideoDetail } from '../../lib/api';
 import { formatDate, useCreateEmbed, useEmbeds, useRevokeEmbed } from '../../lib/videos';
-import { iframeCode, serverSamples, withOptions, type PlayerOptions } from './embed';
+import {
+  iframeCode,
+  pageControlCode,
+  serverSamples,
+  withOptions,
+  type PlayerOptions,
+} from './embed';
 
 const API_URL =
   (import.meta.env.VITE_API_BASE_URL as string | undefined) || 'http://localhost:8000';
@@ -305,6 +311,19 @@ export function EmbedTab({ video, canEdit }: { video: VideoDetail; canEdit: bool
         <CodeBlock
           title="2. Your page"
           samples={[{ label: 'page', language: 'html', code: perViewer }]}
+        />
+      </section>
+      <section className="grid gap-4">
+        <div>
+          <h3 className="text-sm font-semibold text-text">Control the player from your page</h3>
+          <p className="text-sm text-text-muted">
+            Optional. Add this after the embed code to play, pause and jump from your own buttons,
+            or to save how far a viewer got.
+          </p>
+        </div>
+        <CodeBlock
+          title="player.js"
+          samples={[{ label: 'player.js', language: 'html', code: pageControlCode(PLAYER_URL) }]}
         />
       </section>
     </div>

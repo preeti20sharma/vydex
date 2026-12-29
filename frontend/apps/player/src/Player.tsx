@@ -7,11 +7,13 @@ import {
   type ReactNode,
 } from 'react';
 
+import type { Bridge } from './bridge';
 import { chapterAt } from './chapters';
 import { attach, type Engine } from './engine';
 import { formatTime } from './format';
 import type { PlayerParams } from './params';
 import { PlaybackError, signUrl, type Session } from './session';
+import { start, usePageControl } from './usePageControl';
 import { Watermark } from './Watermark';
 
 const HIDE_AFTER = 3000;
@@ -76,10 +78,12 @@ function Select({
 export function Player({
   session,
   params,
+  bridge,
   onError,
 }: {
   session: Session;
   params: PlayerParams;
+  bridge: Bridge;
   onError: (error: PlaybackError) => void;
 }) {
   const { theme, captions, watermark } = session;
@@ -132,12 +136,6 @@ export function Player({
         setLoaded(true);
         if (params.startTime) video.currentTime = params.startTime;
         if (params.speed) video.playbackRate = params.speed;
-        if (params.autoplay)
-          video.play().catch(() => {
-            // Browsers block autoplay with sound until the viewer interacts with the page.
-            video.muted = true;
-            video.play().catch(() => undefined);
-          });
       },
       (error: unknown) =>
         report(
@@ -159,6 +157,24 @@ export function Player({
     for (const track of Array.from(tracks))
       track.mode = track.language === caption && caption ? 'showing' : 'disabled';
   }, [caption, loaded]);
+
+  const chooseQuality = useCallback((height: number | null) => {
+    setQuality(height === null ? 'auto' : String(height));
+    engine.current?.setQuality(height);
+  }, []);
+
+  usePageControl({
+    bridge,
+    video: videoRef,
+    loaded,
+    heights,
+    fallbackDuration: session.video.duration ?? 0,
+    setQuality: chooseQuality,
+  });
+  // After usePageControl, so the page hears that playback started.
+  useEffect(() => {
+    if (loaded && params.autoplay && videoRef.current) start(videoRef.current);
+  }, [loaded, params]);
 
   const wake = useCallback(() => {
     setActive(true);
@@ -417,10 +433,7 @@ export function Player({
               <Select
                 label="Quality"
                 value={quality}
-                onChange={(v) => {
-                  setQuality(v);
-                  engine.current?.setQuality(v === 'auto' ? null : Number(v));
-                }}
+                onChange={(v) => chooseQuality(v === 'auto' ? null : Number(v))}
               >
                 <option value="auto">Auto</option>
                 {heights.map((h) => (

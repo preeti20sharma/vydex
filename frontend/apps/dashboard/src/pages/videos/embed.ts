@@ -1,4 +1,5 @@
 /** Builds the code shown on the Embed tab. */
+import { brand } from '@vaultstream/ui';
 
 export interface PlayerOptions {
   autoplay: boolean;
@@ -27,6 +28,24 @@ export function iframeCode(src: string, title: string): string {
   referrerpolicy="origin"
   style="width: 100%; aspect-ratio: 16 / 9; border: 0"
 ></iframe>`;
+}
+
+/** Lets the customer's page control the player. Goes after the iframe, whichever way it was made. */
+export function pageControlCode(playerUrl: string): string {
+  const base = playerUrl.replace(/\/$/, '');
+  return `<script src="${base}/v1/player.js"></script>
+<script>
+  const player = ${brand.playerGlobal}.getInstance(
+    document.querySelector('iframe[src^="${base}/"]'),
+  );
+
+  player.on('ready', ({ duration }) => console.log('Ready', duration));
+  player.on('timeupdate', ({ currentTime }) => console.log('At', currentTime));
+  player.on('ended', () => console.log('Finished'));
+  player.on('error', ({ message }) => console.log(message));
+
+  // Also: player.play(), player.pause(), player.seek(60), player.setSpeed(1.5)
+</script>`;
 }
 
 /** Server-side samples: one fresh link per viewer. */
