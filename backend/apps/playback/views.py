@@ -6,6 +6,8 @@
 ``GET  /v1/playback/captions/{token}``  one caption track as WebVTT
 ``POST /api/app/videos/{id}/preview/``  a short OTP for the dashboard's own preview
 ``/api/app/videos/{id}/embeds/``        long-lived embed links: list, create, revoke
+``/api/app/videos/{id}/chapters/``      chapters: list, replace
+``/api/app/videos/{id}/subtitles/``     caption tracks: list, add, edit, delete
 """
 
 from __future__ import annotations
@@ -19,7 +21,13 @@ from django.views.decorators.http import require_safe
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.permissions import (
+    SAFE_METHODS,
+    AllowAny,
+    BasePermission,
+    IsAuthenticated,
+)
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
@@ -37,18 +45,23 @@ from apps.developers.authentication import (
 )
 from apps.developers.models import ApiKeyLevel
 from apps.videos import captions, storage
-from apps.videos.models import Subtitle, Video
+from apps.videos.models import Chapter, Subtitle, Video
 
 from . import delivery, otp, services, sessions
 from .models import QuickEmbed
 from .serializers import (
+    ChaptersSerializer,
     CreatedQuickEmbedSerializer,
     CreateQuickEmbedSerializer,
+    CreateSubtitleSerializer,
     OtpRequestSerializer,
     OtpSerializer,
     PreviewSerializer,
     QuickEmbedSerializer,
     SessionRequestSerializer,
+    SubtitleDetailSerializer,
+    SubtitleSerializer,
+    UpdateSubtitleSerializer,
 )
 
 NO_STORE = {"Cache-Control": "private, no-store"}
@@ -221,6 +234,11 @@ class PreviewView(APIView):
         return Response(link, headers=NO_STORE)
 
 
+VIEW: list[type[BasePermission]] = [
+    IsAuthenticated,
+    HasActiveOrganization,
+    requires(Capability.VIEW_CONTENT),
+]
 EDIT: list[type[BasePermission]] = [
     IsAuthenticated,
     HasActiveOrganization,
@@ -286,4 +304,115 @@ class QuickEmbedView(APIView):
         if embed is None:
             raise ServiceError("embed_not_found", "No embed link with this id.", 404)
         services.revoke_quick_embed(embed, cast(User, request.user), request)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ReadContentWriteEdit(APIView):
+    """Anyone who can see the library may read; changing needs edit rights."""
+
+    def get_permissions(self) -> list[BasePermission]:
+        return [p() for p in (VIEW if self.request.method in SAFE_METHODS else EDIT)]
+
+    def video(self, video_id: str) -> Video:
+        org = cast(Organization, self.request.organization)  # type: ignore[attr-defined]
+        return _video(org, video_id)
+
+
+class ChaptersView(ReadContentWriteEdit):
+    @extend_schema(
+        tags=["playback"], summary="List a video's chapters", responses=ChaptersSerializer
+    )
+    def get(self, request: Request, video_id: str) -> Response:
+        chapters = Chapter.objects.filter(video=self.video(video_id)).order_by("start")
+        return Response(ChaptersSerializer({"chapters": chapters}).data)
+
+    @extend_schema(
+        tags=["playback"],
+        summary="Replace a video's chapters",
+        request=ChaptersSerializer,
+        responses=ChaptersSerializer,
+    )
+    def put(self, request: Request, video_id: str) -> Response:
+        serializer = ChaptersSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        chapters = services.replace_chapters(
+            self.video(video_id), serializer.validated_data["chapters"]
+        )
+        return Response(ChaptersSerializer({"chapters": chapters}).data)
+
+
+class SubtitlesView(ReadContentWriteEdit):
+    parser_classes = [JSONParser, MultiPartParser, FormParser]
+
+    @extend_schema(
+        tags=["playback"],
+        summary="List a video's caption tracks",
+        responses=SubtitleSerializer(many=True),
+    )
+    def get(self, request: Request, video_id: str) -> Response:
+        tracks = Subtitle.objects.filter(video=self.video(video_id))
+        return Response(SubtitleSerializer(tracks, many=True).data)
+
+    @extend_schema(
+        tags=["playback"],
+        summary="Add captions from a file or by hand",
+        request=CreateSubtitleSerializer,
+        responses={201: SubtitleDetailSerializer},
+    )
+    def post(self, request: Request, video_id: str) -> Response:
+        serializer = CreateSubtitleSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        video = self.video(video_id)
+        common = {"language": data["language"], "label": data.get("label", "")}
+        upload = data.get("file")
+        if upload is not None:
+            if upload.size > captions.MAX_FILE_BYTES:
+                raise ServiceError("file_too_large", "Caption files can be up to 2 MB.")
+            track = services.create_subtitle(
+                video,
+                **common,
+                source=Subtitle.Source.UPLOAD,
+                data=upload.read(),
+                filename=upload.name or "",
+            )
+        else:
+            track = services.create_subtitle(
+                video, **common, source=Subtitle.Source.MANUAL, cues=data["cues"]
+            )
+        return Response(SubtitleDetailSerializer(track).data, status=status.HTTP_201_CREATED)
+
+
+class SubtitleView(ReadContentWriteEdit):
+    def track(self, video_id: str, pk: int) -> Subtitle:
+        track = (
+            Subtitle.objects.select_related("video")
+            .filter(video=self.video(video_id), pk=pk)
+            .first()
+        )
+        if track is None:
+            raise ServiceError("captions_not_found", "No captions with this id.", 404)
+        return track
+
+    @extend_schema(
+        tags=["playback"], summary="One caption track", responses=SubtitleDetailSerializer
+    )
+    def get(self, request: Request, video_id: str, pk: int) -> Response:
+        return Response(SubtitleDetailSerializer(self.track(video_id, pk)).data)
+
+    @extend_schema(
+        tags=["playback"],
+        summary="Edit a caption track",
+        request=UpdateSubtitleSerializer,
+        responses=SubtitleDetailSerializer,
+    )
+    def patch(self, request: Request, video_id: str, pk: int) -> Response:
+        serializer = UpdateSubtitleSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        track = services.update_subtitle(self.track(video_id, pk), serializer.validated_data)
+        return Response(SubtitleDetailSerializer(track).data)
+
+    @extend_schema(tags=["playback"], summary="Delete a caption track", responses={204: None})
+    def delete(self, request: Request, video_id: str, pk: int) -> Response:
+        self.track(video_id, pk).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

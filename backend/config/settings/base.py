@@ -377,6 +377,8 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "VideoStatusEnum": "apps.videos.models.VideoStatus",
         "SubscriptionStatusEnum": "apps.billing.models.Subscription.Status",
+        "SubtitleStatusEnum": "apps.videos.models.Subtitle.Status",
+        "SubtitleSourceEnum": "apps.videos.models.Subtitle.Source",
     },
 }
 

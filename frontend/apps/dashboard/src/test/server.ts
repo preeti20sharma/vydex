@@ -35,12 +35,17 @@ export function mockServer(overrides: Handlers) {
   const handlers: Handlers = { ...EMPTY_LIBRARY, ...overrides };
   const calls: Call[] = [];
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    // jsdom's FormData is not one undici's Request accepts, so multipart bodies are read as-is.
+    const form = init?.body instanceof FormData ? init.body : null;
     const request =
       input instanceof Request
         ? input
-        : new Request(new URL(String(input), 'http://localhost'), init);
+        : new Request(
+            new URL(String(input), 'http://localhost'),
+            form ? { ...init, body: null } : init,
+          );
     const url = new URL(request.url);
-    const text = request.method === 'GET' ? '' : await request.text();
+    const text = request.method === 'GET' || form ? '' : await request.text();
     const call: Call = {
       method: request.method,
       path: url.pathname,

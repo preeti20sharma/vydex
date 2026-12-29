@@ -204,9 +204,9 @@ def _response(
             "default": s.is_default,
             "url": f"{base}/v1/playback/captions/{token}/{s.pk}.vtt",
         }
-        for s in Subtitle.unscoped.filter(
-            video=video, enabled=True, status=Subtitle.Status.READY
-        ).order_by("-is_default", "label")
+        for s in Subtitle.unscoped.filter(video=video, enabled=True, status=Subtitle.Status.READY)
+        .exclude(cues=[])  # started by hand but not written yet
+        .order_by("-is_default", "label")
     ]
     chapters = [
         {"start": c.start, "title": c.title}

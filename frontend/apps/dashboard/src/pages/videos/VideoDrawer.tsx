@@ -46,26 +46,16 @@ import {
   useVideos,
   type VideoChanges,
 } from '../../lib/videos';
+import { ChaptersTab } from './ChaptersTab';
 import { EmbedTab } from './EmbedTab';
 import { flattenFolders } from './library';
 import { CopyId, Poster, StatusPill } from './parts';
+import { SubtitlesTab } from './SubtitlesTab';
 
 type Tab =
   'settings' | 'embed' | 'files' | 'swap' | 'subtitles' | 'chapters' | 'security' | 'analytics';
 
 const LATER_TABS: { value: Tab; label: string; title: string; text: string }[] = [
-  {
-    value: 'subtitles',
-    label: 'Subtitles',
-    title: 'Subtitles are on the way',
-    text: 'Upload, auto-generate and edit captions per language.',
-  },
-  {
-    value: 'chapters',
-    label: 'Chapters',
-    title: 'Chapters are on the way',
-    text: 'Split long videos into named chapters.',
-  },
   {
     value: 'security',
     label: 'Security',
@@ -755,6 +745,8 @@ export function VideoDrawer({
           items={[
             { value: 'settings', label: 'Settings' },
             { value: 'embed', label: 'Embed' },
+            { value: 'subtitles', label: 'Subtitles' },
+            { value: 'chapters', label: 'Chapters' },
             { value: 'files', label: 'Files' },
             { value: 'swap', label: 'Swap IDs' },
             ...LATER_TABS.map((t) => ({ value: t.value, label: t.label })),
@@ -767,6 +759,12 @@ export function VideoDrawer({
           <TabPanel idPrefix="video" value="embed" current={tab}>
             {/* Keyed so a code made for one video never shows on another. */}
             <EmbedTab key={video.id} video={video} canEdit={canEdit} />
+          </TabPanel>
+          <TabPanel idPrefix="video" value="subtitles" current={tab}>
+            <SubtitlesTab key={video.id} video={video} canEdit={canEdit && !video.deleted_at} />
+          </TabPanel>
+          <TabPanel idPrefix="video" value="chapters" current={tab}>
+            <ChaptersTab key={video.id} video={video} canEdit={canEdit && !video.deleted_at} />
           </TabPanel>
           <TabPanel idPrefix="video" value="files" current={tab}>
             <FilesTab video={video} />

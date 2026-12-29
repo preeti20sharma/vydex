@@ -236,6 +236,8 @@ Chrome, Edge and Firefox play DASH with ClearKey through Shaka Player. Safari an
 
 **Embed codes without a server.** The **Embed** tab of a video makes an iframe code that works for 1 to 365 days, optionally only on the websites you list and with a moving watermark. Anyone who can open the page can watch, so use one link per viewer (above) for paid content. The code is shown once. Revoking it stops new plays; people already watching can finish.
 
+**Captions and chapters.** In a video's **Subtitles** tab, upload an SRT or WebVTT file (up to 2 MB) or write captions by hand, then edit, hide or delete a track and pick the default. In **Chapters**, add a start time and title for each part. Viewers get marks on the seek bar and a chapter menu. A track with no captions in it is not offered to viewers.
+
 To try it, open a Ready video in the dashboard and click **Preview**. In production, the media bucket needs a CORS rule that allows `GET` from any origin (`*`): after the redirect, browsers send `Origin: null`. With `config.settings.local`, the API also answers license requests at `/license/v1/`, so no second process is needed.
 
 ## Marketing site
@@ -268,7 +270,7 @@ Testimonials, customer stories, logos, home metrics and the comparison scores ar
 | 2 | Marketing site: header, footer, home, features, pricing, solutions, contact, FAQ, glossary | Done |
 | 3 | Auth, organizations, roles, trial provisioning | Done |
 | 4 | Upload pipeline, transcode and packaging, video library, video drawer | Done |
-| 5 | OTP API, playback session, player, watermark, captions, embed, `player.js` SDK | In progress: OTP API, sessions, player, watermark, preview and embed codes done; caption and chapter editors, player themes and `player.js` to do |
+| 5 | OTP API, playback session, player, watermark, captions, embed, `player.js` SDK | In progress: OTP API, sessions, player, watermark, preview, embed codes, caption and chapter editors done; automatic captions, player themes and `player.js` to do |
 | 6 | API keys (done, with the dashboard page), full REST API, webhooks, policies, docs site | Planned |
 | 7 | Analytics ingest (ClickHouse), dashboards, piracy tracker | Planned |
 | 8 | Live streaming, chat, polls, recording to VOD | Planned |

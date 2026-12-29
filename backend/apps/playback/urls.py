@@ -12,4 +12,11 @@ urlpatterns = [
         views.QuickEmbedView.as_view(),
         name="video-embed",
     ),
+    path("videos/<str:video_id>/chapters/", views.ChaptersView.as_view(), name="video-chapters"),
+    path("videos/<str:video_id>/subtitles/", views.SubtitlesView.as_view(), name="video-subtitles"),
+    path(
+        "videos/<str:video_id>/subtitles/<int:pk>/",
+        views.SubtitleView.as_view(),
+        name="video-subtitle",
+    ),
 ]

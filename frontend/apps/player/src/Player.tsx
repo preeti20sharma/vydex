@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { chapterAt } from './chapters';
 import { attach, type Engine } from './engine';
 import { formatTime } from './format';
 import type { PlayerParams } from './params';
@@ -82,6 +83,7 @@ export function Player({
   onError: (error: PlaybackError) => void;
 }) {
   const { theme, captions, watermark } = session;
+  const chapters = theme.chapters ? session.chapters : [];
   const root = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const engine = useRef<Engine | null>(null);
@@ -213,6 +215,7 @@ export function Player({
   }, [onError]);
 
   const visible = active || !playing;
+  const chapter = chapterAt(chapters, time);
 
   // React has no `load` event for <track>, and the event does not bubble, so catch it on the way down.
   useEffect(() => {
@@ -303,21 +306,36 @@ export function Player({
         <div
           className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-3 pb-2 pt-8 transition-opacity focus-within:opacity-100 ${visible ? 'opacity-100' : 'opacity-0'}`}
         >
-          <input
-            type="range"
-            aria-label="Seek"
-            aria-valuetext={`${formatTime(time)} of ${formatTime(duration)}`}
-            min={0}
-            max={duration || 0}
-            step={0.1}
-            value={Math.min(time, duration)}
-            onChange={(e) => {
-              const next = Number(e.target.value);
-              setTime(next);
-              if (videoRef.current) videoRef.current.currentTime = next;
-            }}
-            className="h-1.5 w-full cursor-pointer accent-primary"
-          />
+          <div className="relative flex items-center">
+            <input
+              type="range"
+              aria-label="Seek"
+              aria-valuetext={`${formatTime(time)} of ${formatTime(duration)}`}
+              min={0}
+              max={duration || 0}
+              step={0.1}
+              value={Math.min(time, duration)}
+              onChange={(e) => {
+                const next = Number(e.target.value);
+                setTime(next);
+                if (videoRef.current) videoRef.current.currentTime = next;
+              }}
+              className="h-1.5 w-full cursor-pointer accent-primary"
+            />
+            {duration > 0
+              ? chapters
+                  .filter((c) => c.start > 0 && c.start < duration)
+                  .map((c) => (
+                    <span
+                      key={c.start}
+                      data-testid="chapter-mark"
+                      aria-hidden
+                      className="pointer-events-none absolute h-2.5 w-0.5 bg-white"
+                      style={{ left: `${(c.start / duration) * 100}%` }}
+                    />
+                  ))
+              : null}
+          </div>
           <div className="flex items-center gap-2">
             <IconButton
               label={playing ? 'Pause' : 'Play'}
@@ -352,6 +370,22 @@ export function Player({
               {formatTime(time)} / {formatTime(duration)}
             </span>
             <span className="flex-1" />
+            {chapters.length > 0 ? (
+              <Select
+                label="Chapters"
+                value={chapter ? String(chapter.start) : ''}
+                onChange={(v) => {
+                  if (videoRef.current) videoRef.current.currentTime = Number(v);
+                }}
+              >
+                {chapter ? null : <option value="">Chapters</option>}
+                {chapters.map((c) => (
+                  <option key={c.start} value={c.start}>
+                    {formatTime(c.start)} {c.title}
+                  </option>
+                ))}
+              </Select>
+            ) : null}
             {theme.captionsControl && captions.length > 0 ? (
               <Select label="Captions" value={caption} onChange={setCaption}>
                 <option value="">Captions off</option>

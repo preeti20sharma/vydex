@@ -33,6 +33,7 @@ const session = (changes: Partial<Session> = {}): Session => ({
   license: { clearkey: 'https://license/v1/clearkey' },
   poster: null,
   captions: [],
+  chapters: [],
   watermark: [],
   theme: {
     primaryColor: '#14B8A6',
@@ -42,6 +43,7 @@ const session = (changes: Partial<Session> = {}): Session => ({
     captionsControl: true,
     volumeControl: true,
     qualityControl: true,
+    chapters: true,
     fullscreen: true,
     keyboardShortcuts: true,
   },
@@ -78,6 +80,25 @@ describe('player', () => {
     expect(screen.getByText('0:00 / 1:05')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Quality'), { target: { value: '360' } });
     expect(setQuality).toHaveBeenCalledWith(360);
+  });
+
+  it('marks chapters and jumps to the chosen one', async () => {
+    attach.mockResolvedValue({ qualities: [], setQuality: vi.fn(), destroy: vi.fn() });
+    respond(
+      session({
+        chapters: [
+          { start: 0, title: 'Intro' },
+          { start: 13, title: 'Demo' },
+        ],
+      }),
+    );
+    const { container } = render(<App search={SEARCH} />);
+    const list = await screen.findByLabelText('Chapters');
+    expect(list).toHaveDisplayValue('0:00 Intro');
+    // The first chapter starts at the edge, so only the second gets a mark (13 of 65 seconds).
+    expect(screen.getByTestId('chapter-mark')).toHaveStyle({ left: '20%' });
+    fireEvent.change(list, { target: { value: '13' } });
+    expect(container.querySelector('video')?.currentTime).toBe(13);
   });
 
   it('shows why the API refused to play', async () => {

@@ -411,6 +411,30 @@ export interface paths {
         patch: operations["videos_partial_update"];
         trace?: never;
     };
+    "/api/app/videos/{video_id}/chapters/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a video's chapters
+         * @description Anyone who can see the library may read; changing needs edit rights.
+         */
+        get: operations["videos_chapters_retrieve"];
+        /**
+         * Replace a video's chapters
+         * @description Anyone who can see the library may read; changing needs edit rights.
+         */
+        put: operations["videos_chapters_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app/videos/{video_id}/embeds/": {
         parameters: {
             query?: never;
@@ -529,6 +553,58 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/app/videos/{video_id}/subtitles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a video's caption tracks
+         * @description Anyone who can see the library may read; changing needs edit rights.
+         */
+        get: operations["videos_subtitles_list"];
+        put?: never;
+        /**
+         * Add captions from a file or by hand
+         * @description Anyone who can see the library may read; changing needs edit rights.
+         */
+        post: operations["videos_subtitles_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/videos/{video_id}/subtitles/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One caption track
+         * @description Anyone who can see the library may read; changing needs edit rights.
+         */
+        get: operations["videos_subtitles_retrieve"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a caption track
+         * @description Anyone who can see the library may read; changing needs edit rights.
+         */
+        delete: operations["videos_subtitles_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit a caption track
+         * @description Anyone who can see the library may read; changing needs edit rights.
+         */
+        patch: operations["videos_subtitles_partial_update"];
         trace?: never;
     };
     "/api/app/videos/bulk/": {
@@ -732,6 +808,22 @@ export interface components {
         BulkResult: {
             count: number;
         };
+        Chapter: {
+            /** Format: double */
+            start: number;
+            title: string;
+        };
+        ChapterRequest: {
+            /** Format: double */
+            start: number;
+            title: string;
+        };
+        Chapters: {
+            chapters: components["schemas"]["Chapter"][];
+        };
+        ChaptersRequest: {
+            chapters: components["schemas"]["ChapterRequest"][];
+        };
         CompletePartRequest: {
             part_number: number;
             etag: string;
@@ -780,6 +872,14 @@ export interface components {
              */
             watermark: string;
         };
+        /** @description Multipart with ``file`` (SRT or WebVTT), or JSON with ``cues`` written by hand. */
+        CreateSubtitleRequest: {
+            language: string;
+            label?: string;
+            /** Format: binary */
+            file?: string;
+            cues?: components["schemas"]["CueRequest"][];
+        };
         CreateUploadRequest: {
             filename: string;
             size: number;
@@ -800,6 +900,20 @@ export interface components {
         CreatedUpload: {
             video: components["schemas"]["Video"];
             upload: components["schemas"]["UploadSession"];
+        };
+        Cue: {
+            /** Format: double */
+            start: number;
+            /** Format: double */
+            end: number;
+            text: string;
+        };
+        CueRequest: {
+            /** Format: double */
+            start: number;
+            /** Format: double */
+            end: number;
+            text: string;
         };
         Files: {
             total_bytes: number;
@@ -961,6 +1075,13 @@ export interface components {
         PatchedRoleRequest: {
             role?: components["schemas"]["RoleEnum"];
         };
+        PatchedUpdateSubtitleRequest: {
+            language?: string;
+            label?: string;
+            enabled?: boolean;
+            is_default?: boolean;
+            cues?: components["schemas"]["CueRequest"][];
+        };
         PatchedUpdateVideoRequest: {
             title?: string;
             description?: string;
@@ -1073,6 +1194,55 @@ export interface components {
          * @enum {string}
          */
         SubscriptionStatusEnum: "trialing" | "active" | "expired" | "cancelled";
+        Subtitle: {
+            readonly id: number;
+            /** @description BCP 47 tag, e.g. en, pt-BR */
+            readonly language: string;
+            readonly label: string;
+            readonly source: components["schemas"]["SubtitleSourceEnum"];
+            readonly status: components["schemas"]["SubtitleStatusEnum"];
+            readonly error_message: string;
+            readonly original_filename: string;
+            readonly is_default: boolean;
+            readonly enabled: boolean;
+            readonly cue_count: number;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        SubtitleDetail: {
+            readonly id: number;
+            /** @description BCP 47 tag, e.g. en, pt-BR */
+            readonly language: string;
+            readonly label: string;
+            readonly source: components["schemas"]["SubtitleSourceEnum"];
+            readonly status: components["schemas"]["SubtitleStatusEnum"];
+            readonly error_message: string;
+            readonly original_filename: string;
+            readonly is_default: boolean;
+            readonly enabled: boolean;
+            readonly cue_count: number;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            readonly cues: components["schemas"]["Cue"][];
+        };
+        /**
+         * @description * `upload` - Uploaded
+         *     * `manual` - Written in the dashboard
+         *     * `ai` - Generated
+         * @enum {string}
+         */
+        SubtitleSourceEnum: "upload" | "manual" | "ai";
+        /**
+         * @description * `ready` - Ready
+         *     * `processing` - Generating
+         *     * `failed` - Failed
+         * @enum {string}
+         */
+        SubtitleStatusEnum: "ready" | "processing" | "failed";
         SwapRequest: {
             a: string;
             b: string;
@@ -1952,6 +2122,54 @@ export interface operations {
             };
         };
     };
+    videos_chapters_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chapters"];
+                };
+            };
+        };
+    };
+    videos_chapters_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChaptersRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChaptersRequest"];
+                "multipart/form-data": components["schemas"]["ChaptersRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chapters"];
+                };
+            };
+        };
+    };
     videos_embeds_list: {
         parameters: {
             query?: never;
@@ -2135,6 +2353,125 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Video"];
+                };
+            };
+        };
+    };
+    videos_subtitles_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Subtitle"][];
+                };
+            };
+        };
+    };
+    videos_subtitles_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSubtitleRequest"];
+                "multipart/form-data": components["schemas"]["CreateSubtitleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CreateSubtitleRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubtitleDetail"];
+                };
+            };
+        };
+    };
+    videos_subtitles_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubtitleDetail"];
+                };
+            };
+        };
+    };
+    videos_subtitles_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    videos_subtitles_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedUpdateSubtitleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedUpdateSubtitleRequest"];
+                "multipart/form-data": components["schemas"]["PatchedUpdateSubtitleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubtitleDetail"];
                 };
             };
         };

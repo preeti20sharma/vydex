@@ -14,6 +14,12 @@ export interface WatermarkLayer {
   y?: number;
 }
 
+export interface Chapter {
+  /** Seconds. */
+  start: number;
+  title: string;
+}
+
 export interface Caption {
   id: number;
   language: string;
@@ -31,6 +37,7 @@ export interface PlayerTheme {
   captionsControl: boolean;
   volumeControl: boolean;
   qualityControl: boolean;
+  chapters: boolean;
   fullscreen: boolean;
   keyboardShortcuts: boolean;
 }
@@ -49,6 +56,7 @@ export interface Session {
   license: { clearkey: string };
   poster: string | null;
   captions: Caption[];
+  chapters: Chapter[];
   watermark: WatermarkLayer[];
   theme: PlayerTheme;
 }

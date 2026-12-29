@@ -4,6 +4,8 @@ from typing import Any
 
 from rest_framework import serializers
 
+from apps.videos.models import Chapter, Subtitle
+
 from .models import QuickEmbed
 from .otp import QUICK_EMBED_DEFAULT_DAYS, QUICK_EMBED_MAX_DAYS
 
@@ -117,3 +119,83 @@ class CreateQuickEmbedSerializer(serializers.Serializer[Any]):
 class CreatedQuickEmbedSerializer(serializers.Serializer[Any]):
     embed = QuickEmbedSerializer()
     player_url = serializers.CharField(help_text="Shown once: only a hash of its token is kept.")
+
+
+class ChapterSerializer(serializers.ModelSerializer[Chapter]):
+    start = serializers.FloatField(min_value=0)
+    title = serializers.CharField(max_length=100)
+
+    class Meta:
+        model = Chapter
+        fields = ("start", "title")
+
+
+class ChaptersSerializer(serializers.Serializer[Any]):
+    chapters = ChapterSerializer(many=True)
+
+
+class SubtitleSerializer(serializers.ModelSerializer[Subtitle]):
+    cue_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Subtitle
+        fields: tuple[str, ...] = (
+            "id",
+            "language",
+            "label",
+            "source",
+            "status",
+            "error_message",
+            "original_filename",
+            "is_default",
+            "enabled",
+            "cue_count",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = fields
+
+    def get_cue_count(self, subtitle: Subtitle) -> int:
+        return len(subtitle.cues or [])
+
+
+class CueSerializer(serializers.Serializer[Any]):
+    start = serializers.FloatField(min_value=0)
+    end = serializers.FloatField(min_value=0)
+    text = serializers.CharField(max_length=500)
+
+
+class SubtitleDetailSerializer(SubtitleSerializer):
+    cues = CueSerializer(many=True, read_only=True)
+
+    class Meta(SubtitleSerializer.Meta):
+        fields = (*SubtitleSerializer.Meta.fields, "cues")
+        read_only_fields = fields
+
+
+class CreateSubtitleSerializer(serializers.Serializer[Any]):
+    """Multipart with ``file`` (SRT or WebVTT), or JSON with ``cues`` written by hand."""
+
+    language = serializers.CharField(max_length=35)
+    # "label" shadows Field.label in the DRF stubs; it is the API field name here.
+    label = serializers.CharField(  # type: ignore[assignment]
+        required=False, allow_blank=True, max_length=60
+    )
+    file = serializers.FileField(required=False)
+    cues = CueSerializer(many=True, required=False)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if "file" not in attrs and "cues" not in attrs:
+            raise serializers.ValidationError("Send a caption file or a list of cues.")
+        return attrs
+
+
+class UpdateSubtitleSerializer(serializers.Serializer[Any]):
+    language = serializers.CharField(required=False, max_length=35)
+    # "label" shadows Field.label in the DRF stubs; it is the API field name here.
+    label = serializers.CharField(  # type: ignore[assignment]
+        required=False, allow_blank=True, max_length=60
+    )
+    enabled = serializers.BooleanField(required=False)
+    is_default = serializers.BooleanField(required=False)
+    cues = CueSerializer(many=True, required=False)

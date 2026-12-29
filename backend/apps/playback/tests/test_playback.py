@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from django.conf import settings
 from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -428,3 +429,88 @@ def test_embed_links_move_with_swapped_ids(
     for public_id, label in ((first_id, "one"), (second_id, "two")):
         rows = owner_client.get(f"/api/app/videos/{public_id}/embeds/").json()
         assert [r["label"] for r in rows] == [label]
+
+
+# ----------------------------------------------------------------------------- chapters, captions
+
+
+def test_chapters_are_replaced_in_order_and_reach_the_player(
+    owner_client: APIClient, client: Client, ready: Video, secret: str
+) -> None:
+    url = f"/api/app/videos/{ready.public_id}/chapters/"
+
+    def put(*items: tuple[float, str]) -> Any:
+        body = {"chapters": [{"start": s, "title": t} for s, t in items]}
+        return owner_client.put(url, body, format="json")
+
+    assert [c["title"] for c in put((10, "Two"), (0, "One")).json()["chapters"]] == ["One", "Two"]
+    assert put((99, "Late")).status_code == 400
+    assert put((1, "A"), (1, "B")).status_code == 400
+    # A refused save leaves the old list alone.
+    expected = [{"start": 0.0, "title": "One"}, {"start": 10.0, "title": "Two"}]
+    assert owner_client.get(url).json() == {"chapters": expected}
+    assert play(client, mint(client, secret, ready).json()).json()["chapters"] == expected
+    assert put().json() == {"chapters": []}
+
+
+def test_captions_upload_edit_default_and_delete(owner_client: APIClient, ready: Video) -> None:
+    url = f"/api/app/videos/{ready.public_id}/subtitles/"
+    srt = b"1\n00:00:01,000 --> 00:00:02,500\nHello\n\n2\n00:00:03,000 --> 00:00:04,000\nWorld\n"
+
+    def upload(language: str, data: bytes) -> Any:
+        body = {"language": language, "file": SimpleUploadedFile("en.srt", data)}
+        return owner_client.post(url, body, format="multipart")
+
+    english = upload("en", srt).json()
+    assert (english["cue_count"], english["is_default"], english["source"]) == (2, True, "upload")
+    assert upload("en", srt).status_code == 409
+    assert upload("fr", b"no captions here").status_code == 400
+    assert upload("fr", b"x" * (2 * 1024 * 1024 + 1)).json()["code"] == "file_too_large"
+    assert owner_client.post(url, {"language": "fr"}, format="json").status_code == 400
+
+    cues = [{"start": 0, "end": 1, "text": "Namaste"}]
+    hindi = owner_client.post(url, {"language": "hi", "cues": cues}, format="json").json()
+    assert hindi["is_default"] is False
+    one = f"{url}{hindi['id']}/"
+    assert owner_client.patch(one, {"is_default": True}, format="json").json()["is_default"]
+    assert not owner_client.get(f"{url}{english['id']}/").json()["is_default"]
+    backwards = {"cues": [{"start": 5, "end": 1, "text": "x"}]}
+    assert owner_client.patch(one, backwards, format="json").status_code == 400
+    assert owner_client.delete(f"{url}{english['id']}/").status_code == 204
+    assert [t["language"] for t in owner_client.get(url).json()] == ["hi"]
+
+
+def test_viewers_do_not_see_empty_or_hidden_captions(
+    owner_client: APIClient, client: Client, ready: Video, secret: str
+) -> None:
+    url = f"/api/app/videos/{ready.public_id}/subtitles/"
+    track = owner_client.post(url, {"language": "en", "cues": []}, format="json").json()
+
+    def shown() -> int:
+        return len(play(client, mint(client, secret, ready).json()).json()["captions"])
+
+    assert shown() == 0
+    one = f"{url}{track['id']}/"
+    cues = [{"start": 0, "end": 1, "text": "Hi"}]
+    owner_client.patch(one, {"cues": cues}, format="json")
+    assert shown() == 1
+    owner_client.patch(one, {"enabled": False}, format="json")
+    assert shown() == 0
+
+
+def test_chapters_and_captions_permissions(
+    owner_client: APIClient,
+    other_org: Organization,
+    ready: Video,
+    make_member: Callable[..., User],
+) -> None:
+    foreign, _ = make_video(other_org)
+    analyst = APIClient()
+    analyst.force_login(make_member(ready.organization, Role.ANALYST))
+    for path in ("chapters", "subtitles"):
+        assert owner_client.get(f"/api/app/videos/{foreign.public_id}/{path}/").status_code == 404
+        assert analyst.get(f"/api/app/videos/{ready.public_id}/{path}/").status_code == 200
+    base = f"/api/app/videos/{ready.public_id}"
+    assert analyst.put(f"{base}/chapters/", {"chapters": []}, format="json").status_code == 403
+    body = {"language": "en", "cues": []}
+    assert analyst.post(f"{base}/subtitles/", body, format="json").status_code == 403
