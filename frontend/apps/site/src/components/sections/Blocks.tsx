@@ -286,7 +286,7 @@ export function FeatureGrid({ slugs, columns = 3 }: { slugs: string[]; columns?:
 
 /** Row of technology standards the product works with (not endorsements or awards). */
 export function StandardsRow({ onInk = false }: { onInk?: boolean }) {
-  const items = ['Widevine', 'FairPlay', 'PlayReady', 'HLS', 'MPEG-DASH', 'AES-128', 'RTMP', 'SRT'];
+  const items = ['HLS', 'MPEG-DASH', 'AES-128', 'ClearKey', 'RTMP', 'SRT'];
   return (
     <div className="flex flex-col items-center gap-3">
       <p

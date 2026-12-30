@@ -28,7 +28,7 @@ from apps.license.models import ContentKey
 from apps.videos import storage
 from apps.videos.models import Chapter, FileKind, MediaFile, Subtitle, Video, VideoStatus
 
-from . import delivery, otp, rules, theme, watermark
+from . import delivery, otp, rules, services, theme, watermark
 from .models import PlayerProfile
 
 ENCRYPTION_LABEL = "Encrypted: AES-128 (HLS) / ClearKey CENC (DASH)"
@@ -127,7 +127,10 @@ def start(
         raise _refuse("plan_inactive", "This video can't be played right now.", 403)
 
     host = rules.embedding_host(viewer.ancestor_origins, viewer.referrer)
-    refusal = rules.check(
+    refusal = None
+    if not claims.get("preview"):
+        refusal = rules.check_registered(host, services.registered_sites(org_id))
+    refusal = refusal or rules.check(
         domains=claims.get("domains") or [],
         ip_geo=claims.get("ipGeo") or {},
         host=host,

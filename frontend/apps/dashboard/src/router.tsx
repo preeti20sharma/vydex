@@ -14,17 +14,13 @@ import { VerifyEmailPage } from './auth/VerifyEmailPage';
 import { DevelopersPage } from './pages/DevelopersPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { NotFoundPage, PlaceholderPage } from './pages/PlaceholderPage';
+import { SecurityPage } from './pages/SecurityPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TeamPage } from './pages/TeamPage';
 
 /** Pages that later phases build; each links here from the sidebar already. */
 const LATER: { path: string; title: string; description: string }[] = [
   { path: 'live', title: 'Live', description: 'Create and run secure live streams.' },
-  {
-    path: 'security',
-    title: 'Security',
-    description: 'Domain whitelists, country and IP rules, and FairPlay setup.',
-  },
   {
     path: 'piracy',
     title: 'Piracy tracker',
@@ -93,6 +89,7 @@ export const routes: RouteObject[] = [
             }),
           },
           { path: 'developers', element: <DevelopersPage /> },
+          { path: 'security', element: <SecurityPage /> },
           { path: 'team', element: <TeamPage /> },
           { path: 'settings', element: <SettingsPage /> },
           ...LATER.map((p) => ({

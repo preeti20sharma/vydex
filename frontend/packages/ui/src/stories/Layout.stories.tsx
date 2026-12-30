@@ -47,8 +47,8 @@ export const BentoGrid: StoryObj = {
         size="lg"
         surface="ink"
         icon={<ShieldRounded />}
-        title="Multi-DRM encryption"
-        description="Widevine, FairPlay and PlayReady with keys that never touch the page."
+        title="DRM encryption"
+        description="Encrypted video with keys released per session."
       />
       <BentoTile
         size="md"

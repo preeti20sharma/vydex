@@ -12,12 +12,12 @@ export const home = {
   seo: {
     title: `${name}: secure video hosting with DRM and dynamic watermarking`,
     description:
-      'Host, encrypt and stream your videos with multi-DRM, a moving viewer watermark and a piracy tracker that shows who is sharing. Start a 30-day free trial.',
+      'Host, encrypt and stream your videos with session-bound keys, a moving viewer watermark and a piracy tracker that shows who is sharing. Start a 30-day free trial.',
   },
   hero: {
     eyebrow: 'Secure video hosting',
     title: 'Your videos play where you allow. Nowhere else.',
-    lede: 'Multi-DRM encryption, a watermark with each viewer’s identity and a piracy tracker that shows who is sharing, all behind one embed code.',
+    lede: 'Encrypted streams, a watermark with each viewer’s identity and a piracy tracker that shows who is sharing, all behind one embed code.',
   },
   logos: [
     'Brightpath Tutors',
@@ -37,8 +37,8 @@ export const home = {
         slug: 'drm',
         size: 'lg',
         surface: 'ink',
-        title: 'Multi-DRM encryption',
-        body: 'Widevine, FairPlay and PlayReady. Licences are issued per session and expire in minutes, so a copied link plays nothing.',
+        title: 'DRM encryption',
+        body: 'Every video is encrypted. Our licence service releases keys per session, and links expire in minutes, so a copied link plays nothing.',
         icon: 'shield',
       },
       {
@@ -155,7 +155,7 @@ export const developers = {
     },
     {
       title: 'Licence service issues keys',
-      body: 'Widevine, FairPlay or PlayReady keys, bound to this session only.',
+      body: 'Decryption keys, released to this session only.',
     },
     {
       title: 'CDN streams encrypted segments',

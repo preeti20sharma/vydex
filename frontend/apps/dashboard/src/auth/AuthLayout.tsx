@@ -9,8 +9,8 @@ import { Outlet } from 'react-router';
 const BENEFITS = [
   {
     icon: <GppGoodRounded />,
-    title: 'Multi-DRM encryption',
-    line: 'Widevine, FairPlay and PlayReady, with keys issued per session.',
+    title: 'Encrypted video',
+    line: 'Every video is encrypted, with keys released per session by our own service.',
   },
   {
     icon: <WaterDropRounded />,

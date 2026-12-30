@@ -23,7 +23,7 @@ from apps.videos import captions
 from apps.videos.models import Chapter, Subtitle, Video, VideoStatus
 
 from . import otp, rules, theme, watermark
-from .models import PlayerProfile, QuickEmbed, WatermarkTemplate
+from .models import PlaybackSettings, PlayerProfile, QuickEmbed, WatermarkTemplate
 
 MAX_PROFILES = 50
 MAX_TEMPLATES = 100
@@ -81,6 +81,13 @@ def build_claims(org: Organization, video: Video, given: ClaimInput) -> dict[str
         if template is None:
             raise bad("watermark_template_not_found", "No watermark template with this id.", 404)
         layers = template.layers
+    elif not layers and given.watermark is None:
+        # Sending an empty list is how a caller asks for no watermark.
+        layers = watermark.for_viewer(
+            email=str(given.email or ""),
+            name=str(given.name or ""),
+            user_id=str(given.user_id or ""),
+        )
 
     try:
         domains = rules.parse_domains(given.domains)
@@ -125,11 +132,41 @@ def player_url(token: str, info: str, **params: Any) -> str:
 def preview(org: Organization, video: Video, given: ClaimInput) -> dict[str, str]:
     """A short OTP for the dashboard's own preview: same claims, no site rules."""
     claims = build_claims(org, video, given)
+    claims["preview"] = True
     claims["domains"] = []
     claims["ipGeo"] = {}
     token = otp.issue(claims, PREVIEW_TTL)
     info = otp.playback_info(video.public_id)
     return {"otp": token, "playback_info": info, "player_url": player_url(token, info)}
+
+
+# ----------------------------------------------------------------------------- registered websites
+
+
+def registered_sites(org_id: Any) -> list[str]:
+    row = PlaybackSettings.unscoped.filter(organization_id=org_id).only("domains").first()
+    return list(row.domains) if row else []
+
+
+def save_registered_sites(
+    org: Organization, domains: list[str], user: User, request: HttpRequest | None
+) -> list[str]:
+    try:
+        clean = rules.parse_domains(domains)
+    except rules.RuleError as exc:
+        raise bad("invalid_rules", str(exc)) from exc
+    row, _ = PlaybackSettings.unscoped.update_or_create(
+        organization=org, defaults={"domains": clean}
+    )
+    audit.record(
+        organization=org,
+        action="security.sites_changed",
+        actor=user,
+        target=row,
+        request=request,
+        domains=clean,
+    )
+    return clean
 
 
 # ----------------------------------------------------------------------------- quick embeds
@@ -153,6 +190,13 @@ def create_quick_embed(
     if live >= MAX_QUICK_EMBEDS_PER_VIDEO:
         raise bad("embed_limit", "This video has too many active links. Revoke some first.", 409)
     claims = build_claims(org, video, given)
+    registered = registered_sites(org.pk)
+    outside = [d for d in claims["domains"] if not rules.domain_covered(d, registered)]
+    if registered and outside:
+        raise bad(
+            "site_not_registered",
+            f"{outside[0]} is not one of your registered websites. Add it on the Security page.",
+        )
     expires_at = timezone.now() + timedelta(days=days)
     token, digest, stored = otp.issue_static(claims, expires_at)
     embed = QuickEmbed.unscoped.create(

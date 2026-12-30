@@ -19,15 +19,15 @@ export const comparisons: Comparison[] = [
             label: 'Segment encryption',
             tooltip:
               'Whether video segments are stored and delivered encrypted, so a copied file will not play on its own.',
-            us: 'Multi-DRM and AES-128',
+            us: 'Every video, automatically',
             them: 'AES-128 if you set it up',
           },
           {
-            label: 'Widevine, FairPlay and PlayReady',
+            label: 'Licence service for keys',
             tooltip:
-              'Hardware-backed DRM on browsers, phones and TVs. Self-hosting it means contracting a licence service and integrating each DRM yourself.',
+              'A service that releases decryption keys only to playback sessions your server approved, instead of leaving them at a public URL.',
             us: true,
-            them: 'Build and license yourself',
+            them: 'Build it yourself',
           },
           {
             label: 'Per-viewer playback tokens',
@@ -134,7 +134,7 @@ export const comparisons: Comparison[] = [
     seo: {
       title: 'Secure video hosting vs self-hosted HLS on S3',
       description:
-        'Compare self-hosted HLS on S3 and a CDN with managed multi-DRM hosting: encryption, playback tokens, watermarking, players, cost and upkeep.',
+        'Compare self-hosted HLS on S3 and a CDN with managed encrypted hosting: encryption, playback tokens, watermarking, players, cost and upkeep.',
     },
   },
   {
@@ -150,9 +150,9 @@ export const comparisons: Comparison[] = [
         title: 'Protection',
         rows: [
           {
-            label: 'Multi-DRM encryption',
+            label: 'Encryption with session keys',
             tooltip:
-              'Widevine, FairPlay and PlayReady, so download tools cannot save a playable copy of the video.',
+              'Streams are encrypted and keys go only to approved sessions, so ordinary download tools do not get a playable copy.',
             us: true,
             them: 'Rare, or top tiers only',
           },
@@ -298,7 +298,7 @@ export const comparisons: Comparison[] = [
             label: 'Protection against downloaders',
             tooltip:
               'Whether common download tools and browser extensions can save a playable copy.',
-            us: 'Multi-DRM encryption',
+            us: 'Encrypted, with session keys',
             them: 'Little or none',
           },
         ],

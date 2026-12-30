@@ -148,7 +148,7 @@ export function me(
         storage_gb: 10,
         max_videos: 4,
         seats: 3,
-        excluded_features: ['fairplay'],
+        excluded_features: [],
       },
       usage: overrides.usage ?? { storage_bytes: 0, videos: 0 },
     },

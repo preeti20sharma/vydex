@@ -318,6 +318,51 @@ paths:
               schema:
                 $ref: '#/components/schemas/Me'
           description: ''
+  /api/app/security/sites/:
+    get:
+      operationId: security_sites_retrieve
+      description: Everyone who works with videos sees the list, since it decides
+        where they play.
+      summary: List registered websites
+      tags:
+      - security
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisteredSites'
+          description: ''
+    put:
+      operationId: security_sites_update
+      description: Applies to every video at once, including links that are already
+        in use.
+      summary: Replace the registered websites
+      tags:
+      - security
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisteredSitesRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegisteredSitesRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegisteredSitesRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisteredSites'
+          description: ''
   /api/app/tags/:
     get:
       operationId: tags_list
@@ -1690,7 +1735,7 @@ components:
           type: string
           default: ''
           description: Comma-separated sites that may show the video. Empty allows
-            any site.
+            any registered site.
           maxLength: 10000
         watermark:
           type: string
@@ -2159,7 +2204,8 @@ components:
           type: string
           maxLength: 254
         annotate:
-          description: Watermark layers, as a list or a JSON string
+          description: Watermark layers, as a list or a JSON string. Left out, the
+            viewer's email, name or userId moves over the video. Send [] for no watermark.
         watermarkTemplateId:
           type: integer
           nullable: true
@@ -2336,6 +2382,32 @@ components:
       - label
       - last_used_at
       - watermark
+    RegisteredSites:
+      type: object
+      properties:
+        domains:
+          type: array
+          items:
+            type: string
+            maxLength: 300
+          description: Hosts such as example.com or *.example.com. Empty lets videos
+            play anywhere.
+          maxItems: 100
+      required:
+      - domains
+    RegisteredSitesRequest:
+      type: object
+      properties:
+        domains:
+          type: array
+          items:
+            type: string
+            maxLength: 300
+          description: Hosts such as example.com or *.example.com. Empty lets videos
+            play anywhere.
+          maxItems: 100
+      required:
+      - domains
     Rendition:
       type: object
       properties:

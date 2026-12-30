@@ -15,7 +15,7 @@ const DURATION = 24 * 60 + 18;
 const LICENSE_TTL = 300;
 
 /**
- * The hero player mock: a moving viewer watermark, a DRM status chip with a licence countdown and
+ * The hero player mock: a moving viewer watermark, an encryption status chip with a session countdown and
  * working quality and speed controls. Nothing here plays real media.
  */
 export function PlayerMock({ compact = false }: { compact?: boolean }) {
@@ -47,7 +47,7 @@ export function PlayerMock({ compact = false }: { compact?: boolean }) {
 
         <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur sm:text-xs">
           <LockRounded sx={{ fontSize: 14 }} className="text-[#5EEAD4]" aria-hidden />
-          Widevine · licence {formatClock(licence)}
+          Encrypted · session {formatClock(licence)}
         </span>
         {!compact ? (
           <span className="absolute right-3 top-3 rounded-full bg-black/55 px-2.5 py-1 text-[11px] text-slate-200 backdrop-blur sm:text-xs">
@@ -107,7 +107,7 @@ export function PlayerMock({ compact = false }: { compact?: boolean }) {
       </div>
       {!compact ? (
         <figcaption className="mt-3 text-center text-xs text-slate-400">
-          Preview: the watermark moves every few seconds, and the licence renews before it expires.
+          Preview: the watermark moves every few seconds, and the session renews before it expires.
         </figcaption>
       ) : null}
     </figure>

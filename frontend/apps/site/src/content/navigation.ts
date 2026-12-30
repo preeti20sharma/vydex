@@ -85,7 +85,7 @@ export const headerMenus: NavMenu[] = [
         links: [
           {
             title: pricing.catalogs.vod.navLabel,
-            description: 'Multi-DRM, watermarking and the custom player',
+            description: 'Encryption, watermarking and the custom player',
             href: pricing.catalogs.vod.path,
             icon: 'shield',
           },

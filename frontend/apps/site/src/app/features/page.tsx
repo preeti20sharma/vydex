@@ -45,8 +45,8 @@ const ROWS: { slug: string; mock: MockName; title?: string; body?: string; point
   {
     slug: 'mobile-sdks',
     mock: 'devices',
-    title: 'Protected playback on every screen',
-    body: 'The right DRM system is chosen per device automatically, with encrypted HLS as a fallback where DRM is not available.',
+    title: 'Protected playback in every major browser',
+    body: 'The player picks the encrypted format each browser supports: DASH in Chrome, Edge and Firefox, and HLS in Safari and on iPhone.',
   },
   { slug: 'app-integrity', mock: 'app-integrity' },
 ];

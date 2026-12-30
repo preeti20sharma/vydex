@@ -51,19 +51,19 @@ export const solutions: Solution[] = [
   {
     slug: 'media-ott',
     name: 'Media and OTT',
-    summary: 'Multi-DRM streaming, apps and offline rentals for subscription video services.',
+    summary: 'Encrypted streaming, apps and offline rentals for subscription video services.',
     icon: 'movie',
     hero: {
       eyebrow: 'For OTT and media',
       title: 'Stream your catalogue to every screen with DRM',
-      lede: `${brand.name} packages each title for Widevine, FairPlay and PlayReady, delivers it over multiple CDNs and powers your web and mobile players from one setup.`,
+      lede: `${brand.name} encrypts and packages each title once, delivers it over multiple CDNs and powers your web and mobile players from one setup.`,
     },
     badge: 'Built for subscription and rental services',
     problems: [
       {
-        problem: 'Our content licences require studio-approved DRM on every device.',
+        problem: 'Our films get ripped with download tools as soon as they are out.',
         solution:
-          'Multi-DRM encryption covers Widevine, FairPlay and PlayReady from one upload, with AES-128 encrypted HLS for devices without DRM.',
+          'Every title is encrypted from one upload, and keys are released only to approved sessions, so ordinary download tools get nothing playable.',
         icon: 'lock',
       },
       {
@@ -90,7 +90,7 @@ export const solutions: Solution[] = [
     testimonials: ['media-ott-1', 'media-ott-2'],
     seo: {
       title: 'DRM video streaming platform for OTT and media services',
-      description: `Run your OTT service on ${brand.name}: Widevine, FairPlay and PlayReady, multi-CDN delivery, mobile SDKs and encrypted offline rentals.`,
+      description: `Run your OTT service on ${brand.name}: encrypted streams, multi-CDN delivery, mobile SDKs and encrypted offline rentals.`,
     },
   },
   {
@@ -333,7 +333,7 @@ export const solutions: Solution[] = [
       {
         problem: 'Download tools save our videos in a couple of clicks.',
         solution:
-          'Multi-DRM and AES-128 encryption mean the stream is useless without keys, and keys are only released to sessions your server approved.',
+          'Encryption means the stream is useless without keys, and keys are only released to sessions your server approved.',
         icon: 'lock',
       },
       {
@@ -360,7 +360,7 @@ export const solutions: Solution[] = [
     testimonials: ['anti-piracy-1', 'elearning-1', 'sports-1'],
     seo: {
       title: 'Video anti-piracy: DRM, watermarking and leak detection',
-      description: `Protect paid video with ${brand.name}: multi-DRM, viewer watermarks, app integrity checks and a piracy tracker that scores and blocks suspicious accounts.`,
+      description: `Protect paid video with ${brand.name}: encryption, viewer watermarks, app integrity checks and a piracy tracker that scores and blocks suspicious accounts.`,
     },
   },
 ];

@@ -6,6 +6,7 @@
 ``GET  /v1/playback/captions/{token}``  one caption track as WebVTT
 ``POST /api/app/videos/{id}/preview/``  a short OTP for the dashboard's own preview
 ``/api/app/videos/{id}/embeds/``        long-lived embed links: list, create, revoke
+``/api/app/security/sites/``           the organization's registered websites
 ``/api/app/videos/{id}/chapters/``      chapters: list, replace
 ``/api/app/videos/{id}/subtitles/``     caption tracks: list, add, edit, delete
 """
@@ -58,6 +59,7 @@ from .serializers import (
     OtpSerializer,
     PreviewSerializer,
     QuickEmbedSerializer,
+    RegisteredSitesSerializer,
     SessionRequestSerializer,
     SubtitleDetailSerializer,
     SubtitleSerializer,
@@ -244,6 +246,41 @@ EDIT: list[type[BasePermission]] = [
     HasActiveOrganization,
     requires(Capability.EDIT_CONTENT),
 ]
+SECURE: list[type[BasePermission]] = [
+    IsAuthenticated,
+    HasActiveOrganization,
+    requires(Capability.MANAGE_SECURITY),
+]
+
+
+class RegisteredSitesView(APIView):
+    """Everyone who works with videos sees the list, since it decides where they play."""
+
+    def get_permissions(self) -> list[BasePermission]:
+        return [p() for p in (VIEW if self.request.method in SAFE_METHODS else SECURE)]
+
+    @extend_schema(
+        tags=["security"], summary="List registered websites", responses=RegisteredSitesSerializer
+    )
+    def get(self, request: Request) -> Response:
+        org = cast(Organization, request.organization)  # type: ignore[attr-defined]
+        return Response({"domains": services.registered_sites(org.pk)})
+
+    @extend_schema(
+        tags=["security"],
+        summary="Replace the registered websites",
+        description="Applies to every video at once, including links that are already in use.",
+        request=RegisteredSitesSerializer,
+        responses=RegisteredSitesSerializer,
+    )
+    def put(self, request: Request) -> Response:
+        serializer = RegisteredSitesSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        org = cast(Organization, request.organization)  # type: ignore[attr-defined]
+        domains = services.save_registered_sites(
+            org, serializer.validated_data["domains"], cast(User, request.user), request
+        )
+        return Response({"domains": domains})
 
 
 class QuickEmbedsView(APIView):

@@ -43,8 +43,7 @@ export function PlanBanner({ me }: { me: Me }) {
       >
         Free trial: {sub.days_left} {sub.days_left === 1 ? 'day' : 'days'} left (until {date}).{' '}
         {sub.bandwidth_gb} GB of bandwidth
-        {sub.max_videos ? ` and up to ${sub.max_videos} videos` : ''}. Every feature except
-        FairPlay.
+        {sub.max_videos ? ` and up to ${sub.max_videos} videos` : ''}. Every feature included.
       </Alert>
     );
   }

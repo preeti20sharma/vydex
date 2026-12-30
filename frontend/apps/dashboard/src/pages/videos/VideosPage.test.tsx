@@ -270,6 +270,7 @@ describe('Video drawer', () => {
       'GET /api/app/me/': { body: me() },
       'GET /api/app/videos/': page(INTRO),
       [`GET /api/app/videos/${INTRO.id}/`]: { body: { ...INTRO, folder_path: [], version: 1 } },
+      'GET /api/app/security/sites/': { body: { domains: [] } },
       [`GET ${base}`]: () => ({ body: rows }),
       [`POST ${base}`]: () => {
         rows = [embed];
@@ -287,7 +288,9 @@ describe('Video drawer', () => {
     await user.click(await screen.findByRole('tab', { name: 'Embed' }));
     expect(await screen.findByText('No active embed codes')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Name (optional)'), 'Course page');
+    expect(await screen.findByText(/play on any website it is copied to/)).toBeInTheDocument();
     await user.type(screen.getByLabelText('Allowed websites'), 'school.example');
+    expect(screen.queryByText(/play on any website it is copied to/)).toBeNull();
     await user.click(screen.getByLabelText('Autoplay'));
     await user.click(screen.getByRole('button', { name: 'Create embed code' }));
 

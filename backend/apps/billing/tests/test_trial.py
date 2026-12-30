@@ -19,7 +19,7 @@ def test_trial_terms_come_from_plans_json() -> None:
     raw = load_plans()["trial"]
     assert terms.days == raw["days"] == 30
     assert (terms.bandwidth_gb, terms.max_videos) == (5, 4)
-    assert terms.excluded_features == ("fairplay",)
+    assert terms.excluded_features == ()
 
 
 def test_plan_terms_lookup() -> None:

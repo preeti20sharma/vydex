@@ -58,7 +58,7 @@ export function serverSamples(apiUrl: string, videoId: string) {
       code: `curl -X POST "${url}" \\
   -H "Authorization: Apisecret $VIDEO_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"ttl": 300, "email": "viewer@example.com", "annotate": [{"type": "rtext", "text": "{email}"}]}'`,
+  -d '{"ttl": 300, "email": "viewer@example.com"}'`,
     },
     {
       label: 'Node.js',
@@ -71,8 +71,7 @@ export function serverSamples(apiUrl: string, videoId: string) {
   },
   body: JSON.stringify({
     ttl: 300,
-    email: user.email,
-    annotate: [{ type: 'rtext', text: '{email}' }],
+    email: user.email, // shown as a moving watermark
   }),
 });
 const { otp, playbackInfo } = await response.json();`,
@@ -88,8 +87,7 @@ response = requests.post(
     headers={"Authorization": f"Apisecret {os.environ['VIDEO_API_KEY']}"},
     json={
         "ttl": 300,
-        "email": user.email,
-        "annotate": [{"type": "rtext", "text": "{email}"}],
+        "email": user.email,  # shown as a moving watermark
     },
     timeout=10,
 )

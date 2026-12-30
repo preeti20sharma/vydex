@@ -2,6 +2,7 @@
  * Embed tab of the video drawer. Two ways to put a video on a site: a ready-made link anyone on
  * the page can play (created and revoked here), or one link per viewer from the customer's server.
  */
+import Alert from '@mui/material/Alert';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import MenuItem from '@mui/material/MenuItem';
@@ -21,6 +22,7 @@ import { Link } from 'react-router';
 
 import { FormAlert } from '../../components/FormAlert';
 import type { QuickEmbed, VideoDetail } from '../../lib/api';
+import { splitSites, useRegisteredSites } from '../../lib/security';
 import { formatDate, useCreateEmbed, useEmbeds, useRevokeEmbed } from '../../lib/videos';
 import {
   iframeCode,
@@ -50,6 +52,7 @@ interface Created {
 
 function CreateForm({ video, onCreated }: { video: VideoDetail; onCreated: (c: Created) => void }) {
   const create = useCreateEmbed(video.id);
+  const { data: registered } = useRegisteredSites();
   const [label, setLabel] = useState('');
   const [days, setDays] = useState(30);
   const [domains, setDomains] = useState('');
@@ -104,8 +107,21 @@ function CreateForm({ video, onCreated }: { video: VideoDetail; onCreated: (c: C
         placeholder="example.com, *.example.org"
         value={domains}
         onChange={(e) => setDomains(e.target.value)}
-        helperText="Separate with commas. Left empty, the code works on any website."
+        helperText={
+          registered?.length
+            ? `Separate with commas. Left empty, the code works on all your registered websites: ${registered.join(', ')}.`
+            : 'Separate with commas. Left empty, the code works on every website.'
+        }
       />
+      {registered?.length === 0 && !splitSites(domains).length ? (
+        <Alert severity="warning">
+          This code will play on any website it is copied to. Fill in the box above, or{' '}
+          <Link to="/security" className="font-medium underline">
+            register your websites
+          </Link>{' '}
+          once for all your videos.
+        </Alert>
+      ) : null}
       <TextField
         label="Watermark text (optional)"
         value={watermark}
@@ -146,6 +162,7 @@ function CreateForm({ video, onCreated }: { video: VideoDetail; onCreated: (c: C
 function ActiveLinks({ video }: { video: VideoDetail }) {
   const toast = useToast();
   const embeds = useEmbeds(video.id);
+  const { data: registered } = useRegisteredSites();
   const revoke = useRevokeEmbed(video.id);
   const [revoking, setRevoking] = useState<QuickEmbed | null>(null);
 
@@ -160,6 +177,7 @@ function ActiveLinks({ video }: { video: VideoDetail }) {
       />
     );
 
+  const anywhere = registered?.length ? 'All registered websites' : 'Any website';
   const name = (e: QuickEmbed) => e.label || 'Untitled embed';
   return (
     <>
@@ -172,7 +190,7 @@ function ActiveLinks({ video }: { video: VideoDetail }) {
             <div className="min-w-0 text-sm">
               <p className="truncate font-medium text-text">{name(e)}</p>
               <p className="break-words text-text-muted">
-                {e.domains.length ? e.domains.join(', ') : 'Any website'} · until{' '}
+                {e.domains.length ? e.domains.join(', ') : anywhere} · until{' '}
                 {formatDate(e.expires_at)} ·{' '}
                 {e.last_used_at ? `last played ${formatDate(e.last_used_at)}` : 'not played yet'}
               </p>
@@ -295,8 +313,8 @@ export function EmbedTab({ video, canEdit }: { video: VideoDetail; canEdit: bool
           <h3 className="text-sm font-semibold text-text">One link per viewer</h3>
           <p className="text-sm text-text-muted">
             The safer choice for paid content. Your server asks for a new link each time a signed-in
-            viewer opens the page. A copied link does not play for anyone else, and the watermark
-            can show the viewer’s email. This needs an{' '}
+            viewer opens the page. A copied link does not play for anyone else, and the viewer’s
+            email (or name or user ID) moves over the video. This needs an{' '}
             <Link to="/developers" className="font-medium text-primary underline">
               API key
             </Link>

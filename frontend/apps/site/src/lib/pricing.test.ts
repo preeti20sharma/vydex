@@ -126,7 +126,7 @@ describe('planHighlights', () => {
     ]);
     expect(items).toContain('Everything in Starter');
     expect(items).toContain('Piracy tracker');
-    expect(items).not.toContain('Multi-DRM encryption');
+    expect(items).not.toContain('DRM encryption');
   });
 
   it('words hour-based limits naturally', () => {

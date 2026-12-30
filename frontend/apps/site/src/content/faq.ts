@@ -11,7 +11,7 @@ export const faqCategories: FaqCategory[] = [
     items: [
       {
         q: `What is ${brand.name}?`,
-        a: `${brand.name} is a video hosting service for content you do not want copied or shared. It encrypts your videos with multi-DRM, draws each viewer's identity over the picture, and only plays a video after your own server has approved the viewer.`,
+        a: `${brand.name} is a video hosting service for content you do not want copied or shared. It encrypts your videos, draws each viewer's identity over the picture, and only plays a video after your own server has approved the viewer.`,
       },
       {
         q: 'How do I upload videos?',
@@ -47,12 +47,12 @@ export const faqCategories: FaqCategory[] = [
     icon: 'shield',
     items: [
       {
-        q: 'Which DRM systems do you support?',
-        a: 'Widevine, FairPlay and PlayReady, so every major browser and device gets the DRM it supports natively. Older devices without DRM fall back to AES-128 encrypted HLS.',
+        q: 'Which DRM do you use?',
+        a: 'Our own. Every video is encrypted and our licence service releases keys only to approved playback sessions: ClearKey for DASH in Chrome, Edge and Firefox, and AES-128 for HLS in Safari and on iPhone. We do not use Widevine, FairPlay or PlayReady, so if a content licence names one of them, talk to us first.',
       },
       {
         q: 'Can someone download my videos?',
-        a: 'Download tools cannot save a playable file, because the content is encrypted and decryption keys are only released to a valid, short-lived playback session. Each session is tied to a token your server created for one viewer.',
+        a: 'Ordinary download tools do not get a playable file, because the content is encrypted and decryption keys are only released to a valid, short-lived playback session. A determined expert can still get around protection in a browser, which is why the watermark matters. Each session is tied to a token your server created for one viewer.',
       },
       {
         q: 'Can viewers still screen record?',
@@ -84,7 +84,7 @@ export const faqCategories: FaqCategory[] = [
     items: [
       {
         q: 'Which browsers and devices are supported?',
-        a: 'Current versions of Chrome, Firefox, Edge and Safari on desktop and mobile, plus Android and iOS apps through the native SDKs. Each device gets the DRM system it supports, with AES-128 HLS as a fallback.',
+        a: 'Current versions of Chrome, Firefox, Edge and Safari on desktop and mobile, plus Android and iOS apps through the native SDKs. Each browser gets the encrypted format it supports.',
       },
       {
         q: 'Can I change how the player looks?',
@@ -116,7 +116,7 @@ export const faqCategories: FaqCategory[] = [
     items: [
       {
         q: 'Is there a free trial?',
-        a: 'Yes. The trial lasts 30 days and includes every feature except FairPlay (Apple DRM), with 5 GB of bandwidth and up to 4 videos. No card is needed to start.',
+        a: 'Yes. The trial lasts 30 days and includes every feature, with 5 GB of bandwidth and up to 4 videos. No card is needed to start.',
       },
       {
         q: 'How are plans billed?',

@@ -36,7 +36,7 @@ const STATIC: RouteEntry[] = [
     path: '/features/',
     title: 'Features: DRM, watermarking, piracy tracking and more',
     description:
-      'Tour every layer of secure video hosting: multi-DRM, dynamic watermarks, a piracy tracker, a custom player, captions, global delivery, SDKs and app integrity checks.',
+      'Tour every layer of secure video hosting: encryption, dynamic watermarks, a piracy tracker, a custom player, captions, global delivery, SDKs and app integrity checks.',
     eyebrow: 'Features',
     priority: 0.9,
   },
@@ -51,7 +51,7 @@ const STATIC: RouteEntry[] = [
   {
     path: pricing.catalogs.vod.path,
     title: 'Pricing: secure video hosting with DRM',
-    description: `Plans from Starter to Enterprise with multi-DRM, dynamic watermarking and the custom player included. Quarterly or yearly billing, ${pricing.trial.days}-day free trial.`,
+    description: `Plans from Starter to Enterprise with encryption, dynamic watermarking and the custom player included. Quarterly or yearly billing, ${pricing.trial.days}-day free trial.`,
     eyebrow: 'Pricing',
     priority: 0.9,
   },

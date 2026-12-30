@@ -14,6 +14,22 @@ from django.db.models import Q
 from apps.core.models import TenantModel
 
 
+class PlaybackSettings(TenantModel):
+    """Rules for every video of an organization. No row means the defaults."""
+
+    domains = models.JSONField(
+        default=list, help_text="Registered websites. Videos play only there; empty allows any."
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["organization"], name="one_playback_settings")
+        ]
+
+    def __str__(self) -> str:
+        return f"Playback settings {self.pk}"
+
+
 class PlayerProfile(TenantModel):
     """Named player look and controls. One can be the organization's default."""
 

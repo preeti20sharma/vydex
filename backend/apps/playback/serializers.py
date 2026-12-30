@@ -20,7 +20,9 @@ class OtpRequestSerializer(serializers.Serializer[Any]):
     name = serializers.CharField(required=False, allow_blank=True, max_length=100)
     email = serializers.CharField(required=False, allow_blank=True, max_length=254)
     annotate = serializers.JSONField(
-        required=False, help_text="Watermark layers, as a list or a JSON string"
+        required=False,
+        help_text="Watermark layers, as a list or a JSON string. Left out, the viewer's email, name "
+        "or userId moves over the video. Send [] for no watermark.",
     )
     watermarkTemplateId = serializers.IntegerField(required=False, allow_null=True)
     whitelisthref = serializers.JSONField(
@@ -57,6 +59,14 @@ class PreviewSerializer(serializers.Serializer[Any]):
     otp = serializers.CharField()
     playback_info = serializers.CharField()
     player_url = serializers.CharField()
+
+
+class RegisteredSitesSerializer(serializers.Serializer[Any]):
+    domains = serializers.ListField(
+        child=serializers.CharField(max_length=300, allow_blank=True),
+        max_length=100,
+        help_text="Hosts such as example.com or *.example.com. Empty lets videos play anywhere.",
+    )
 
 
 class QuickEmbedSerializer(serializers.ModelSerializer[QuickEmbed]):
@@ -105,7 +115,7 @@ class CreateQuickEmbedSerializer(serializers.Serializer[Any]):
         allow_blank=True,
         max_length=10_000,
         default="",
-        help_text="Comma-separated sites that may show the video. Empty allows any site.",
+        help_text="Comma-separated sites that may show the video. Empty allows any registered site.",
     )
     watermark = serializers.CharField(
         required=False,

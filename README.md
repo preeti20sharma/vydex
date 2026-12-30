@@ -181,7 +181,7 @@ Sign-in is [django-allauth](https://docs.allauth.org/) in headless mode. The das
 - **Google and Microsoft** sign-in need your own OAuth apps, which are free. Set `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` and `MICROSOFT_CLIENT_ID`/`MICROSOFT_CLIENT_SECRET` (plus `MICROSOFT_TENANT_ID`, default `common`). Register the redirect URIs `{API origin}/api/auth/accounts/google/login/callback/` and `{API origin}/api/auth/accounts/microsoft/login/callback/`. In local development the dashboard proxies `/api` through Vite, so the origin is `http://localhost:5173`. Buttons for providers without a client id are shown disabled.
 - **Two-factor** is TOTP (any authenticator app) plus single-use recovery codes, from `allauth.mfa`. It is set up under Settings, Sign-in and security. Turning it on or off, regenerating codes and changing the password ask for the password (or a code) again.
 - **Brute force.** django-axes locks an email and IP pair for 30 minutes after 5 failed sign-ins; the API answers 429 `{"code": "locked_out"}`. allauth also rate-limits logins, signups, code requests and resets per IP and per key.
-- **Organizations and the trial.** Each new signup gets an organization named after them ("Ada's account") and a free trial whose terms come from the `trial` block of [plans.json](plans.json): 30 days, 5 GB of bandwidth, 10 GB of storage, up to 4 videos, 3 team seats, and every feature except FairPlay. A person gets one trial: organizations they create later start without a plan. Lapsed trials are marked expired by the `expire_plans` Celery beat task. The sidebar meters show live storage and video counts; bandwidth reads zero until metering arrives with analytics and billing.
+- **Organizations and the trial.** Each new signup gets an organization named after them ("Ada's account") and a free trial whose terms come from the `trial` block of [plans.json](plans.json): 30 days, 5 GB of bandwidth, 10 GB of storage, up to 4 videos, 3 team seats, and every feature. A person gets one trial: organizations they create later start without a plan. Lapsed trials are marked expired by the `expire_plans` Celery beat task. The sidebar meters show live storage and video counts; bandwidth reads zero until metering arrives with analytics and billing.
 - **Team.** Owners and admins invite people by email under Team. An invitation link is valid for 7 days and only the address it was sent to can accept it. Someone without an account who opens the link signs up straight into that organization, without a trial. Members and pending invitations both use a seat. An organization always keeps at least one owner, and only owners can make or change owners. Roles and their capabilities are listed on the Team page and in `apps/core/roles.py`.
 
 ## Video library and processing
@@ -213,7 +213,7 @@ Each task reports its progress. The tasks' progress is combined and pushed to th
 - **HLS** uses MPEG-TS segments encrypted with AES-128 by FFmpeg's HLS muxer, for Safari and iOS. Shaka Packager has no whole-segment AES-128 mode, which is why FFmpeg packages HLS.
 - **DASH** uses CMAF segments with CENC, signalled as ClearKey and packaged by Shaka Packager, for every browser with Media Source Extensions.
 
-Segments are 4 seconds. Content keys exist only in Postgres (`license.ContentKey`), wrapped with `FIELD_ENCRYPTION_KEY` (Fernet) or AWS KMS (`KMS_KEY_ID`). They are never written to a bucket. The HLS key URI points at `{LICENSE_URL}/v1/keys/{kid}`, which the license service serves to players with a valid session. `check --deploy` fails if neither key setting is configured (`license.E001`) or if the Fernet key is invalid (`license.E002`). Storage counts the source and both packages. Widevine, FairPlay and PlayReady come with the multi-DRM adapter in Phase 11.
+Segments are 4 seconds. Content keys exist only in Postgres (`license.ContentKey`), wrapped with `FIELD_ENCRYPTION_KEY` (Fernet) or AWS KMS (`KMS_KEY_ID`). They are never written to a bucket. The HLS key URI points at `{LICENSE_URL}/v1/keys/{kid}`, which the license service serves to players with a valid session. `check --deploy` fails if neither key setting is configured (`license.E001`) or if the Fernet key is invalid (`license.E002`). Storage counts the source and both packages. Widevine, FairPlay and PlayReady are not used.
 
 **Library.**
 - **Folders** nest up to 8 levels.
@@ -227,12 +227,14 @@ Segments are 4 seconds. Content keys exist only in Postgres (`license.ContentKey
 
 ## Playback
 
-1. Your server calls `POST /v1/videos/{id}/otp` with `Authorization: Apisecret <key>` and gets `{otp, playbackInfo}`. Optional fields include `ttl`, `annotate` (watermark), `whitelisthref` (allowed domains) and `ipGeo`. The key needs the `otpCreator` level or higher; create one in the dashboard under **Developers** (owners and admins only). It is shown once.
+1. Your server calls `POST /v1/videos/{id}/otp` with `Authorization: Apisecret <key>` and gets `{otp, playbackInfo}`. Optional fields include `ttl`, `annotate` (watermark), `whitelisthref` (allowed domains) and `ipGeo`. When `annotate` is left out, the viewer's `email`, `name` or `userId` (the first one sent) moves over the video; send `annotate: []` for no watermark. The key needs the `otpCreator` level or higher; create one in the dashboard under **Developers** (owners and admins only). It is shown once.
 2. The page embeds `{PLAYER_URL}/v1/?otp=...&playbackInfo=...` in an iframe with `allow="autoplay; fullscreen; encrypted-media"`.
 3. The player trades the OTP for a session at `POST /v1/playback/session`. The OTP is tied to the first viewer's IP address and browser, so a copied link does not play.
 4. Manifests and captions come from the API. Segments redirect to signed storage URLs, or come from CloudFront when it is configured. Keys come only from the license service.
 
-Chrome, Edge and Firefox play DASH with ClearKey through Shaka Player. Safari and iOS play the HLS package. ClearKey and AES-128 stop casual downloading but not a determined attacker; hardware-backed DRM comes in Phase 11.
+Chrome, Edge and Firefox play DASH with ClearKey through Shaka Player. Safari and iOS play the HLS package. ClearKey and AES-128 stop casual downloading but not a determined attacker, and no browser setup here blacks out screen recordings. The service does not use Widevine, FairPlay or PlayReady; the moving watermark is what makes a recording traceable.
+
+**Registered websites.** Owners and admins list the organization's websites under **Security** (`/api/app/security/sites/`). Once the list has an entry, every video plays only there, including through links that are already shared; a link's own list can narrow it further. While the list is empty, videos play on any site and the dashboard warns about it. Dashboard previews skip the rule.
 
 **Embed codes without a server.** The **Embed** tab of a video makes an iframe code that works for 1 to 365 days, optionally only on the websites you list and with a moving watermark. Anyone who can open the page can watch, so use one link per viewer (above) for paid content. The code is shown once. Revoking it stops new plays; people already watching can finish.
 
@@ -278,7 +280,7 @@ Testimonials, customer stories, logos, home metrics and the comparison scores ar
 | 8 | Live streaming, chat, polls, recording to VOD | Planned |
 | 9 | Billing, usage metering, top-ups, invoices, team seats | Planned |
 | 10 | Free tools | Planned |
-| 11 | Multi-DRM adapter, mobile SDK stubs, WordPress plugin | Planned |
+| 11 | Mobile SDK stubs, WordPress plugin | Planned |
 | 12 | Hardening: e2e, load test, accessibility audit, performance budget | Planned |
 
 ## Version pins

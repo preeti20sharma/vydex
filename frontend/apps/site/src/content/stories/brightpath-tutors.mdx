@@ -28,7 +28,7 @@ The operations team had no way to tell which accounts were the source of a leak,
 
 ## What they set up
 
-Brightpath moved its library to the platform over three weeks. The original files sat in an AWS S3 bucket, so the team used the S3 import and let the platform transcode every lesson into adaptive HLS and DASH with multi-DRM encryption.
+Brightpath moved its library to the platform over three weeks. The original files sat in an AWS S3 bucket, so the team used the S3 import and let the platform transcode every lesson into adaptive encrypted HLS and DASH.
 
 On the course site, the [WordPress plugin](/features/wordpress-plugin/) replaced the old embeds. The plugin asks the API for a short-lived playback token each time a signed-in student opens a lesson, so a copied embed code stops working within minutes.
 

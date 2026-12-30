@@ -223,9 +223,9 @@ export default function HomePage() {
 function LicenceFlow() {
   const steps = [
     { label: 'Session opened', detail: 'OTP checked · domain allowed', tone: 'bg-[#5EEAD4]' },
-    { label: 'Licence issued', detail: 'Widevine L1 · expires in 5:00', tone: 'bg-[#5EEAD4]' },
-    { label: 'Segments decrypted', detail: 'in the browser’s secure module', tone: 'bg-[#5EEAD4]' },
-    { label: 'Copied URL replayed', detail: 'no licence · playback refused', tone: 'bg-[#FB7185]' },
+    { label: 'Key released', detail: 'to this session only', tone: 'bg-[#5EEAD4]' },
+    { label: 'Segments decrypted', detail: 'in the player, as it plays', tone: 'bg-[#5EEAD4]' },
+    { label: 'Copied URL replayed', detail: 'no key · playback refused', tone: 'bg-[#FB7185]' },
   ];
   return (
     <ol aria-hidden className="mt-4 flex flex-col gap-3 border-l border-white/15 pl-5">

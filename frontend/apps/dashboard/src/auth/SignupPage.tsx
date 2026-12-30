@@ -45,7 +45,7 @@ export function SignupPage() {
         lede={
           invitedTo
             ? 'Create your account to accept the invitation.'
-            : '30 days, every feature except FairPlay, no card required.'
+            : '30 days, every feature, no card required.'
         }
       />
       <FormAlert messages={general} />

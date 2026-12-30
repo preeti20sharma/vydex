@@ -73,7 +73,7 @@ export const BadgesAndChips: Story = {
       <div className="flex flex-wrap gap-2">
         <Chip label="lesson-1" onDelete={() => {}} />
         <Chip label="course-a" variant="outlined" onDelete={() => {}} />
-        <Tooltip title="Encrypted with AES-128. Upgrade to multi-DRM for Widevine and FairPlay.">
+        <Tooltip title="Encrypted, with keys released per session.">
           <Chip icon={<ShieldRounded />} label="Encrypted" color="primary" variant="outlined" />
         </Tooltip>
       </div>
@@ -109,7 +109,7 @@ export const Menus: Story = {
             links: [
               {
                 title: 'DRM encryption',
-                description: 'Widevine, FairPlay and PlayReady',
+                description: 'Encrypted, with keys per session',
                 href: '#',
                 icon: <ShieldRounded fontSize="small" />,
               },

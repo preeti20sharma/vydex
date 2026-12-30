@@ -86,7 +86,7 @@ def test_signup_creates_org_with_trial_and_asks_for_verification() -> None:
         5,
         4,
     )
-    assert sub.excluded_features == ["fairplay"]
+    assert sub.excluded_features == []
     assert 29 <= (sub.expires_at - timezone.now()).days <= 30
     with tenant_context(membership.organization):
         actions = set(AuditLog.objects.values_list("action", flat=True))

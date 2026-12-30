@@ -131,12 +131,36 @@ def host_allowed(host: str, domains: list[str]) -> bool:
     return False
 
 
+def domain_covered(entry: str, domains: list[str]) -> bool:
+    """Whether a rule for ``entry`` (a host or ``*.`` pattern) can only match hosts in the list."""
+    if not entry.startswith("*."):
+        return host_allowed(entry, domains)
+    return any(
+        entry == other or (other.startswith("*.") and entry.endswith(other[1:]))
+        for other in domains
+    )
+
+
 def _in(ip: str, networks: list[str]) -> bool:
     try:
         address = ipaddress.ip_address(ip)
     except ValueError:
         return False
     return any(address in ipaddress.ip_network(n) for n in networks)
+
+
+def check_registered(host: str | None, registered: list[str]) -> Refusal | None:
+    """The organization's own list, on top of whatever the link allows."""
+    if not registered:
+        return None
+    if not host:
+        return Refusal(
+            "site_unknown",
+            "This video only plays on approved websites, and the page could not be identified.",
+        )
+    if not host_allowed(host, registered):
+        return Refusal("site_not_registered", "This video can't be played on this website.")
+    return None
 
 
 def check(

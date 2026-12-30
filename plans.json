@@ -7,16 +7,16 @@
   "trial": {
     "days": 30,
     "cardRequired": false,
-    "summary": "Every feature except FairPlay for 30 days, with 5 GB of bandwidth and up to 4 videos. No card needed.",
+    "summary": "Every feature for 30 days, with 5 GB of bandwidth and up to 4 videos. No card needed.",
     "limits": { "bandwidthGB": 5, "storageGB": 10, "videos": 4, "seats": 3 },
-    "excludes": ["fairplay"]
+    "excludes": []
   },
   "catalogs": {
     "vod": {
       "path": "/pricing/",
       "navLabel": "Video hosting with DRM",
       "title": "Pricing for secure video hosting",
-      "subtitle": "Every plan includes multi-DRM encryption, dynamic watermarking and the custom player. Pick the bandwidth you need; storage and seats grow with it.",
+      "subtitle": "Every plan includes encryption with session keys, dynamic watermarking and the custom player. Pick the bandwidth you need; storage and seats grow with it.",
       "recommend": {
         "limit": "bandwidthGB",
         "label": "Expected viewer bandwidth per month",
@@ -65,13 +65,13 @@
           "rows": [
             {
               "key": "drm",
-              "label": "Multi-DRM encryption",
-              "tooltip": "Widevine, FairPlay and PlayReady. Keys are released only to a valid, short-lived playback session."
+              "label": "DRM encryption",
+              "tooltip": "Encrypted streams with keys from our own licence service, released only to a valid, short-lived playback session."
             },
             {
               "key": "aes",
-              "label": "AES-128 HLS fallback",
-              "tooltip": "Encrypted HLS for older devices that do not support DRM."
+              "label": "AES-128 encrypted HLS for Apple devices",
+              "tooltip": "The encrypted format that Safari, iPhone and iPad play."
             },
             {
               "key": "watermark",
@@ -475,7 +475,7 @@
             {
               "key": "drm",
               "label": "DRM on live streams",
-              "tooltip": "Widevine and FairPlay for live, in addition to recorded copies."
+              "tooltip": "Session keys for live, in addition to recorded copies."
             }
           ]
         },
@@ -661,7 +661,7 @@
             },
             {
               "key": "drm",
-              "label": "Multi-DRM",
+              "label": "DRM encryption",
               "tooltip": "Not included. Move to a DRM plan at any time without re-uploading."
             },
             {

@@ -514,3 +514,95 @@ def test_chapters_and_captions_permissions(
     assert analyst.put(f"{base}/chapters/", {"chapters": []}, format="json").status_code == 403
     body = {"language": "en", "cues": []}
     assert analyst.post(f"{base}/subtitles/", body, format="json").status_code == 403
+
+
+# ----------------------------------------------------------------------------- registered websites
+
+SITES_URL = "/api/app/security/sites/"
+
+
+def on(page: str) -> dict[str, Any]:
+    return {"body": {"ancestorOrigins": [page]}}
+
+
+def test_registered_websites_cover_every_link(
+    owner_client: APIClient, client: Client, ready: Video, secret: str
+) -> None:
+    url = owner_client.post(embeds_url(ready), {}, format="json").json()["player_url"]
+    shared = grant_from(url)
+    assert owner_client.get(SITES_URL).json() == {"domains": []}
+    assert play(client, shared, **on("https://anywhere.example")).status_code == 201
+
+    saved = owner_client.put(
+        SITES_URL, {"domains": ["https://School.example/courses", "*.lms.example"]}, format="json"
+    )
+    assert saved.json() == {"domains": ["*.lms.example", "school.example"]}
+    # The link was shared before the list existed.
+    refused = play(client, shared, **on("https://anywhere.example"))
+    assert refused.status_code == 403
+    assert refused.json()["code"] == "site_not_registered"
+    assert play(client, shared).json()["code"] == "site_unknown"
+    assert play(client, shared, **on("https://www.school.example")).status_code == 201
+    assert play(client, shared, **on("https://a.lms.example")).status_code == 201
+
+    # Server-made links are held to it as well, on top of their own list.
+    grant = mint(client, secret, ready, whitelisthref="a.lms.example, evil.example").json()
+    assert play(client, grant, **on("https://evil.example")).status_code == 403
+    assert play(client, grant, **on("https://school.example")).json()["code"] == (
+        "domain_not_allowed"
+    )
+    assert play(client, grant, **on("https://a.lms.example")).status_code == 201
+
+    preview = owner_client.post(f"/api/app/videos/{ready.public_id}/preview/").json()
+    assert play(client, grant_from(preview["player_url"])).status_code == 201
+
+
+def test_embed_codes_only_name_registered_websites(owner_client: APIClient, ready: Video) -> None:
+    owner_client.put(SITES_URL, {"domains": ["school.example", "*.lms.example"]}, format="json")
+
+    def create(domains: str) -> Any:
+        return owner_client.post(embeds_url(ready), {"domains": domains}, format="json")
+
+    refused = create("school.example, other.example")
+    assert refused.status_code == 400
+    assert refused.json()["code"] == "site_not_registered"
+    assert "other.example" in refused.json()["message"]
+    assert create("*.example").status_code == 400
+    assert create("*.school.example").status_code == 400
+    for fine in ("", "www.school.example", "a.lms.example", "*.eu.lms.example"):
+        assert create(fine).status_code == 201, fine
+
+
+def test_registered_websites_permissions_and_input(
+    owner_client: APIClient,
+    make_member: Callable[..., User],
+    org: Organization,
+    other_org: Organization,
+) -> None:
+    bad = owner_client.put(SITES_URL, {"domains": ["not a site"]}, format="json")
+    assert (bad.status_code, bad.json()["code"]) == (400, "invalid_rules")
+    owner_client.put(SITES_URL, {"domains": ["school.example"]}, format="json")
+    uploader, stranger = APIClient(), APIClient()
+    uploader.force_login(make_member(org, Role.UPLOADER))
+    stranger.force_login(make_member(other_org, Role.OWNER))
+    assert uploader.get(SITES_URL).json() == {"domains": ["school.example"]}
+    assert uploader.put(SITES_URL, {"domains": []}, format="json").status_code == 403
+    assert stranger.get(SITES_URL).json() == {"domains": []}
+
+
+# ----------------------------------------------------------------------------- default watermark
+
+
+def test_viewer_links_are_watermarked_unless_told_otherwise(
+    client: Client, ready: Video, secret: str
+) -> None:
+    def shown(**body: Any) -> list[str]:
+        started = play(client, mint(client, secret, ready, **body).json())
+        return [layer["text"] for layer in started.json()["watermark"]]
+
+    assert shown(email="ada@example.com", name="Ada") == ["ada@example.com"]
+    assert shown(name="Ada", userId="42") == ["Ada"]
+    assert shown(userId="42") == ["42"]
+    assert shown() == []
+    assert shown(email="ada@example.com", annotate=[]) == []
+    assert shown(email="ada@example.com", annotate=[{"type": "text", "text": "Hi"}]) == ["Hi"]

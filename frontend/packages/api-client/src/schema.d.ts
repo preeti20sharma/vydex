@@ -200,6 +200,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/app/security/sites/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List registered websites
+         * @description Everyone who works with videos sees the list, since it decides where they play.
+         */
+        get: operations["security_sites_retrieve"];
+        /**
+         * Replace the registered websites
+         * @description Applies to every video at once, including links that are already in use.
+         */
+        put: operations["security_sites_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app/tags/": {
         parameters: {
             query?: never;
@@ -862,7 +886,7 @@ export interface components {
             /** @default 7 */
             days: number;
             /**
-             * @description Comma-separated sites that may show the video. Empty allows any site.
+             * @description Comma-separated sites that may show the video. Empty allows any registered site.
              * @default
              */
             domains: string;
@@ -1041,7 +1065,7 @@ export interface components {
             userId?: string;
             name?: string;
             email?: string;
-            /** @description Watermark layers, as a list or a JSON string */
+            /** @description Watermark layers, as a list or a JSON string. Left out, the viewer's email, name or userId moves over the video. Send [] for no watermark. */
             annotate?: unknown;
             watermarkTemplateId?: number | null;
             /** @description Allowed domains: a comma-separated string or a list */
@@ -1114,6 +1138,14 @@ export interface components {
             readonly expires_at: string;
             /** Format: date-time */
             readonly last_used_at: string | null;
+        };
+        RegisteredSites: {
+            /** @description Hosts such as example.com or *.example.com. Empty lets videos play anywhere. */
+            domains: string[];
+        };
+        RegisteredSitesRequest: {
+            /** @description Hosts such as example.com or *.example.com. Empty lets videos play anywhere. */
+            domains: string[];
         };
         Rendition: {
             readonly kind: components["schemas"]["RenditionKindEnum"];
@@ -1723,6 +1755,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    security_sites_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisteredSites"];
+                };
+            };
+        };
+    };
+    security_sites_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisteredSitesRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RegisteredSitesRequest"];
+                "multipart/form-data": components["schemas"]["RegisteredSitesRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisteredSites"];
                 };
             };
         };

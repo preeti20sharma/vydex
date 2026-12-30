@@ -131,8 +131,8 @@ export const Comparison: StoryObj = {
           rows: [
             {
               key: 'drm',
-              label: 'Multi-DRM',
-              tooltip: 'Widevine, FairPlay and PlayReady.',
+              label: 'DRM encryption',
+              tooltip: 'Keys released per session.',
               values: { starter: true, growth: true, scale: true },
             },
             {

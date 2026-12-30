@@ -7,19 +7,19 @@ export const features: Feature[] = [
   {
     slug: 'drm',
     name: 'DRM encryption',
-    summary: 'Widevine, FairPlay and PlayReady, with keys released only to valid sessions.',
+    summary: 'Every video encrypted, with keys released only to valid sessions.',
     icon: 'lock',
     group: 'protect',
     mock: 'player',
     hero: {
-      eyebrow: 'Multi-DRM',
+      eyebrow: 'DRM encryption',
       title: 'Encrypted video that only plays for approved viewers',
-      lede: `${brand.name} encrypts every video with Widevine, FairPlay and PlayReady. Decryption keys are released only to a playback session your server has approved.`,
+      lede: `${brand.name} encrypts every video and runs its own licence service. Decryption keys are released only to a playback session your server has approved.`,
     },
     highlights: [
       {
-        title: 'Three DRM systems, one upload',
-        body: 'Each video is packaged for Widevine, FairPlay and PlayReady, so Chrome, Firefox, Edge, Safari, Android and iOS each get the system they support.',
+        title: 'One upload, every major browser',
+        body: 'Each video is packaged as encrypted DASH for Chrome, Edge and Firefox, and as encrypted HLS for Safari, iPhone and iPad.',
         icon: 'lock',
       },
       {
@@ -28,8 +28,8 @@ export const features: Feature[] = [
         icon: 'key',
       },
       {
-        title: 'Fallback for older devices',
-        body: 'Devices without DRM support receive AES-128 encrypted HLS, so the stream stays encrypted in transit and at rest.',
+        title: 'Encrypted at rest and in transit',
+        body: 'Segments are stored encrypted and stay encrypted on their way to the player. A copied file has no key inside it.',
         icon: 'devices',
       },
       {
@@ -43,15 +43,15 @@ export const features: Feature[] = [
         icon: 'shield',
       },
       {
-        title: 'Offline rentals on mobile',
-        body: 'Set an offline rental duration on the OTP and the mobile SDKs store an encrypted copy that stops playing when the rental ends.',
-        icon: 'download-off',
+        title: 'Only on your websites',
+        body: 'Register your websites once and every video plays only there, including through embed codes you have already shared.',
+        icon: 'block',
       },
     ],
     steps: [
       {
         title: 'Upload and encrypt',
-        body: 'Upload a video. It is transcoded and encrypted for each DRM system before it reaches the CDN.',
+        body: 'Upload a video. It is transcoded and encrypted before it reaches the CDN.',
       },
       {
         title: 'Request an OTP from your server',
@@ -63,27 +63,27 @@ export const features: Feature[] = [
       },
     ],
     specs: [
-      { label: 'DRM systems', value: 'Widevine, FairPlay, PlayReady' },
-      { label: 'Fallback', value: 'AES-128 encrypted HLS' },
+      { label: 'Encryption', value: 'ClearKey (DASH), AES-128 (HLS)' },
+      { label: 'Licence service', value: 'Our own, no third-party DRM' },
       { label: 'Default OTP lifetime', value: '300 seconds' },
       {
         label: 'Per-OTP rules',
-        value: 'Watermark, user ID, IP, country, domain, expiry, offline rental',
+        value: 'Watermark, user ID, IP, country, domain, expiry',
       },
       { label: 'Delivery formats', value: 'HLS, DASH' },
     ],
     faqs: [
       {
         q: 'Do I need my own DRM licence server?',
-        a: `No. ${brand.name} connects to a DRM provider through its own adapter and runs the licence exchange for you. You only call the OTP endpoint from your server.`,
+        a: `No. ${brand.name} runs its own licence service and handles the key exchange for you. You only call the OTP endpoint from your server.`,
       },
       {
-        q: 'What happens on a device that does not support DRM?',
-        a: 'The player falls back to AES-128 encrypted HLS. The video is still encrypted, and the key is still released only to a valid playback session.',
+        q: 'Do you use Widevine, FairPlay or PlayReady?',
+        a: 'No. We use our own licence service with ClearKey and AES-128, which stops ordinary download tools. If your content licence requires one of those systems by name, talk to us before you move your library.',
       },
       {
         q: 'Does DRM stop screen recording?',
-        a: 'DRM protects the stream and its keys. Screen recording is deterred by the dynamic watermark, which puts the viewer’s details on every frame so a leaked copy can be traced.',
+        a: 'No. Encryption protects the stream and its keys, but a browser recording will show the picture. Recording is deterred by the dynamic watermark, which puts the viewer’s details on every frame so a leaked copy can be traced.',
       },
       {
         q: 'Can someone reuse an OTP from another page?',
@@ -92,8 +92,8 @@ export const features: Feature[] = [
     ],
     related: ['dynamic-watermarking', 'piracy-detection', 'video-api'],
     seo: {
-      title: 'Multi-DRM video encryption: Widevine, FairPlay, PlayReady',
-      description: `Protect your videos with Widevine, FairPlay and PlayReady DRM. ${brand.name} releases keys only to playback sessions your server approves.`,
+      title: 'DRM video encryption with per-session keys',
+      description: `Protect your videos with encryption and a moving watermark. ${brand.name} releases keys only to playback sessions your server approves.`,
     },
   },
 
@@ -245,7 +245,7 @@ export const features: Feature[] = [
       { label: 'Cross-platform', value: 'React Native, Flutter' },
       { label: 'Offline', value: 'Encrypted downloads with expiry' },
       { label: 'Capture protection', value: 'Android FLAG_SECURE, iOS capture detection' },
-      { label: 'DRM', value: 'Widevine on Android, FairPlay on iOS' },
+      { label: 'Encryption', value: 'Same session keys as the web player' },
     ],
     faqs: [
       {

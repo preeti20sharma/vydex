@@ -24,7 +24,7 @@ export const testimonials: TestimonialEntry[] = [
   {
     id: 'media-ott-1',
     quote:
-      'Our subscribers watch on phones, tablets and laptops. Getting Widevine and FairPlay from one upload meant we could launch the iOS app in the same month as the web player.',
+      'Our subscribers watch on phones, tablets and laptops. Getting encrypted streams for all of them from one upload meant we could launch everywhere in the same month.',
     name: 'Hannah Becker',
     role: 'Head of Product',
     company: 'Lanternlight Films',

@@ -78,6 +78,15 @@ def _layer(raw: Any, index: int) -> dict[str, Any]:
     return layer
 
 
+def for_viewer(*, email: str = "", name: str = "", user_id: str = "") -> list[dict[str, Any]]:
+    """The watermark of a link made for one viewer when the caller did not ask for one."""
+    known = {"email": email, "name": name, "userId": user_id}
+    for variable, value in known.items():
+        if value.strip():
+            return parse([{"type": "moving", "text": f"{{{variable}}}"}])
+    return []
+
+
 def parse(value: Any) -> list[dict[str, Any]]:
     """Normalized layers from a list or a JSON string. Raises WatermarkError."""
     if value is None or value == "" or value == []:

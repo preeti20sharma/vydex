@@ -246,7 +246,7 @@ describe('ComparisonTable', () => {
           {
             title: 'Security',
             rows: [
-              { key: 'drm', label: 'DRM', tooltip: 'Widevine', values: { a: true, b: false } },
+              { key: 'drm', label: 'DRM', tooltip: 'Encrypted', values: { a: true, b: false } },
             ],
           },
         ]}

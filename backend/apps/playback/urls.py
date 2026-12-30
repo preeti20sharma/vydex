@@ -5,6 +5,7 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+    path("security/sites/", views.RegisteredSitesView.as_view(), name="registered-sites"),
     path("videos/<str:video_id>/preview/", views.PreviewView.as_view(), name="video-preview"),
     path("videos/<str:video_id>/embeds/", views.QuickEmbedsView.as_view(), name="video-embeds"),
     path(
